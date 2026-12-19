@@ -7,262 +7,752 @@
   <meta name="author" content="DiogoRBG">
   <title>Resta Um</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: Arial, sans-serif;
-      background-color: #363636;
+      gap: 12px;
+      height: 100vh;
+      height: 100dvh;
       margin: 0;
-      padding: 20px;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px 24px;
     }
 
     h1 {
-      color: #969696;
+      margin: 0;
+      font-size: 1.6em;
     }
 
-    #board-container {
-      position: relative;
-      width: 300px;
-      height: 370px;
-      background-color: #282828;
-      border-radius: 10px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      padding: 20px;
-    }
-
-    .row {
-      display: flex;
-      justify-content: center;
-    }
-
-    .peg {
-      width: 30px;
-      height: 30px;
-      background-color: #00897b;
-      border-radius: 50%;
-      margin: 10px;
-      cursor: pointer;
-      border: 2px solid transparent;
-      box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
-    }
-
-    .empty {
-      width: 30px;
-      height: 30px;
-      background-color: #363636;
-      border-radius: 50%;
-      margin: 10px;
-      cursor: pointer;
-      box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
-    }
-
-    .peg.selected {
-      border-color: #22ff1e;
-      box-shadow: 0 0 10px #22ff1e;
-    }
-
-    .peg.potential-move {
-      background-color: #32cd32;
-    }
-
-    #message {
-      margin-top: 20px;
-      font-size: 1.2em;
-      color: #969696;
-      font-weight: bold;
-      min-height: 25px;
-    }
-
-    #reset-button {
-      margin-top: 20px;
-      padding: 10px 20px;
-      font-size: 1em;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
-      background-color: #00564d;
+    #placar b {
       color: white;
     }
 
-    #reset-button:hover {
+    /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior quadrado que cabe nele */
+    #palco {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    #tabuleiro {
+      width: min(100cqw, 100cqh);
+      aspect-ratio: 1;
+      padding: 3cqmin;
+      display: grid;
+      grid-template: repeat(7, 1fr) / repeat(7, 1fr);
+      background-color: #282828;
+      border-radius: 3cqmin;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* O botão ocupa a célula inteira (área de toque maior); a bolinha é o ::before */
+    .casa {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: none;
+      background: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .casa::before {
+      content: '';
+      width: 70%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background-color: #363636;
+      box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .casa.peca::before {
       background-color: #00897b;
+    }
+
+    .casa.destino::before {
+      background-color: #2c5a2b;
+      box-shadow: 0 0 0 2px #32cd32;
+    }
+
+    .casa.selecionada::before {
+      box-shadow: 0 0 0 3px #22ff1e, 0 0 12px #22ff1e;
+    }
+
+    .casa.dica::before {
+      box-shadow: 0 0 0 3px #ffc107, 0 0 12px #ffc107;
+    }
+
+    .casa:focus-visible {
+      outline: 2px solid white;
+      outline-offset: -2px;
+      border-radius: 8px;
+    }
+
+    /* Altura fixa, para o tabuleiro não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes button,
+    #acao {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #botoes button:focus-visible,
+    #acao:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #00796b;
+      }
+    }
+
+    /* Celular em pé: botões em duas linhas */
+    @media (max-width: 640px) {
+      #botoes {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      #botoes button {
+        grid-column: span 2;
+        padding: 0 4px;
+      }
+
+      #botoes button:nth-child(n + 4) {
+        grid-column: span 3;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #acao {
+        max-width: 50%;
+        padding: 0 12px;
+      }
+    }
+
+    /* Celular deitado: tabuleiro à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      #aviso {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button,
+      #botoes button:nth-child(n + 4) {
+        grid-column: auto;
+        padding: 0 4px;
+      }
+
+      #botoes button:nth-child(3) {
+        grid-column: span 2;
+        grid-row: 3;
+      }
     }
   </style>
 </head>
 
 <body>
 
-  <h1>Resta Um</h1>
-  <div id="board-container"></div>
-  <div id="message"></div>
-  <button id="reset-button">Reiniciar Jogo</button>
+  <header>
+    <h1>Resta Um</h1>
+    <div id="placar">Peças: <b id="pecas"></b> &nbsp; Recorde: <b id="recorde"></b></div>
+  </header>
+
+  <div id="palco">
+    <div id="tabuleiro"></div>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="desfazer">Desfazer</button>
+    <button id="refazer">Refazer</button>
+    <button id="reiniciar">Reiniciar</button>
+    <button id="dica">Dica</button>
+    <button id="solucao">Ver solução</button>
+  </div>
 
   <script>
-    const board = [
-      [null, null, 1, 1, 1, null, null],
-      [null, null, 1, 1, 1, null, null],
-      [1, 1, 1, 1, 1, 1, 1],
-      [1, 1, 1, 0, 1, 1, 1],
-      [1, 1, 1, 1, 1, 1, 1],
-      [null, null, 1, 1, 1, null, null],
-      [null, null, 1, 1, 1, null, null]
-    ];
-
-    let selectedPeg = null;
-    const boardContainer = document.getElementById('board-container');
-    const messageEl = document.getElementById('message');
-    const resetButton = document.getElementById('reset-button');
-
-    function renderBoard() {
-      boardContainer.innerHTML = '';
-      board.forEach((row, rowIndex) => {
-        const rowEl = document.createElement('div');
-        rowEl.className = 'row';
-        row.forEach((peg, colIndex) => {
-          if (peg !== null) {
-            const pegEl = document.createElement('div');
-            pegEl.dataset.row = rowIndex;
-            pegEl.dataset.col = colIndex;
-            pegEl.classList.add(peg === 1 ? 'peg' : 'empty');
-
-            pegEl.addEventListener('click', () => handleMove(rowIndex, colIndex));
-            rowEl.appendChild(pegEl);
-          } else {
-            const emptySpace = document.createElement('div');
-            emptySpace.style.width = '30px';
-            emptySpace.style.height = '30px';
-            emptySpace.style.margin = '10px';
-            rowEl.appendChild(emptySpace);
-          }
-        });
-        boardContainer.appendChild(rowEl);
-      });
-      updateMessage();
-    }
-
-    function handleMove(row, col) {
-      const clickedPeg = board[row][col];
-      if (clickedPeg === 1) { // Clicked on a peg
-        if (selectedPeg) {
-          document.querySelector(`[data-row='${selectedPeg.row}'][data-col='${selectedPeg.col}']`).classList.remove('selected');
-        }
-        selectedPeg = { row, col };
-        document.querySelector(`[data-row='${row}'][data-col='${col}']`).classList.add('selected');
-        messageEl.textContent = 'Selecione um espaço vazio para mover.';
-      } else if (clickedPeg === 0 && selectedPeg) { // Clicked on an empty space
-        if (isValidMove(selectedPeg.row, selectedPeg.col, row, col)) {
-          makeMove(selectedPeg.row, selectedPeg.col, row, col);
-          selectedPeg = null;
-          renderBoard();
-          checkGameOver();
-        } else {
-          messageEl.textContent = 'Movimento inválido. Tente novamente.';
-        }
-      } else if (clickedPeg === 0 && !selectedPeg) {
-        messageEl.textContent = 'Primeiro, selecione uma peça para mover.';
-      }
-    }
-
-    function isValidMove(fromRow, fromCol, toRow, toCol) {
-      const dx = toCol - fromCol;
-      const dy = toRow - fromRow;
-      const dist = Math.abs(dx) + Math.abs(dy);
-
-      if (dist !== 2 || (dx !== 0 && dy !== 0)) {
-        return false; // Not a jump of length 2
-      }
-
-      const jumpedRow = fromRow + dy / 2;
-      const jumpedCol = fromCol + dx / 2;
-
-      if (board[jumpedRow] && board[jumpedRow][jumpedCol] === 1) {
-        return true;
-      }
-
-      return false;
-    }
-
-    function makeMove(fromRow, fromCol, toRow, toCol) {
-      const dx = toCol - fromCol;
-      const dy = toRow - fromRow;
-      const jumpedRow = fromRow + dy / 2;
-      const jumpedCol = fromCol + dx / 2;
-
-      board[fromRow][fromCol] = 0;
-      board[toRow][toCol] = 1;
-      board[jumpedRow][jumpedCol] = 0;
-    }
-
-    function hasPossibleMoves() {
-      for (let r = 0; r < 7; r++) {
+    // ---------------------------------------------------------------- Geometria
+    // As 33 casas são numeradas de 0 a 32, da esquerda para a direita e de cima para baixo.
+    // Um tabuleiro é um array de 33 posições: 1 = peça, 0 = vazio.
+    // Um salto é [de, pulada, para].
+    function criarGeometria() {
+      const casas = [];
+      const indice = {};
+      for (let l = 0; l < 7; l++) {
         for (let c = 0; c < 7; c++) {
-          if (board[r][c] === 1) { // Found a peg
-            // Check all four directions
-            if (isValidMove(r, c, r + 2, c) || // Down
-              isValidMove(r, c, r - 2, c) || // Up
-              isValidMove(r, c, r, c + 2) || // Right
-              isValidMove(r, c, r, c - 2)) { // Left
-              return true;
+          if ((l > 1 && l < 5) || (c > 1 && c < 5)) {
+            indice[l + ',' + c] = casas.length;
+            casas.push([l, c]);
+          }
+        }
+      }
+      const saltos = [];
+      casas.forEach(([l, c], de) => {
+        for (const [dl, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+          const pulada = indice[(l + dl) + ',' + (c + dc)];
+          const para = indice[(l + 2 * dl) + ',' + (c + 2 * dc)];
+          if (para !== undefined) saltos.push([de, pulada, para]);
+        }
+      });
+      return { casas, indice, saltos };
+    }
+
+    // -------------------------------------------------------------- Solucionador
+    // Busca em profundidade com quatro atalhos:
+    //  1. simetria: posições espelhadas ou giradas contam como uma só;
+    //  2. tabela com todas as posições de até 10 peças que ainda vencem;
+    //  3. funções "pagoda": somas de pesos que nenhum salto consegue aumentar. Se a soma
+    //     atual já é menor que a do final vencedor, não há solução e nem precisa procurar;
+    //  4. reinício com a ordem embaralhada quando a busca empaca num ramo ruim.
+    // Roda dentro de um Web Worker, então só pode usar o que recebe por parâmetro.
+    function criarSolucionador({ casas, indice, saltos }) {
+      const PECAS_NA_TABELA = 10;
+      const MAX_SEM_SAIDA = 3e6;
+      const PAGODAS = [
+        [-1, 0, -1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, -1, 0, -1],
+        [1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, -1, 0, -1],
+        [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0]
+      ];
+      // Toda vitória passa por um destes pares de peças (o penúltimo tabuleiro)
+      const FINAIS = [[[3, 4], [3, 5]], [[3, 1], [3, 2]], [[1, 3], [2, 3]], [[4, 3], [5, 3]]]
+        .map(par => par.map(p => indice[p.join(',')]));
+      const EMPACOU = {};
+
+      const tab = new Uint8Array(33);
+
+      const simetrias = [];
+      for (let s = 0; s < 8; s++) {
+        simetrias.push(casas.map(([l, c]) => {
+          if (s & 4) [l, c] = [c, l];
+          if (s & 1) l = 6 - l;
+          if (s & 2) c = 6 - c;
+          return indice[l + ',' + c];
+        }));
+      }
+
+      // As somas são pré-calculadas em 3 blocos de 11 casas (2048 combinações cada)
+      function somasPorBloco(pesos) {
+        return [0, 1, 2].map(bloco => Float64Array.from({ length: 2048 }, (_, bits) => {
+          let soma = 0;
+          for (let i = 0; i < 11; i++) if (bits >> i & 1) soma += pesos[bloco * 11 + i];
+          return soma;
+        }));
+      }
+
+      const tabelasChave = simetrias.map(s => somasPorBloco(s.map(i => 2 ** i)));
+
+      const pagodas = new Map();
+      for (const pesos of PAGODAS) {
+        for (const s of simetrias) {
+          const girada = [];
+          s.forEach((destino, i) => girada[destino] = pesos[i]);
+          pagodas.set(girada.join(), {
+            blocos: somasPorBloco(girada),
+            minimos: FINAIS.map(([a, b]) => girada[a] + girada[b])
+          });
+        }
+      }
+      const listaPagodas = [...pagodas.values()];
+
+      let b0, b1, b2;
+      function lerBlocos() {
+        b0 = b1 = b2 = 0;
+        for (let i = 0; i < 11; i++) {
+          b0 |= tab[i] << i;
+          b1 |= tab[i + 11] << i;
+          b2 |= tab[i + 22] << i;
+        }
+      }
+
+      // Menor número entre as 8 versões simétricas do tabuleiro
+      function chave() {
+        lerBlocos();
+        let menor = Infinity;
+        for (const t of tabelasChave) {
+          const k = t[0][b0] + t[1][b1] + t[2][b2];
+          if (k < menor) menor = k;
+        }
+        return menor;
+      }
+
+      function semSaidaPelaPagoda() {
+        lerBlocos();
+        let descartados = 0;
+        for (const { blocos, minimos } of listaPagodas) {
+          const soma = blocos[0][b0] + blocos[1][b1] + blocos[2][b2];
+          for (let i = 0; i < 4; i++) if (minimos[i] > soma) descartados |= 1 << i;
+          if (descartados === 15) return true;
+        }
+        return false;
+      }
+
+      // Monta a tabela de trás para a frente, desfazendo saltos a partir de 1 peça
+      const vencem = [null, new Set()];
+      for (const casa of ['3,3', '0,3']) {
+        tab.fill(0);
+        tab[indice[casa]] = 1;
+        vencem[1].add(chave());
+      }
+      for (let n = 2; n <= PECAS_NA_TABELA; n++) {
+        vencem[n] = new Set();
+        for (let k of vencem[n - 1]) {
+          for (let i = 0; i < 33; i++) {
+            tab[i] = k % 2;
+            k = Math.floor(k / 2);
+          }
+          for (const [de, pulada, para] of saltos) {
+            if (tab[para] && !tab[de] && !tab[pulada]) {
+              tab[para] = 0;
+              tab[de] = tab[pulada] = 1;
+              vencem[n].add(chave());
+              tab[para] = 1;
+              tab[de] = tab[pulada] = 0;
             }
           }
         }
       }
-      return false;
+
+      // Guardado entre as consultas: numa mesma partida, as posições se repetem muito
+      const semSaida = new Set();
+
+      // Devolve a lista de saltos até restar uma peça, ou null se for impossível
+      function resolver(inicial) {
+        const ordem = saltos.slice();
+        let caminho = [];
+        let limite = 500;
+        let visitados = 0;
+
+        function buscar(pecas) {
+          if (pecas === 1) return true;
+          if (pecas > 2 && semSaidaPelaPagoda()) return false;
+          const k = chave();
+          if (pecas <= PECAS_NA_TABELA ? !vencem[pecas].has(k) : semSaida.has(k)) return false;
+          if (++visitados > limite) throw EMPACOU;
+
+          for (const salto of ordem) {
+            const [de, pulada, para] = salto;
+            if (tab[de] && tab[pulada] && !tab[para]) {
+              tab[de] = tab[pulada] = 0;
+              tab[para] = 1;
+              caminho.push(salto);
+              const achou = buscar(pecas - 1);
+              tab[de] = tab[pulada] = 1;
+              tab[para] = 0;
+              if (achou) return true;
+              caminho.pop();
+            }
+          }
+          if (semSaida.size > MAX_SEM_SAIDA) semSaida.clear();
+          semSaida.add(k);
+          return false;
+        }
+
+        const pecas = inicial.reduce((soma, p) => soma + p, 0);
+        while (true) {
+          tab.set(inicial);
+          caminho = [];
+          visitados = 0;
+          try {
+            return buscar(pecas) ? caminho : null;
+          } catch (e) {
+            if (e !== EMPACOU) throw e;
+            limite *= 1.1;
+            for (let i = ordem.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+            }
+          }
+        }
+      }
+
+      // Recebe os tabuleiros do atual até o inicial e acha o primeiro que ainda tem solução.
+      // "recuo" é quantas jogadas é preciso voltar (0 = a posição atual ainda vence).
+      return function analisar(tabuleiros) {
+        for (let recuo = 0; recuo < tabuleiros.length; recuo++) {
+          const caminho = resolver(tabuleiros[recuo]);
+          if (caminho) return { recuo, caminho };
+        }
+      };
     }
 
-    function getPegCount() {
-      let count = 0;
-      board.forEach(row => {
-        row.forEach(peg => {
-          if (peg === 1) count++;
-        });
+    // --------------------------------------------------------------- Estado do jogo
+    const { casas, indice, saltos } = criarGeometria();
+    const CENTRO = indice['3,3'];
+    const CHAVE_RECORDE = 'restaUm.recorde';
+    const $ = id => document.getElementById(id);
+
+    let historico;          // todos os tabuleiros da partida
+    let posicao;            // qual deles está na tela (desfazer/refazer só mudam este número)
+    let selecionada = null; // casa da peça escolhida
+    let dicaAtual = null;   // salto sugerido, destacado em amarelo
+    let teveAjuda;          // partidas com dica ou solução não valem recorde
+    let pensando = false;
+    let relogio = null;     // ligado enquanto a solução está sendo mostrada
+    let consulta = 0;       // identifica o último pedido; respostas antigas são ignoradas
+
+    // Próximo salto vencedor de cada tabuleiro já resolvido
+    const proximoSalto = new Map();
+
+    const atual = () => historico[posicao];
+    const contar = tabuleiro => tabuleiro.reduce((soma, p) => soma + p, 0);
+    const saltoValido = ([de, pulada, para]) => atual()[de] && atual()[pulada] && !atual()[para];
+    const saltosDe = casa => saltos.filter(s => s[0] === casa && saltoValido(s));
+    const acabou = () => !saltos.some(saltoValido);
+
+    function aplicar(tabuleiro, [de, pulada, para]) {
+      const novo = tabuleiro.slice();
+      novo[de] = novo[pulada] = 0;
+      novo[para] = 1;
+      return novo;
+    }
+
+    // O recorde pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function lerRecorde() {
+      try {
+        return Number(localStorage.getItem(CHAVE_RECORDE)) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvarRecorde(valor) {
+      try {
+        localStorage.setItem(CHAVE_RECORDE, valor);
+      } catch (e) { }
+    }
+
+    // ------------------------------------------------------------------------ Tela
+    const botoesCasa = casas.map(([l, c], i) => {
+      const botao = document.createElement('button');
+      botao.style.gridArea = `${l + 1} / ${c + 1}`;
+      botao.addEventListener('click', () => clicarCasa(i));
+      $('tabuleiro').appendChild(botao);
+      return botao;
+    });
+
+    function desenhar() {
+      const destinos = selecionada === null ? [] : saltosDe(selecionada).map(s => s[2]);
+      botoesCasa.forEach((botao, i) => {
+        const peca = atual()[i] === 1;
+        botao.className = 'casa';
+        botao.classList.toggle('peca', peca);
+        botao.classList.toggle('selecionada', i === selecionada);
+        botao.classList.toggle('destino', destinos.includes(i));
+        botao.classList.toggle('dica', !!dicaAtual && (i === dicaAtual[0] || i === dicaAtual[2]));
+        const [l, c] = casas[i];
+        botao.setAttribute('aria-label', `Linha ${l + 1}, coluna ${c + 1}: ${peca ? 'peça' : 'vazia'}`);
       });
-      return count;
+
+      const pecas = contar(atual());
+      $('pecas').textContent = pecas;
+      $('recorde').textContent = lerRecorde() || '–';
+      $('desfazer').disabled = posicao === 0;
+      $('refazer').disabled = posicao === historico.length - 1;
+      $('dica').disabled = pensando || relogio !== null || pecas === 1;
+      $('solucao').disabled = pensando || pecas === 1;
+      $('solucao').textContent = relogio !== null ? 'Parar' : 'Ver solução';
     }
 
-    function checkGameOver() {
-      if (!hasPossibleMoves()) {
-        const pegCount = getPegCount();
-        if (pegCount === 1) {
-          messageEl.textContent = 'Parabéns! Você ganhou! Restou apenas uma peça.';
-        } else {
-          messageEl.textContent = `Fim de jogo! Restaram ${pegCount} peças. Tente novamente!`;
+    function avisar(texto, textoAcao, acao) {
+      $('mensagem').textContent = texto;
+      $('acao').hidden = !acao;
+      $('acao').textContent = textoAcao || '';
+      $('acao').onclick = acao || null;
+    }
+
+    function avisarSituacao() {
+      const pecas = contar(atual());
+      if (pecas === 1) {
+        avisar('Parabéns! Restou apenas uma peça!');
+      } else if (acabou()) {
+        avisar(`Fim de jogo! Restaram ${pecas} peças.`, 'Onde errei?', pedirDica);
+      } else if (posicao === 0) {
+        avisar('Selecione uma peça para começar a jogar.');
+      } else {
+        avisar('');
+      }
+    }
+
+    // --------------------------------------------------------------------- Jogadas
+    // Cancela o que estiver em andamento antes de qualquer ação do jogador
+    function interromper() {
+      clearTimeout(relogio);
+      relogio = null;
+      pensando = false;
+      consulta++;
+      selecionada = null;
+      dicaAtual = null;
+    }
+
+    function clicarCasa(casa) {
+      const anterior = selecionada;
+      interromper();
+
+      if (atual()[casa]) {
+        selecionada = casa === anterior ? null : casa;
+        if (selecionada === null) avisarSituacao();
+        else if (saltosDe(casa).length) avisar('Escolha um dos espaços destacados.');
+        else avisar('Essa peça não tem jogada agora.');
+      } else if (anterior === null) {
+        avisar('Primeiro, selecione uma peça para mover.');
+      } else {
+        const salto = saltosDe(anterior).find(s => s[2] === casa);
+        if (salto) {
+          jogar(salto);
+          return;
         }
+        selecionada = anterior;
+        avisar('Movimento inválido. Tente novamente.');
       }
+      desenhar();
     }
 
-    function updateMessage() {
-      if (!selectedPeg && !hasPossibleMoves()) {
-        checkGameOver();
-      } else if (!selectedPeg) {
-        messageEl.textContent = 'Selecione uma peça para começar a jogar.';
+    function jogar(salto) {
+      historico = historico.slice(0, posicao + 1);
+      historico.push(aplicar(atual(), salto));
+      posicao++;
+      if (acabou() && !teveAjuda) {
+        const pecas = contar(atual());
+        const recorde = lerRecorde();
+        if (!recorde || pecas < recorde) salvarRecorde(pecas);
       }
+      avisarSituacao();
+      desenhar();
     }
 
-    function resetGame() {
-      selectedPeg = null;
-      const initialBoard = [
-        [null, null, 1, 1, 1, null, null],
-        [null, null, 1, 1, 1, null, null],
-        [1, 1, 1, 1, 1, 1, 1],
-        [1, 1, 1, 0, 1, 1, 1],
-        [1, 1, 1, 1, 1, 1, 1],
-        [null, null, 1, 1, 1, null, null],
-        [null, null, 1, 1, 1, null, null]
-      ];
-      for (let i = 0; i < initialBoard.length; i++) {
-        for (let j = 0; j < initialBoard[i].length; j++) {
-          board[i][j] = initialBoard[i][j];
+    function irPara(novaPosicao) {
+      interromper();
+      posicao = novaPosicao;
+      avisarSituacao();
+      desenhar();
+    }
+
+    function reiniciar() {
+      interromper();
+      historico = [casas.map((_, i) => i === CENTRO ? 0 : 1)];
+      posicao = 0;
+      teveAjuda = false;
+      avisarSituacao();
+      desenhar();
+    }
+
+    // ----------------------------------------------------------------------- Ajuda
+    // O Worker calcula em segundo plano para a tela não travar. Se o navegador não
+    // permitir, o mesmo cálculo roda aqui na página.
+    let trabalhador = null;
+    let analisarAqui = null;
+    let aoResponder = null;
+
+    function responder(resposta) {
+      if (resposta.id === consulta) aoResponder(resposta);
+    }
+
+    function semTrabalhador() {
+      trabalhador = null;
+      analisarAqui = criarSolucionador(criarGeometria());
+    }
+
+    try {
+      const codigo = `
+        const analisar = (${criarSolucionador})((${criarGeometria})());
+        onmessage = ({ data }) => postMessage({ id: data.id, ...analisar(data.tabuleiros) });`;
+      trabalhador = new Worker(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
+      trabalhador.onmessage = ({ data }) => responder(data);
+      trabalhador.onerror = () => {
+        semTrabalhador();
+        if (pensando) {
+          interromper();
+          avisar('Não consegui calcular. Tente de novo.');
+          desenhar();
         }
-      }
-      renderBoard();
+      };
+    } catch (e) {
+      semTrabalhador();
     }
 
-    resetButton.addEventListener('click', resetGame);
+    // Chama "aoTerminar" com quantas jogadas é preciso voltar para ainda poder vencer
+    function analisar(aoTerminar) {
+      interromper();
+      teveAjuda = true;
+      if (proximoSalto.has(atual().join(''))) {
+        aoTerminar(0);
+        return;
+      }
 
-    renderBoard();
+      pensando = true;
+      avisar('Pensando…');
+      desenhar();
+
+      const pedido = { id: consulta, tabuleiros: historico.slice(0, posicao + 1).reverse() };
+      aoResponder = ({ recuo, caminho }) => {
+        pensando = false;
+        let tabuleiro = historico[posicao - recuo];
+        for (const salto of caminho) {
+          proximoSalto.set(tabuleiro.join(''), salto);
+          tabuleiro = aplicar(tabuleiro, salto);
+        }
+        aoTerminar(recuo);
+        desenhar();
+      };
+      if (trabalhador) {
+        trabalhador.postMessage(pedido);
+      } else {
+        setTimeout(() => responder({ id: pedido.id, ...analisarAqui(pedido.tabuleiros) }), 30);
+      }
+    }
+
+    const textoVoltar = recuo => recuo === 1 ? 'Voltar 1 jogada' : `Voltar ${recuo} jogadas`;
+
+    function pedirDica() {
+      analisar(recuo => {
+        if (recuo > 0) {
+          const alvo = posicao - recuo;
+          avisar('Daqui não dá mais para vencer.', textoVoltar(recuo), () => {
+            irPara(alvo);
+            avisar('Daqui ainda dá para vencer!');
+          });
+          return;
+        }
+        dicaAtual = proximoSalto.get(atual().join(''));
+        selecionada = dicaAtual[0];
+        avisar('Mova a peça em amarelo para o espaço em amarelo.');
+        desenhar();
+      });
+    }
+
+    function verSolucao() {
+      if (relogio !== null) {
+        interromper();
+        avisar('Solução pausada. Você pode continuar daqui.');
+        desenhar();
+        return;
+      }
+      analisar(recuo => {
+        if (recuo > 0) {
+          const alvo = posicao - recuo;
+          avisar('Daqui não dá mais para vencer.', `${textoVoltar(recuo)} e resolver`, () => {
+            irPara(alvo);
+            verSolucao();
+          });
+          return;
+        }
+        mostrarPasso();
+      });
+    }
+
+    // Destaca o próximo salto, espera, joga e agenda o seguinte
+    function mostrarPasso() {
+      const salto = proximoSalto.get(atual().join(''));
+      dicaAtual = salto;
+      relogio = setTimeout(() => {
+        dicaAtual = null;
+        if (contar(atual()) === 2) {
+          relogio = null;
+          jogar(salto);
+          avisar('Pronto, restou uma! Use Desfazer para rever os passos.');
+          return;
+        }
+        relogio = setTimeout(mostrarPasso, 350);
+        jogar(salto);
+      }, 650);
+      avisar('Mostrando a solução…');
+      desenhar();
+    }
+
+    $('desfazer').addEventListener('click', () => irPara(posicao - 1));
+    $('refazer').addEventListener('click', () => irPara(posicao + 1));
+    $('reiniciar').addEventListener('click', reiniciar);
+    $('dica').addEventListener('click', pedirDica);
+    $('solucao').addEventListener('click', verSolucao);
+
+    reiniciar();
   </script>
 </body>
 
