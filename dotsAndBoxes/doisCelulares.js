@@ -9,7 +9,7 @@
 // chama daqui prepararSala(), emSala(), conectado(), guardarSala(), enviarEstado() e comecarNaSala(),
 // e lê "sala". Por isso, fora das funções, este arquivo não pode usar nada do jogo.
 
-const SERVIDOR = '';              // ex.: 'wss://pontinho.seu-nome.workers.dev'; vazio esconde o botão
+const SERVIDOR = 'wss://pontinho.diogorbg.workers.dev';   // vazio esconde o botão "Dois celulares"
 const INTERVALO_VIGIA = 2000;     // em ms, como os próximos
 const SILENCIO_MAXIMO = 7000;     // sem notícia do outro celular, refaz a conexão
 const TEMPO_LIGACAO = 15000;      // para os dois se ligarem depois de apresentados
