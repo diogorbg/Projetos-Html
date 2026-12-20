@@ -42,6 +42,12 @@ No começo da partida, quase toda jogada é segura, e a disputa demora a esquent
 | **Metade** | Pula metade do começo da partida |
 | **Desafio** | Restam poucas jogadas seguras antes de alguém ter que entregar a primeira figura |
 
+### Marcar em sequência
+
+Com esta opção ligada, quem fecha uma figura fecha também, na mesma jogada, as vizinhas em que só falta uma linha, depois as vizinhas dessas, e assim por diante, em todas as direções. No fim da sequência, o jogador continua na vez. **Desfazer** volta a sequência inteira.
+
+Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, cada um escolhe a sua, que vale só para as próprias jogadas.
+
 ## Como o código funciona
 
 É HTML, CSS e JavaScript puros, sem dependências nem instalação: basta abrir o `dotsAndBoxes.html` no navegador, com os outros dois arquivos `.js` na mesma pasta.
@@ -70,9 +76,11 @@ Nos triângulos livres, é preciso achar todos os triângulos sem nenhum outro p
 
 A partida é só uma lista das arestas riscadas, em ordem, mais as que já vieram riscadas e quem começou. O resto (placar, dono de cada figura e de quem é a vez) é recalculado por `calcular` a cada jogada. Isso simplifica várias coisas:
 
-- **Desfazer** é tirar a última aresta da lista.
+- **Desfazer** é tirar a última aresta da lista, com as automáticas que vieram dela.
 - **Salvar** é guardar a lista no `localStorage`.
 - **Jogar em dois celulares** é enviar a lista para o outro.
+
+As arestas que o jogo risca sozinho, em `marcarEmSequencia`, entram na mesma lista. Uma segunda lista, `automaticas`, diz quais são elas, para o **Desfazer** saber onde a jogada começou.
 
 Toda jogada segue o mesmo caminho: `jogar` põe a aresta na lista, `registrar` avisa o outro celular, se houver, e `atualizar` recalcula, salva e chama `desenhar`.
 

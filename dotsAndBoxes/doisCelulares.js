@@ -20,7 +20,7 @@ const RECUSAS = {                 // números que o servidor usa ao fechar a con
   4409: 'Essa sala já tem dois jogadores.'
 };
 
-let sala = null;        // { codigo, segredo, lugar, versao, modo, comeca, iniciais, jogadas }
+let sala = null;        // { codigo, segredo, lugar, versao, modo, comeca, iniciais, jogadas, automaticas }
 let conexao = null;     // { soquete, par, canal, ... }, refeita a cada queda
 let semServidor = false;
 let redeBloqueada = false;
@@ -42,7 +42,7 @@ function lerSala(onde) {
 }
 
 function guardarSala() {
-  Object.assign(sala, { modo: modo.id, comeca, iniciais, jogadas });
+  Object.assign(sala, { modo: modo.id, comeca, iniciais, jogadas, automaticas });
   try {
     sessionStorage.setItem('dotsAndBoxes.sala', JSON.stringify(sala));
     localStorage.setItem('dotsAndBoxes.sala', JSON.stringify(sala));
@@ -242,7 +242,8 @@ function receberDoCelular(recebido) {
 function enviarEstado() {
   if (!conectado() || !emSala()) return;
   const { versao } = sala;
-  conexao.canal.send(JSON.stringify({ tipo: 'estado', versao, modo: modo.id, comeca, iniciais, jogadas }));
+  const estado = { versao, modo: modo.id, comeca, iniciais, jogadas, automaticas };
+  conexao.canal.send(JSON.stringify({ tipo: 'estado', ...estado }));
 }
 
 // Se os dois mexeram ao mesmo tempo, as versões empatam, e vale a do jogador 1
@@ -263,7 +264,7 @@ function usarPartida(nova) {
   const novo = modoPorId(nova.modo);
   if (novo !== modo) mostrarModo(novo);
   interromper();
-  ({ comeca, iniciais, jogadas } = nova);
+  ({ comeca, iniciais, jogadas, automaticas = [] } = nova);
   atualizar();
 }
 
@@ -332,6 +333,7 @@ function prepararSala() {
   $('doisCelulares').hidden = !SERVIDOR;
   $('doisCelulares').addEventListener('click', () => {
     $('opcoes').close();
+    confirmarAutomatico();
     abrirSala(modoEscolhido());
   });
   $('criarSala').addEventListener('click', criarSala);

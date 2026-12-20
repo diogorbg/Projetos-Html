@@ -114,6 +114,7 @@
     header button:focus-visible,
     dialog button:focus-visible,
     #codigo:focus-visible,
+    #automatico:focus-visible,
     .escolhas label:has(:focus-visible) {
       outline: 2px solid white;
       outline-offset: 2px;
@@ -247,6 +248,57 @@
       margin: 8px 0 0;
       font-size: 0.9em;
       line-height: 1.25;
+    }
+
+    .chave {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .chave span {
+      flex: 1;
+    }
+
+    .chave small {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.9em;
+      line-height: 1.25;
+    }
+
+    .chave input {
+      appearance: none;
+      flex-shrink: 0;
+      width: 52px;
+      height: 30px;
+      margin: 0;
+      padding: 3px;
+      cursor: pointer;
+      border-radius: 15px;
+      background-color: #505050;
+      transition: background-color 0.2s;
+    }
+
+    .chave input::before {
+      content: "";
+      display: block;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #bdbdbd;
+      transition: translate 0.2s;
+    }
+
+    .chave input:checked {
+      background-color: #ffc107;
+    }
+
+    .chave input:checked::before {
+      translate: 22px;
+      background-color: black;
     }
 
     dialog .fechar {
@@ -474,7 +526,7 @@
       opacity: 1;
     }
 
-    /* A última linha fica mais clara, para o adversário ver o que mudou */
+    /* A última jogada fica mais clara, para o adversário ver o que mudou */
     .aresta.ultima {
       stroke: color-mix(in srgb, var(--cor), white 65%);
     }
@@ -786,6 +838,13 @@
         <div id="niveis" class="escolhas"></div>
         <p id="explicacao"></p>
       </fieldset>
+      <label class="chave largo">
+        <span>Marcar em sequência
+          <small id="textoAutomatico">Quem fecha uma figura fecha também todas as seguintes, em todas as direções.</small>
+        </span>
+        <input type="checkbox" role="switch" id="automatico" aria-label="Marcar em sequência"
+          aria-describedby="textoAutomatico">
+      </label>
       <div class="acoes">
         <button type="button" id="doisCelulares"></button>
         <button id="jogar" class="principal" autofocus></button>
@@ -988,7 +1047,8 @@
     // ------------------------------------------------------------- Estado do jogo
     // A partida é só a lista de arestas riscadas, em ordem (e as que já vieram riscadas);
     // o resto é recalculado dela.
-    // Por isso, desfazer é tirar a última, e salvar é guardar a lista.
+    // Por isso, desfazer é tirar a última, com as automáticas que vieram dela, e salvar é
+    // guardar a lista.
     const MARGEM = 38;                // em volta dos pontos, para caber o dedo
     const MOVIMENTO_MINIMO = 18;      // menos que isso é um toque, e não um risco
     const RAIO_PONTO = 30;            // um toque mais longe que isso dos pontos é na figura
@@ -1007,6 +1067,8 @@
     let comeca;               // jogador (0 ou 1) que fez a primeira jogada
     let iniciais;             // arestas que já vieram riscadas
     let jogadas;              // arestas riscadas pelos jogadores, em ordem
+    let automaticas;          // as de "jogadas" que o jogo riscou sozinho, na sequência de outra
+    let automatico;           // a opção "Marcar em sequência", que é do aparelho, e não da partida
     let partida;              // resultado de calcular()
     let selecionado = null;   // ponto tocado, à espera do segundo toque
     let gesto = null;         // risco em andamento
@@ -1070,6 +1132,7 @@
 
     function limparTabuleiro() {
       jogadas = [];
+      automaticas = [];
       iniciais = sortearIniciais();
     }
 
@@ -1095,8 +1158,8 @@
     // Cada modo guarda a sua partida, então trocar de tabuleiro não perde nada
     function lerPartida(modo) {
       try {
-        const { comeca, iniciais = [], jogadas, fim } = JSON.parse(ler('partida.' + modo.id));
-        return { comeca: comeca === 1 ? 1 : 0, iniciais, jogadas, fim };
+        const { comeca, iniciais = [], jogadas, automaticas = [], fim } = JSON.parse(ler('partida.' + modo.id));
+        return { comeca: comeca === 1 ? 1 : 0, iniciais, jogadas, automaticas, fim };
       } catch (e) {
         return null; // não havia partida salva
       }
@@ -1111,7 +1174,7 @@
     function carregarPartida() {
       const salva = lerPartida(modo);
       if (salva && linhasValidas(geo, salva)) {
-        ({ comeca, iniciais, jogadas } = salva);
+        ({ comeca, iniciais, jogadas, automaticas } = salva);
       } else {
         comeca = 0;
         limparTabuleiro();
@@ -1204,6 +1267,7 @@
     function desenhar() {
       const { donoAresta, donoFigura, placar, vez, fim } = partida;
       const classeDe = dono => dono === null ? '' : CLASSES[dono];
+      const ultimas = fim ? [] : ultimaJogada();
 
       document.body.classList.toggle('em-sala', emSala());
       document.body.classList.toggle('sou-j2', emSala() && sala.lugar === 1);
@@ -1227,7 +1291,7 @@
       tela.arestas.forEach((linha, i) => {
         linha.setAttribute('class', 'aresta ' + classeDe(donoAresta[i]));
         linha.classList.toggle('riscada', donoAresta[i] !== null);
-        linha.classList.toggle('ultima', !fim && i === jogadas.at(-1));
+        linha.classList.toggle('ultima', ultimas.includes(i));
       });
 
       [0, 1].forEach(jogador => {
@@ -1285,7 +1349,7 @@
     function atualizar() {
       partida = calcular();
       if (emSala()) guardarSala();
-      else salvar('partida.' + modo.id, JSON.stringify({ comeca, iniciais, jogadas, fim: partida.fim }));
+      else salvar('partida.' + modo.id, JSON.stringify({ comeca, iniciais, jogadas, automaticas, fim: partida.fim }));
       desenhar();
     }
 
@@ -1311,12 +1375,43 @@
     function jogar(aresta) {
       interromper();
       jogadas.push(aresta);
+      if (automatico) marcarEmSequencia(aresta);
       registrar();
+    }
+
+    // A partir das figuras que a aresta fechou, fecha as vizinhas em que só falta uma linha,
+    // depois as vizinhas dessas, e assim por diante, para todos os lados. Se a aresta não
+    // fechou nada, não há de onde continuar.
+    function marcarEmSequencia(aresta) {
+      const riscadas = new Set([...iniciais, ...jogadas]);
+      const bloqueadas = new Set([...riscadas].flatMap(a => geo.cruzamentos(a)));
+      const faltam = f => geo.arestasDaFigura[f].filter(a => !riscadas.has(a));
+      const fechadasPor = a => geo.figurasDaAresta[a].filter(f => faltam(f).length === 0);
+      const fila = fechadasPor(aresta);
+      for (const fechada of fila) { // a fila cresce durante a repetição
+        for (const vizinha of geo.arestasDaFigura[fechada].flatMap(a => geo.figurasDaAresta[a])) {
+          const restantes = faltam(vizinha);
+          if (restantes.length !== 1 || bloqueadas.has(restantes[0])) continue;
+          const [nova] = restantes;
+          riscadas.add(nova);
+          for (const outra of geo.cruzamentos(nova)) bloqueadas.add(outra);
+          jogadas.push(nova);
+          automaticas.push(nova);
+          fila.push(...fechadasPor(nova));
+        }
+      }
+    }
+
+    // A última aresta riscada por alguém e as automáticas que vieram dela
+    function ultimaJogada() {
+      return jogadas.slice(jogadas.findLastIndex(a => !automaticas.includes(a)));
     }
 
     function desfazer() {
       interromper();
-      jogadas.pop();
+      const desfeitas = ultimaJogada();
+      jogadas = jogadas.filter(a => !desfeitas.includes(a));
+      automaticas = automaticas.filter(a => !desfeitas.includes(a));
       registrar();
     }
 
@@ -1573,6 +1668,7 @@
       formulario.elements.forma.value = modo.forma;
       formulario.elements.nivel.value = modo.nivel;
       tamanhoEscolhido = modo.tamanho;
+      $('automatico').checked = automatico;
       desenharOpcoes();
       $('opcoes').showModal();
     }
@@ -1582,7 +1678,14 @@
       desenharOpcoes();
     }
 
+    // Com dois celulares, cada um escolhe o seu, e vale só para as próprias jogadas
+    function confirmarAutomatico() {
+      automatico = $('automatico').checked;
+      salvar('automatico', automatico ? 'sim' : 'nao');
+    }
+
     function confirmarOpcoes() {
+      confirmarAutomatico();
       const escolhido = modoEscolhido();
       if (emSala() && escolhido !== modo) {
         comecarNaSala(escolhido, partida.fim ? 1 - comeca : comeca);
@@ -1639,6 +1742,7 @@
     criarEscolhas('formas', 'forma', FORMAS);
     criarEscolhas('niveis', 'nivel', NIVEIS);
     document.querySelectorAll('.jogador .marca').forEach((marca, i) => marca.setAttribute('d', MARCAS[i]));
+    automatico = ler('automatico') === 'sim';
     mudarModo(modoSalvo());
     prepararSala();
   </script>
