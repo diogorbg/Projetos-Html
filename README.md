@@ -8,7 +8,7 @@ Basta abrir o bingo.html no seu navegador e usar [F11] para colocar em tela chei
 ![Bingo](bingo/bingo.png)
 
 ## Resta Um - [restaUm.html](https://diogorbg.github.io/Projetos-Html/restaUm/restaUm.html)
-Bateu uma saudade de jogar Resta Um! As regras são simples: você deve "comer" as peças — como no jogo de Damas, mas apenas na vertical e horizontal — até sobrar uma. Deve haver milhões de aplicativos por aí, mas eu garanto que este não tem propagandas nem microtransações!\
+Bateu uma saudade de jogar Resta Um! As regras são simples: você deve "comer" as peças — como no jogo de Damas, mas na vertical e na horizontal — até sobrar uma. E, se quiser variar, tem também o tabuleiro triangular, em que se come na horizontal e nas diagonais. Deve haver milhões de aplicativos por aí, mas eu garanto que este não tem propagandas nem microtransações!\
 ![Resta Um](restaUm/restaUm.png)
 
 ## Adedonha (Mestre) - [adedonha.html](https://diogorbg.github.io/Projetos-Html/adedonha/adedonha.html)
