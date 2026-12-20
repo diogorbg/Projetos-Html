@@ -620,6 +620,7 @@
     const VITORIAS_PARA_SUBIR = 3;          // a cada 3 vitórias, o jogo sugere o próximo modo
     const PASSOS_PARA_AVISAR = 3;           // distância do erro em que o aviso aparece sozinho
     const DURACAO_SALTO = 150;              // em ms; menor que a pausa entre os passos da solução
+    const DURACAO_PERCURSO = 1000;          // em ms; máximo ao voltar vários passos de uma vez
     const $ = id => document.getElementById(id);
 
     let modo;               // um dos itens de MODOS
@@ -636,7 +637,7 @@
     let passosDoErro;       // jogadas feitas desde o erro que tirou a solução (0 = nenhum conhecido)
     let pensando = false;
     let relogio = null;     // ligado enquanto a solução está sendo mostrada
-    let animacoes = [];     // as do último salto
+    let animacoes = [];     // as do salto que está na tela
     let consulta = 0;       // muda a cada ação do jogador; dicas pedidas antes são ignoradas
 
     // Próximo salto vencedor de cada tabuleiro já resolvido
@@ -710,19 +711,22 @@
       $('solucao').textContent = relogio !== null ? 'Parar' : 'Ver solução';
     }
 
+    const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     // Só visual: a jogada já foi feita e desenhada, então o jogador não precisa esperar.
     // A peça sai da casa de origem, cresce no meio do caminho (como se chegasse mais perto
     // da tela) e pousa no destino; a peça pulada some quando a outra passa por cima.
-    function animarSalto([de, pulada, para]) {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const origem = botoesCasa[de];
-      const destino = botoesCasa[para];
+    // Com "voltando", é o mesmo salto de trás para a frente, e a peça pulada reaparece.
+    function animarSalto([de, pulada, para], voltando = false, duracao = DURACAO_SALTO) {
+      if (semAnimacao()) return;
+      const origem = botoesCasa[voltando ? para : de];
+      const destino = botoesCasa[voltando ? de : para];
       const x = origem.offsetLeft - destino.offsetLeft;
       const y = origem.offsetTop - destino.offsetTop;
       const noChao = 'inset 0 0 5px rgba(0, 0, 0, 0.3), 0 0 0 rgba(0, 0, 0, 0)';
       const noAr = 'inset 0 0 5px rgba(0, 0, 0, 0.3), 0 12px 14px rgba(0, 0, 0, 0.5)';
       const animar = (botao, quadros, opcoes) =>
-        botao.animate(quadros, { pseudoElement: '::after', duration: DURACAO_SALTO, ...opcoes });
+        botao.animate(quadros, { pseudoElement: '::after', duration: duracao, ...opcoes });
 
       animacoes = [
         animar(destino, { translate: [`${x}px ${y}px`, '0px 0px'], zIndex: [1, 1] }),
@@ -731,9 +735,36 @@
           { scale: 1.35, boxShadow: noAr, easing: 'ease-in' },
           { scale: 1, boxShadow: noChao }
         ]),
-        animar(botoesCasa[pulada], { opacity: [1, 0], scale: [1, 0.3] },
-          { delay: DURACAO_SALTO / 2, duration: DURACAO_SALTO / 2, fill: 'backwards' })
+        voltando
+          ? animar(botoesCasa[pulada], { opacity: [0, 1], scale: [0.3, 1] }, { duration: duracao / 2 })
+          : animar(botoesCasa[pulada], { opacity: [1, 0], scale: [1, 0.3] },
+            { delay: duracao / 2, duration: duracao / 2, fill: 'backwards' })
       ];
+    }
+
+    // Salto que levou de um tabuleiro do histórico ao seguinte
+    const saltoEntre = (antes, depois) => saltos.find(([de, pulada, para]) =>
+      antes[de] > depois[de] && antes[pulada] > depois[pulada] && antes[para] < depois[para]);
+
+    // Mostra, um por um, os saltos entre duas posições do histórico, em qualquer sentido.
+    // Também é só visual. Se o jogador agir no meio, "interromper" cancela o que falta,
+    // e "aoTerminar" não é chamado.
+    function animarPercurso(inicio, fim, aoTerminar = () => { }) {
+      if (inicio === fim || semAnimacao()) {
+        aoTerminar();
+        return;
+      }
+      const voltando = fim < inicio;
+      const duracao = Math.min(DURACAO_SALTO, DURACAO_PERCURSO / Math.abs(fim - inicio));
+
+      function passo(onde) {
+        const chegada = voltando ? onde - 1 : onde + 1;
+        const salto = saltoEntre(historico[Math.min(onde, chegada)], historico[Math.max(onde, chegada)]);
+        botoesCasa.forEach((botao, i) => botao.classList.toggle('peca', historico[chegada][i] === 1));
+        animarSalto(salto, voltando, duracao);
+        animacoes[0].onfinish = () => chegada === fim ? aoTerminar() : passo(chegada);
+      }
+      passo(inicio);
     }
 
     function avisar(texto, textoAcao, acao) {
@@ -786,6 +817,7 @@
     // Cancela o que estiver em andamento antes de qualquer ação do jogador
     function interromper() {
       clearTimeout(relogio);
+      animacoes.forEach(a => a.cancel());
       relogio = null;
       pensando = false;
       consulta++;
@@ -825,14 +857,15 @@
       animarSalto(salto);
     }
 
-    function irPara(novaPosicao) {
+    function irPara(novaPosicao, aoTerminar) {
+      const anterior = posicao;
       interromper();
       posicao = novaPosicao;
       mostrarPosicao();
+      animarPercurso(anterior, novaPosicao, aoTerminar);
     }
 
     function mostrarPosicao() {
-      animacoes.forEach(a => a.cancel());
       passosDoErro = 0;
       avisarSituacao();
       desenhar();
@@ -854,6 +887,7 @@
 
     function reiniciar() {
       historico = [desafio];
+      posicao = 0;
       teveAjuda = false;
       irPara(0);
     }
@@ -1034,10 +1068,8 @@
       analisar(recuo => {
         if (recuo > 0) {
           const alvo = posicao - recuo;
-          avisar('Daqui não dá mais para vencer.', `${textoVoltar(recuo)} e resolver`, () => {
-            irPara(alvo);
-            verSolucao();
-          });
+          avisar('Daqui não dá mais para vencer.', `${textoVoltar(recuo)} e resolver`,
+            () => irPara(alvo, verSolucao));
           return;
         }
         mostrarPasso();
