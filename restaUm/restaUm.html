@@ -51,7 +51,8 @@
       background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
     }
 
-    #modo option {
+    #modo option,
+    #modo optgroup {
       color: white;
       background-color: #282828;
     }
@@ -60,7 +61,7 @@
       color: white;
     }
 
-    /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior quadrado que cabe nele */
+    /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior que cabe nele */
     #palco {
       flex: 1;
       min-height: 0;
@@ -74,10 +75,17 @@
       aspect-ratio: 1;
       padding: 3cqmin;
       display: grid;
-      grid-template: repeat(7, 1fr) / repeat(7, 1fr);
+      /* 14 meias colunas: cada casa ocupa duas, e no triângulo as linhas se deslocam meia casa */
+      grid-template: repeat(7, 1fr) / repeat(14, 1fr);
       background-color: #282828;
       border-radius: 3cqmin;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Mais largo que alto, para as casas vizinhas ficarem à mesma distância nas três direções */
+    #tabuleiro.triangulo {
+      width: min(100cqw, 100cqh * 8 / 7);
+      aspect-ratio: 8 / 7;
     }
 
     /* O botão ocupa a célula inteira (área de toque maior); a bolinha é o ::before */
@@ -282,23 +290,28 @@
 
   <script>
     // ---------------------------------------------------------------- Geometria
-    // As 33 casas são numeradas de 0 a 32, da esquerda para a direita e de cima para baixo.
-    // Um tabuleiro é um array de 33 posições: 1 = peça, 0 = vazio.
+    // Há dois tabuleiros: a cruz (33 casas) e o triângulo (28 casas, com linhas de 1 a 7).
+    // As casas são numeradas a partir de 0, da esquerda para a direita e de cima para baixo.
+    // Uma posição é um array com um número por casa: 1 = peça, 0 = vazio.
     // Um salto é [de, pulada, para].
-    function criarGeometria() {
+    function criarGeometria(forma) {
+      const triangulo = forma === 'triangulo';
       const casas = [];
       const indice = {};
       for (let l = 0; l < 7; l++) {
         for (let c = 0; c < 7; c++) {
-          if ((l > 1 && l < 5) || (c > 1 && c < 5)) {
+          if (triangulo ? c <= l : (l > 1 && l < 5) || (c > 1 && c < 5)) {
             indice[l + ',' + c] = casas.length;
             casas.push([l, c]);
           }
         }
       }
+      // No triângulo, "mesma coluna" e "linha e coluna juntas" são as duas diagonais
+      const direcoes = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+      if (triangulo) direcoes.push([1, 1], [-1, -1]);
       const saltos = [];
       casas.forEach(([l, c], de) => {
-        for (const [dl, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+        for (const [dl, dc] of direcoes) {
           const pulada = indice[(l + dl) + ',' + (c + dc)];
           const para = indice[(l + 2 * dl) + ',' + (c + 2 * dc)];
           if (para !== undefined) saltos.push([de, pulada, para]);
@@ -307,7 +320,7 @@
       return { casas, indice, saltos };
     }
 
-    // -------------------------------------------------------------- Solucionador
+    // ------------------------------------------------------- Solucionador da cruz
     // Busca em profundidade com quatro atalhos:
     //  1. simetria: posições espelhadas ou giradas contam como uma só;
     //  2. tabela com todas as posições de até 10 peças que ainda vencem;
@@ -315,7 +328,7 @@
     //     atual já é menor que a do final vencedor, não há solução e nem precisa procurar;
     //  4. reinício com a ordem embaralhada quando a busca empaca num ramo ruim.
     // Roda dentro de um Web Worker, então só pode usar o que recebe por parâmetro.
-    function criarSolucionador({ casas, indice, saltos }) {
+    function criarSolucionadorCruz({ casas, indice, saltos }) {
       const PECAS_NA_TABELA = 10;
       const MAX_SEM_SAIDA = 3e6;
       const PAGODAS = [
@@ -490,16 +503,115 @@
       };
     }
 
+    // -------------------------------------------------- Solucionador do triângulo
+    // Com 28 casas, a posição inteira cabe num número (um bit por casa), e um mapa com um bit
+    // para cada posição possível ocupa só 32 MB. Com isso, a busca simples já é rápida.
+    // Também roda dentro de um Web Worker.
+    function criarSolucionadorTriangulo({ casas, saltos }) {
+      const PECAS_NA_TABELA = 8;
+
+      // Até 8 peças, o mapa marca as posições que vencem (a tabela, pronta de antemão).
+      // Acima disso, marca as que a busca já descobriu que não têm saída.
+      const mapa = new Uint32Array(2 ** casas.length / 32);
+      const marcada = k => mapa[k >>> 5] >>> (k & 31) & 1;
+      const marcar = k => mapa[k >>> 5] |= 1 << (k & 31);
+
+      // Um salto inverte as três casas: antes há peça em "de" e "pulada"; depois, só em "para"
+      const mascaras = saltos.map(([de, pulada, para]) => {
+        const antes = 1 << de | 1 << pulada;
+        const depois = 1 << para;
+        return { antes, depois, tres: antes | depois };
+      });
+
+      // Monta a tabela de trás para a frente, desfazendo saltos a partir de 1 peça em qualquer casa
+      let nivel = casas.map((_, i) => 1 << i);
+      nivel.forEach(marcar);
+      for (let n = 2; n <= PECAS_NA_TABELA; n++) {
+        const proximo = [];
+        for (const k of nivel) {
+          for (const { depois, tres } of mascaras) {
+            const anterior = k ^ tres;
+            if ((k & tres) === depois && !marcada(anterior)) {
+              marcar(anterior);
+              proximo.push(anterior);
+            }
+          }
+        }
+        nivel = proximo;
+      }
+
+      // Devolve a lista de saltos até restar uma peça, ou null se for impossível
+      function resolver(inicial) {
+        const caminho = [];
+
+        function buscar(k, pecas) {
+          if (pecas === 1) return true;
+          const naTabela = pecas <= PECAS_NA_TABELA;
+          if (naTabela ? !marcada(k) : marcada(k)) return false;
+          for (let i = 0; i < mascaras.length; i++) {
+            const { antes, tres } = mascaras[i];
+            if ((k & tres) === antes) {
+              caminho.push(saltos[i]);
+              if (buscar(k ^ tres, pecas - 1)) return true;
+              caminho.pop();
+            }
+          }
+          if (!naTabela) marcar(k);
+          return false;
+        }
+
+        const k = inicial.reduce((bits, p, i) => bits | p << i, 0);
+        const pecas = inicial.reduce((soma, p) => soma + p, 0);
+        return buscar(k, pecas) ? caminho : null;
+      }
+
+      // Mesmo contrato do solucionador da cruz
+      return function analisar(tabuleiros) {
+        for (let recuo = 0; recuo < tabuleiros.length; recuo++) {
+          const caminho = resolver(tabuleiros[recuo]);
+          if (caminho) return { recuo, caminho };
+        }
+      };
+    }
+
+    // ---------------------------------------------------------------- Modos de jogo
+    // "vazio" é a casa (linha,coluna, a partir de 0) que começa vazia no modo completo.
+    // No triângulo, o centro exato (4,2) não tem solução; 3,1 é uma das vizinhas dele que têm.
+    // "finais" são as casas onde os treinos podem terminar; sem ela, vale qualquer uma.
+    // "prefixo" separa os resultados salvos de cada tabuleiro.
+    const FORMAS = {
+      cruz: {
+        nome: 'Cruz',
+        prefixo: '',
+        vazio: '3,3',
+        finais: ['3,3'],
+        treinos: [6, 8, 10, 12, 16, 20, 24, 28],
+        criarSolucionador: criarSolucionadorCruz
+      },
+      triangulo: {
+        nome: 'Triângulo',
+        prefixo: 'triangulo.',
+        vazio: '3,1',
+        treinos: [6, 8, 10, 12, 16, 20, 24],
+        criarSolucionador: criarSolucionadorTriangulo
+      }
+    };
+
+    // Em cada tabuleiro, do mais fácil ao mais difícil; o completo é sempre o último
+    const MODOS = Object.entries(FORMAS).flatMap(([forma, { prefixo, treinos }]) => [
+      ...treinos.map(pecas => ({ id: prefixo + pecas, forma, pecas, completo: false, nome: `Restam ${pecas}` })),
+      { id: prefixo + 'completo', forma, completo: true, nome: 'Resta Um' }
+    ]);
+
     // --------------------------------------------------------------- Estado do jogo
-    const { casas, indice, saltos } = criarGeometria();
-    const CENTRO = indice['3,3'];
-    const COMPLETO = 32;
-    const MODOS = [6, 8, 10, 12, 16, 20, 24, 28, COMPLETO]; // peças no início, do mais fácil ao mais difícil
     const VITORIAS_PARA_SUBIR = 3;          // a cada 3 vitórias, o jogo sugere o próximo modo
     const PASSOS_PARA_AVISAR = 3;           // distância do erro em que o aviso aparece sozinho
     const $ = id => document.getElementById(id);
 
-    let modo;               // um dos valores de MODOS
+    let modo;               // um dos itens de MODOS
+    let casas, indice, saltos; // geometria do tabuleiro do modo atual
+    let botoesCasa = [];    // um botão para cada casa
+    let analisador;         // quem calcula dicas e soluções para o tabuleiro atual
     let desafio;            // tabuleiro inicial da partida
     let pontuou;            // cada desafio só conta uma vitória
     let historico;          // todos os tabuleiros da partida
@@ -531,9 +643,9 @@
     // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
     function ler(nome) {
       try {
-        return Number(localStorage.getItem('restaUm.' + nome)) || 0;
+        return localStorage.getItem('restaUm.' + nome);
       } catch (e) {
-        return 0;
+        return null;
       }
     }
 
@@ -543,17 +655,21 @@
       } catch (e) { }
     }
 
-    const nomeDoModo = m => m === COMPLETO ? 'Resta Um' : `Restam ${m}`;
-    const chavePontos = () => modo === COMPLETO ? 'recorde' : 'vitorias.' + modo;
+    const chavePontos = () => FORMAS[modo.forma].prefixo + (modo.completo ? 'recorde' : 'vitorias.' + modo.pecas);
+    const lerPontos = () => Number(ler(chavePontos())) || 0;
 
     // ------------------------------------------------------------------------ Tela
-    const botoesCasa = casas.map(([l, c], i) => {
-      const botao = document.createElement('button');
-      botao.style.gridArea = `${l + 1} / ${c + 1}`;
-      botao.addEventListener('click', () => clicarCasa(i));
-      $('tabuleiro').appendChild(botao);
-      return botao;
-    });
+    function montarTabuleiro() {
+      $('tabuleiro').className = modo.forma;
+      botoesCasa = casas.map(([l, c], i) => {
+        const botao = document.createElement('button');
+        const meiaColuna = 2 * c + (modo.forma === 'triangulo' ? 6 - l : 0);
+        botao.style.gridArea = `${l + 1} / ${meiaColuna + 1} / auto / span 2`;
+        botao.addEventListener('click', () => clicarCasa(i));
+        return botao;
+      });
+      $('tabuleiro').replaceChildren(...botoesCasa);
+    }
 
     function desenhar() {
       const destinos = selecionada === null ? [] : saltosDe(selecionada).map(s => s[2]);
@@ -570,8 +686,8 @@
 
       const pecas = contar(atual());
       $('pecas').textContent = pecas;
-      $('rotulo').textContent = modo === COMPLETO ? 'Recorde' : 'Vitórias';
-      $('pontos').textContent = ler(chavePontos()) || (modo === COMPLETO ? '–' : 0);
+      $('rotulo').textContent = modo.completo ? 'Recorde' : 'Vitórias';
+      $('pontos').textContent = lerPontos() || (modo.completo ? '–' : 0);
       $('desfazer').disabled = posicao === 0;
       $('refazer').disabled = posicao === historico.length - 1;
       $('dica').disabled = pensando || relogio !== null || pecas === 1;
@@ -606,20 +722,20 @@
         avisar('Daqui não dá mais para vencer.', textoVoltar(passos), voltar);
       } else if (posicao > 0) {
         avisar('');
-      } else if (modo === COMPLETO) {
+      } else if (modo.completo) {
         avisar('Selecione uma peça para começar a jogar.');
       } else {
-        avisar(`Restam ${modo} peças. Deixe só uma!`);
+        avisar(`Restam ${modo.pecas} peças. Deixe só uma!`);
       }
     }
 
     function avisarVitoria() {
       const texto = 'Parabéns! Restou apenas uma peça!';
-      if (modo === COMPLETO) {
+      if (modo.completo) {
         avisar(texto);
-      } else if (!teveAjuda && ler(chavePontos()) % VITORIAS_PARA_SUBIR === 0) {
+      } else if (!teveAjuda && lerPontos() % VITORIAS_PARA_SUBIR === 0) {
         const proximo = MODOS[MODOS.indexOf(modo) + 1];
-        avisar(texto, `Ir para ${nomeDoModo(proximo)}`, () => mudarModo(proximo));
+        avisar(texto, `Ir para ${proximo.nome}`, () => mudarModo(proximo));
       } else {
         avisar(texto, 'Novo desafio', novoDesafio);
       }
@@ -684,8 +800,8 @@
     function pontuar() {
       if (teveAjuda || !acabou()) return;
       const pecas = contar(atual());
-      const pontos = ler(chavePontos());
-      if (modo === COMPLETO) {
+      const pontos = lerPontos();
+      if (modo.completo) {
         if (!pontos || pecas < pontos) salvar(chavePontos(), pecas);
       } else if (pecas === 1 && !pontuou) {
         pontuou = true;
@@ -700,25 +816,34 @@
     }
 
     function novoDesafio() {
-      desafio = modo === COMPLETO ? casas.map((_, i) => i === CENTRO ? 0 : 1) : sortear(modo);
+      const vazio = indice[FORMAS[modo.forma].vazio];
+      desafio = modo.completo ? casas.map((_, i) => i === vazio ? 0 : 1) : sortear(modo.pecas);
       pontuou = false;
       reiniciar();
     }
 
     function mudarModo(novo) {
+      const mudouForma = !modo || modo.forma !== novo.forma;
       modo = novo;
-      salvar('modo', modo);
-      $('modo').value = modo;
-      $('novo').hidden = modo === COMPLETO;
-      $('botoes').classList.toggle('completo', modo === COMPLETO);
+      if (mudouForma) {
+        ({ casas, indice, saltos } = criarGeometria(modo.forma));
+        analisador = analisadores[modo.forma] ||= criarAnalisador(modo.forma);
+        montarTabuleiro();
+      }
+      salvar('modo', modo.id);
+      $('modo').value = modo.id;
+      $('novo').hidden = modo.completo;
+      $('botoes').classList.toggle('completo', modo.completo);
       novoDesafio();
     }
 
-    // Começa do fim (uma peça no centro) e desfaz saltos ao acaso até ter as peças pedidas.
+    // Começa do fim (uma só peça) e desfaz saltos ao acaso até ter as peças pedidas.
     // Assim todo desafio tem solução garantida, e ela já fica anotada para a dica.
     function sortear(pecas) {
+      const finais = FORMAS[modo.forma].finais || Object.keys(indice);
       while (true) {
-        let tabuleiro = casas.map((_, i) => i === CENTRO ? 1 : 0);
+        const final = indice[finais[Math.floor(Math.random() * finais.length)]];
+        let tabuleiro = casas.map((_, i) => i === final ? 1 : 0);
         while (contar(tabuleiro) < pecas) {
           const opcoes = saltos.filter(([de, pulada, para]) => tabuleiro[para] && !tabuleiro[de] && !tabuleiro[pulada]);
           if (!opcoes.length) break;
@@ -735,39 +860,58 @@
     // ----------------------------------------------------------------------- Ajuda
     // O Worker calcula em segundo plano para a tela não travar. Se o navegador não
     // permitir, o mesmo cálculo roda aqui na página.
-    let trabalhador = null;
-    let analisarAqui = null;
-    let ultimoPedido = 0;
-    const pedidos = new Map(); // o que fazer com cada resposta que ainda não chegou
+    // Cada tabuleiro tem o seu, criado na primeira vez que é usado.
+    const analisadores = {};
 
-    function responder(resposta) {
-      const aoResponder = pedidos.get(resposta.id);
-      pedidos.delete(resposta.id);
-      aoResponder(resposta);
-    }
+    function criarAnalisador(forma) {
+      const { criarSolucionador } = FORMAS[forma];
+      const pedidos = new Map(); // o que fazer com cada resposta que ainda não chegou
+      let trabalhador = null;
+      let analisarAqui = null;
+      let ultimoPedido = 0;
 
-    function semTrabalhador() {
-      trabalhador = null;
-      analisarAqui = criarSolucionador(criarGeometria());
-    }
+      function responder(resposta) {
+        const aoResponder = pedidos.get(resposta.id);
+        pedidos.delete(resposta.id);
+        aoResponder(resposta);
+      }
 
-    try {
-      const codigo = `
-        const analisar = (${criarSolucionador})((${criarGeometria})());
-        onmessage = ({ data }) => postMessage({ id: data.id, ...analisar(data.tabuleiros) });`;
-      trabalhador = new Worker(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
-      trabalhador.onmessage = ({ data }) => responder(data);
-      trabalhador.onerror = () => {
+      function semTrabalhador() {
+        trabalhador = null;
+        analisarAqui = criarSolucionador(criarGeometria(forma));
+      }
+
+      try {
+        const codigo = `
+          const analisar = (${criarSolucionador})((${criarGeometria})('${forma}'));
+          onmessage = ({ data }) => postMessage({ id: data.id, ...analisar(data.tabuleiros) });`;
+        trabalhador = new Worker(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
+        trabalhador.onmessage = ({ data }) => responder(data);
+        trabalhador.onerror = () => {
+          semTrabalhador();
+          pedidos.clear();
+          if (pensando && modo.forma === forma) {
+            interromper();
+            avisar('Não consegui calcular. Tente de novo.');
+            desenhar();
+          }
+        };
+      } catch (e) {
         semTrabalhador();
-        pedidos.clear();
-        if (pensando) {
-          interromper();
-          avisar('Não consegui calcular. Tente de novo.');
-          desenhar();
+      }
+
+      return {
+        emSegundoPlano: () => trabalhador !== null,
+        pedir(tabuleiros, aoResponder) {
+          const pedido = { id: ++ultimoPedido, tabuleiros };
+          pedidos.set(pedido.id, aoResponder);
+          if (trabalhador) {
+            trabalhador.postMessage(pedido);
+          } else {
+            setTimeout(() => responder({ id: pedido.id, ...analisarAqui(tabuleiros) }), 30);
+          }
         }
       };
-    } catch (e) {
-      semTrabalhador();
     }
 
     // Descobre quantos passos é preciso voltar para ainda poder vencer (0 = nenhum) e chama
@@ -779,8 +923,7 @@
       }
       const partida = historico;
       const onde = posicao;
-      const pedido = { id: ++ultimoPedido, tabuleiros: partida.slice(0, onde + 1).reverse() };
-      pedidos.set(pedido.id, ({ recuo, caminho }) => {
+      analisador.pedir(partida.slice(0, onde + 1).reverse(), ({ recuo, caminho }) => {
         let tabuleiro = partida[onde - recuo];
         for (const salto of caminho) {
           proximoSalto.set(tabuleiro.join(''), salto);
@@ -788,17 +931,12 @@
         }
         if (historico === partida && posicao === onde) aoTerminar(recuo);
       });
-      if (trabalhador) {
-        trabalhador.postMessage(pedido);
-      } else {
-        setTimeout(() => responder({ id: pedido.id, ...analisarAqui(pedido.tabuleiros) }), 30);
-      }
     }
 
     // Verificação automática, feita em silêncio a cada jogada
     function verificar() {
       // Sem o Worker, a conta com muitas peças travaria a tela
-      if (!trabalhador && contar(atual()) > 20) return;
+      if (!analisador.emSegundoPlano() && contar(atual()) > 20) return;
       consultar(recuo => {
         passosDoErro = recuo;
         if (!pensando && recuo && (emAlerta() || acabou())) avisarSituacao();
@@ -879,10 +1017,17 @@
     $('dica').addEventListener('click', pedirDica);
     $('solucao').addEventListener('click', verSolucao);
     $('novo').addEventListener('click', novoDesafio);
-    $('modo').addEventListener('change', () => mudarModo(Number($('modo').value)));
+    const modoPorId = id => MODOS.find(m => m.id === id);
+    $('modo').addEventListener('change', () => mudarModo(modoPorId($('modo').value)));
 
-    for (const m of MODOS) $('modo').add(new Option(nomeDoModo(m), m));
-    mudarModo(MODOS.includes(ler('modo')) ? ler('modo') : MODOS[0]);
+    for (const forma in FORMAS) {
+      const grupo = document.createElement('optgroup');
+      grupo.label = FORMAS[forma].nome;
+      for (const m of MODOS) if (m.forma === forma) grupo.append(new Option(m.nome, m.id));
+      $('modo').append(grupo);
+    }
+    // Antes de existir o triângulo, o modo completo da cruz era salvo como "32"
+    mudarModo(modoPorId(ler('modo') === '32' ? 'completo' : ler('modo')) || MODOS[0]);
   </script>
 </body>
 
