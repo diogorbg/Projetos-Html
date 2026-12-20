@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Jogo do Pontinho</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* Em pé: um jogador em cada ponta da tela, com o tabuleiro no meio */
+    body {
+      display: grid;
+      grid-template: "j2" auto "palco" 1fr "j1" auto "barra" auto / 100%;
+      gap: 12px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+      /* Riscar rápido não pode recarregar a página nem selecionar os textos */
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .j1 {
+      --cor: #26a69a;
+    }
+
+    .j2 {
+      --cor: #ff9800;
+    }
+
+    .so-leitor {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    /* ------------------------------------------------------------------ Barra */
+    header {
+      grid-area: barra;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0 16px 0 0;
+      align-self: center;
+      font-size: 1.6em;
+    }
+
+    header select,
+    header button {
+      height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #505050;
+      touch-action: manipulation;
+    }
+
+    #modo {
+      padding-right: 36px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+    }
+
+    #modo option,
+    #modo optgroup {
+      color: white;
+      background-color: #282828;
+    }
+
+    /* Largura fixa, para a barra não se mexer quando o botão pede confirmação */
+    #nova {
+      width: 136px;
+      padding: 0 4px;
+    }
+
+    #nova.destaque {
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      flex-shrink: 0;
+      padding: 0;
+      background-color: #282828;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    header button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    header select:focus-visible,
+    header button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      header button:not(:disabled, .destaque):hover {
+        background-color: #666;
+      }
+    }
+
+    /* --------------------------------------------------------------- Jogadores */
+    .jogador {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      background-color: #282828;
+      opacity: 0.6;
+      transition: opacity 0.2s, border-color 0.2s;
+    }
+
+    .jogador.ativo {
+      border-color: var(--cor);
+      opacity: 1;
+    }
+
+    #jogador1 {
+      grid-area: j1;
+    }
+
+    #jogador2 {
+      grid-area: j2;
+    }
+
+    .jogador svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .jogador h2 {
+      margin: 0;
+      font-size: 1em;
+      color: var(--cor);
+    }
+
+    /* Espaço para duas linhas, para o tabuleiro não mudar de tamanho quando o texto muda */
+    .mensagem {
+      display: flex;
+      align-items: center;
+      min-height: 2.5em;
+      line-height: 1.25;
+      color: white;
+    }
+
+    .pontos {
+      min-width: 1.2em;
+      text-align: right;
+      font-size: 2.5em;
+      font-weight: bold;
+      color: white;
+    }
+
+    /* No celular, os jogadores ficam frente a frente, com o aparelho entre eles */
+    @media (pointer: coarse) {
+      #jogador2 {
+        rotate: 180deg;
+      }
+    }
+
+    /* --------------------------------------------------------------- Tabuleiro */
+    #palco {
+      grid-area: palco;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    /* A cor da borda é a do jogador da vez */
+    #tabuleiro {
+      display: block;
+      width: min(100cqw, 100cqh);
+      height: min(100cqw, 100cqh);
+      border: 3px solid var(--cor, transparent);
+      border-radius: 12px;
+      background-color: #282828;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.2s;
+    }
+
+    #tabuleiro.fim {
+      cursor: default;
+    }
+
+    .figura {
+      opacity: 0;
+      scale: 0.3;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.25s, scale 0.25s;
+    }
+
+    .figura.fechada {
+      opacity: 1;
+      scale: 1;
+    }
+
+    .figura polygon {
+      fill: var(--cor);
+      opacity: 0.3;
+    }
+
+    .marca {
+      fill: none;
+      stroke: var(--cor);
+      stroke-width: 9;
+      stroke-linecap: round;
+    }
+
+    .aresta {
+      stroke: var(--cor);
+      stroke-width: 10;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+
+    .aresta.riscada {
+      opacity: 1;
+    }
+
+    /* A última linha fica mais clara, para o adversário ver o que mudou */
+    .aresta.ultima {
+      stroke: color-mix(in srgb, var(--cor), white 65%);
+    }
+
+    #rascunho {
+      stroke: var(--cor);
+      stroke-width: 10;
+      stroke-linecap: round;
+      opacity: 0.5;
+    }
+
+    #rascunho.encaixou {
+      opacity: 1;
+    }
+
+    .ponto {
+      fill: #bdbdbd;
+      stroke: transparent;
+      stroke-width: 5;
+      outline: none;
+    }
+
+    .ponto.destino {
+      fill: white;
+      stroke: rgba(255, 255, 255, 0.35);
+      stroke-width: 12;
+    }
+
+    .ponto.origem {
+      fill: white;
+      stroke: var(--cor);
+      stroke-width: 10;
+    }
+
+    .ponto:focus-visible {
+      stroke: white;
+      stroke-width: 8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+
+    /* ---------------------------------------------------------------- Telas */
+    /* Celular em pé: só os controles cabem na barra */
+    @media (orientation: portrait) and (max-width: 640px) {
+      h1 {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+
+      header button {
+        padding: 0 4px;
+        font-size: 0.9em;
+      }
+
+      #modo {
+        padding: 0 30px 0 12px;
+        background-position: right 10px center;
+      }
+
+      /* Proporção fixa, para nada se mexer quando o botão pede confirmação */
+      #desfazer {
+        flex: 3 1 0;
+      }
+
+      #nova {
+        flex: 4 1 0;
+      }
+    }
+
+    /* Tela deitada: um jogador de cada lado do tabuleiro */
+    @media (orientation: landscape) {
+      body {
+        --lado: min(100dvh - 80px, 60vw);
+        grid-template: "barra barra barra" auto "j1 palco j2" 1fr / 1fr var(--lado) 1fr;
+      }
+
+      .jogador {
+        align-self: center;
+        justify-self: center;
+        width: 100%;
+        max-width: 240px;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .mensagem {
+        justify-content: center;
+      }
+
+      .pontos {
+        order: -1;
+        text-align: center;
+        font-size: 4em;
+      }
+    }
+
+    /* Celular deitado: a barra vai para baixo do jogador 1 */
+    @media (orientation: landscape) and (max-height: 500px) {
+      body {
+        --lado: min(100dvh - 24px, 60vw);
+        grid-template: "j1 palco j2" 1fr "barra palco ." auto / 1fr var(--lado) 1fr;
+      }
+
+      h1 {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+      }
+
+      #desfazer,
+      #nova {
+        grid-column: span 2;
+        width: auto;
+        height: 40px;
+        padding: 0 4px;
+      }
+
+      #modo {
+        min-width: 0;
+        padding: 0 20px 0 6px;
+        font-size: 0.85em;
+        background-position: right 4px center;
+      }
+
+      #modo:has(~ #telaCheia[hidden]) {
+        grid-column: span 2;
+      }
+
+      #telaCheia {
+        grid-area: 1 / 2;
+      }
+
+      .jogador {
+        gap: 4px;
+        padding: 8px;
+      }
+
+      .jogador svg {
+        display: none;
+      }
+
+      .pontos {
+        font-size: 2.2em;
+      }
+
+      .mensagem {
+        font-size: 0.85em;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Jogo do Pontinho</h1>
+    <select id="modo" aria-label="Tamanho do tabuleiro"></select>
+    <button id="desfazer">Desfazer</button>
+    <button id="nova">Nova partida</button>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <section id="jogador1" class="jogador j1">
+    <svg viewBox="-28 -28 56 56" aria-hidden="true"><path class="marca" /></svg>
+    <div>
+      <h2>Jogador 1</h2>
+      <div class="mensagem"></div>
+    </div>
+    <div class="pontos"></div>
+  </section>
+
+  <div id="palco">
+    <svg id="tabuleiro" role="group" aria-label="Tabuleiro">
+      <g id="figuras"></g>
+      <g id="arestas"></g>
+      <line id="rascunho" visibility="hidden" />
+      <g id="pontos"></g>
+    </svg>
+  </div>
+
+  <section id="jogador2" class="jogador j2">
+    <svg viewBox="-28 -28 56 56" aria-hidden="true"><path class="marca" /></svg>
+    <div>
+      <h2>Jogador 2</h2>
+      <div class="mensagem"></div>
+    </div>
+    <div class="pontos"></div>
+  </section>
+
+  <div id="anuncio" class="so-leitor" aria-live="polite"></div>
+
+  <script>
+    // ---------------------------------------------------------------- Tabuleiros
+    // Cada forma só informa os pontos ([x, y], com vizinhos a LADO de distância) e as
+    // figuras (listas de pontos, na ordem do contorno). As arestas são os lados das figuras,
+    // e as regras usam apenas isso, então um tabuleiro novo não mexe no resto do jogo.
+    const LADO = 100;
+
+    function criarQuadrados(n) {
+      const pontos = [];
+      const figuras = [];
+      const ponto = (l, c) => l * (n + 1) + c;
+      for (let l = 0; l <= n; l++) {
+        for (let c = 0; c <= n; c++) {
+          pontos.push([c * LADO, l * LADO]);
+          if (l < n && c < n) figuras.push([ponto(l, c), ponto(l, c + 1), ponto(l + 1, c + 1), ponto(l + 1, c)]);
+        }
+      }
+      return { pontos, figuras };
+    }
+
+    const FORMAS = {
+      quadrados: {
+        nome: 'Quadrados',
+        tamanhos: [3, 4, 5, 6, 7, 8],
+        nomeTamanho: n => `${n} × ${n}`,
+        criar: criarQuadrados
+      }
+    };
+
+    const MODOS = Object.entries(FORMAS).flatMap(([forma, { tamanhos, nomeTamanho }]) =>
+      tamanhos.map(n => ({ id: `${forma}.${n}`, forma, tamanho: n, nome: nomeTamanho(n) })));
+    const MODO_INICIAL = 'quadrados.5';
+
+    function criarGeometria({ forma, tamanho }) {
+      const { pontos, figuras } = FORMAS[forma].criar(tamanho);
+      const arestas = [];                     // [ponto, ponto]
+      const figurasDaAresta = [];             // uma ou duas figuras para cada aresta
+      const arestasDaFigura = figuras.map(() => []);
+      const vizinhos = pontos.map(() => []);  // { ponto, aresta } para cada ponto
+      const indice = {};
+      figuras.forEach((contorno, f) => {
+        contorno.forEach((a, i) => {
+          const b = contorno[(i + 1) % contorno.length];
+          const chave = Math.min(a, b) + ',' + Math.max(a, b);
+          if (!(chave in indice)) {
+            indice[chave] = arestas.length;
+            vizinhos[a].push({ ponto: b, aresta: arestas.length });
+            vizinhos[b].push({ ponto: a, aresta: arestas.length });
+            arestas.push([a, b]);
+            figurasDaAresta.push([]);
+          }
+          figurasDaAresta[indice[chave]].push(f);
+          arestasDaFigura[f].push(indice[chave]);
+        });
+      });
+      return { pontos, figuras, arestas, figurasDaAresta, arestasDaFigura, vizinhos };
+    }
+
+    // ------------------------------------------------------------- Estado do jogo
+    // A partida é só a lista de arestas riscadas, em ordem; o resto é recalculado dela.
+    // Por isso, desfazer é tirar a última, e salvar é guardar a lista.
+    const MARGEM = 38;                // em volta dos pontos, para caber o dedo
+    const MOVIMENTO_MINIMO = 18;      // menos que isso é um toque, e não um risco
+    const ENCAIXE = 40;               // a partir daqui, o risco gruda no ponto vizinho
+    const TEMPO_CONFIRMAR = 3000;     // em ms
+    const MARCAS = ['M-17 0a17 17 0 1 0 34 0a17 17 0 1 0-34 0', 'M-15-15L15 15M15-15L-15 15'];
+    const $ = id => document.getElementById(id);
+
+    let modo;                 // um dos itens de MODOS
+    let geo;                  // geometria do tabuleiro do modo atual
+    let tela;                 // elementos SVG do tabuleiro
+    let comeca;               // jogador (0 ou 1) que fez a primeira jogada
+    let jogadas;              // arestas riscadas, em ordem
+    let partida;              // resultado de calcular()
+    let selecionado = null;   // ponto tocado, à espera do segundo toque
+    let gesto = null;         // risco em andamento
+    let recado = '';          // aviso passageiro para o jogador da vez
+    let confirmando = null;   // relógio do botão "Nova partida"
+
+    // Quem fecha uma figura joga de novo; senão, passa a vez
+    function calcular() {
+      const donoAresta = geo.arestas.map(() => null);
+      const donoFigura = geo.figuras.map(() => null);
+      const placar = [0, 0];
+      let vez = comeca;
+      let fechou = false;
+      for (const aresta of jogadas) {
+        donoAresta[aresta] = vez;
+        const fechadas = geo.figurasDaAresta[aresta]
+          .filter(f => geo.arestasDaFigura[f].every(a => donoAresta[a] !== null));
+        for (const f of fechadas) donoFigura[f] = vez;
+        placar[vez] += fechadas.length;
+        fechou = fechadas.length > 0;
+        if (!fechou) vez = 1 - vez;
+      }
+      return { donoAresta, donoFigura, placar, vez, fechou, fim: jogadas.length === geo.arestas.length };
+    }
+
+    const livre = aresta => partida.donoAresta[aresta] === null;
+
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function ler(nome) {
+      try {
+        return localStorage.getItem('dotsAndBoxes.' + nome);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nome, valor) {
+      try {
+        localStorage.setItem('dotsAndBoxes.' + nome, valor);
+      } catch (e) { }
+    }
+
+    // Cada tamanho guarda a sua partida, então trocar de tabuleiro não perde nada
+    function carregarPartida() {
+      comeca = 0;
+      jogadas = [];
+      try {
+        const salva = JSON.parse(ler('partida.' + modo.id));
+        const valida = salva.jogadas.every(a => a in geo.arestas) && new Set(salva.jogadas).size === salva.jogadas.length;
+        if (valida) {
+          comeca = salva.comeca === 1 ? 1 : 0;
+          jogadas = salva.jogadas;
+        }
+      } catch (e) { } // não havia partida salva
+    }
+
+    // ------------------------------------------------------------------------ Tela
+    function criarSvg(nome, atributos, pai) {
+      const elemento = document.createElementNS('http://www.w3.org/2000/svg', nome);
+      for (const a in atributos) elemento.setAttribute(a, atributos[a]);
+      pai.append(elemento);
+      return elemento;
+    }
+
+    function ligar(linha, [x1, y1], [x2, y2]) {
+      linha.setAttribute('x1', x1);
+      linha.setAttribute('y1', y1);
+      linha.setAttribute('x2', x2);
+      linha.setAttribute('y2', y2);
+    }
+
+    function montarTabuleiro() {
+      const { pontos, figuras, arestas } = geo;
+      const largura = Math.max(...pontos.map(p => p[0]));
+      const altura = Math.max(...pontos.map(p => p[1]));
+      $('tabuleiro').setAttribute('viewBox',
+        `${-MARGEM} ${-MARGEM} ${largura + 2 * MARGEM} ${altura + 2 * MARGEM}`);
+      for (const id of ['figuras', 'arestas', 'pontos']) $(id).replaceChildren();
+
+      tela = {
+        figuras: figuras.map(contorno => {
+          const grupo = criarSvg('g', {}, $('figuras'));
+          const cantos = contorno.map(p => pontos[p]);
+          const centro = [0, 1].map(eixo => cantos.reduce((soma, p) => soma + p[eixo], 0) / cantos.length);
+          criarSvg('polygon', { points: cantos.join(' ') }, grupo);
+          const marca = criarSvg('path', { class: 'marca', transform: `translate(${centro})` }, grupo);
+          return { grupo, marca };
+        }),
+        arestas: arestas.map(([a, b]) => {
+          const linha = criarSvg('line', {}, $('arestas'));
+          ligar(linha, pontos[a], pontos[b]);
+          return linha;
+        }),
+        // Pelo teclado, o Tab chega ao primeiro ponto e as setas andam pelos outros
+        pontos: pontos.map(([cx, cy], i) => criarSvg('circle',
+          { cx, cy, r: 9, role: 'button', tabindex: i ? -1 : 0 }, $('pontos')))
+      };
+    }
+
+    function mensagem(jogador) {
+      const { placar, vez, fechou, fim } = partida;
+      if (fim) {
+        const diferenca = placar[jogador] - placar[1 - jogador];
+        return diferenca > 0 ? 'Você venceu!' : diferenca < 0 ? 'Não foi dessa vez.' : 'Empate!';
+      }
+      if (jogador !== vez) return 'Vez do adversário.';
+      if (recado) return recado;
+      if (!jogadas.length) return 'Você começa! Risque de um ponto até o vizinho.';
+      return fechou ? 'Fechou! Jogue de novo.' : 'Sua vez!';
+    }
+
+    function desenhar() {
+      const { donoAresta, donoFigura, placar, vez, fim } = partida;
+      const classeDe = dono => dono === null ? '' : 'j' + (dono + 1);
+
+      $('tabuleiro').setAttribute('class', fim ? 'fim' : classeDe(vez));
+      tela.figuras.forEach(({ grupo, marca }, i) => {
+        const dono = donoFigura[i];
+        // Ao desfazer, a cor fica até a figura terminar de sumir
+        if (dono === null) {
+          grupo.classList.remove('fechada');
+        } else {
+          grupo.setAttribute('class', 'figura fechada ' + classeDe(dono));
+          marca.setAttribute('d', MARCAS[dono]);
+        }
+        grupo.classList.add('figura');
+      });
+      tela.arestas.forEach((linha, i) => {
+        linha.setAttribute('class', 'aresta ' + classeDe(donoAresta[i]));
+        linha.classList.toggle('riscada', donoAresta[i] !== null);
+        linha.classList.toggle('ultima', !fim && i === jogadas.at(-1));
+      });
+
+      [0, 1].forEach(jogador => {
+        const painel = $('jogador' + (jogador + 1));
+        painel.classList.toggle('ativo', fim ? placar[jogador] >= placar[1 - jogador] : jogador === vez);
+        painel.querySelector('.pontos').textContent = placar[jogador];
+        painel.querySelector('.mensagem').textContent = mensagem(jogador);
+      });
+      const ganhou = placar[0] > placar[1] ? 0 : 1;
+      $('anuncio').textContent = !fim ? `Jogador ${vez + 1}: ${mensagem(vez)}`
+        : placar[0] === placar[1] ? 'Empate!' : `Jogador ${ganhou + 1} venceu por ${placar[ganhou]} a ${placar[1 - ganhou]}!`;
+
+      $('desfazer').disabled = !jogadas.length;
+      $('nova').disabled = !jogadas.length;
+      $('nova').textContent = confirmando !== null ? 'Confirmar?' : 'Nova partida';
+      $('nova').classList.toggle('destaque', fim || confirmando !== null);
+      desenharPontos();
+    }
+
+    // Separado do resto porque muda a cada movimento do dedo
+    function desenharPontos() {
+      const riscando = gesto !== null && gesto.arrastou;
+      const origem = riscando || selecionado === null ? (gesto ? gesto.ponto : null) : selecionado;
+      const destinos = origem === null ? []
+        : geo.vizinhos[origem].filter(v => livre(v.aresta)).map(v => v.ponto);
+      tela.pontos.forEach((ponto, i) => {
+        ponto.setAttribute('class', 'ponto');
+        ponto.classList.toggle('origem', i === origem || (riscando && i === gesto.alvo?.ponto));
+        ponto.classList.toggle('destino', destinos.includes(i));
+        const [x, y] = geo.pontos[i];
+        const livres = geo.vizinhos[i].filter(v => livre(v.aresta)).length;
+        ponto.setAttribute('aria-label',
+          `Ponto ${Math.round(x / LADO) + 1}, linha ${Math.round(y / LADO) + 1}: ${livres} ${livres === 1 ? 'ligação livre' : 'ligações livres'}`);
+        ponto.setAttribute('aria-pressed', i === selecionado);
+      });
+
+      $('rascunho').setAttribute('visibility', riscando ? 'visible' : 'hidden');
+      if (riscando) {
+        $('rascunho').classList.toggle('encaixou', gesto.alvo !== null);
+        ligar($('rascunho'), geo.pontos[gesto.ponto], gesto.alvo ? geo.pontos[gesto.alvo.ponto] : gesto.ponta);
+      }
+    }
+
+    // --------------------------------------------------------------------- Jogadas
+    function atualizar() {
+      partida = calcular();
+      salvar('partida.' + modo.id, JSON.stringify({ comeca, jogadas }));
+      desenhar();
+    }
+
+    // Cancela o que estiver em andamento antes de qualquer ação
+    function interromper() {
+      clearTimeout(confirmando);
+      confirmando = null;
+      selecionado = null;
+      gesto = null;
+      recado = '';
+    }
+
+    function jogar(aresta) {
+      interromper();
+      jogadas.push(aresta);
+      atualizar();
+    }
+
+    function desfazer() {
+      interromper();
+      jogadas.pop();
+      atualizar();
+    }
+
+    // No meio da partida, pede um segundo toque, para um esbarrão não apagar o jogo.
+    // Quando a partida termina, a próxima começa com o outro jogador.
+    function novaPartida() {
+      if (!partida.fim && confirmando === null) {
+        interromper();
+        confirmando = setTimeout(() => {
+          confirmando = null;
+          desenhar();
+        }, TEMPO_CONFIRMAR);
+        desenhar();
+        return;
+      }
+      if (partida.fim) comeca = 1 - comeca;
+      interromper();
+      jogadas = [];
+      atualizar();
+    }
+
+    function mudarModo(novo) {
+      modo = novo;
+      interromper();
+      geo = criarGeometria(modo);
+      carregarPartida();
+      montarTabuleiro();
+      salvar('modo', modo.id);
+      $('modo').value = modo.id;
+      atualizar();
+    }
+
+    // ---------------------------------------------------------------- Riscar e tocar
+    // O jeito principal é riscar de um ponto até o vizinho. Também dá para tocar em um ponto
+    // e depois no outro, o que serve para o teclado.
+    function vizinhoNaDirecao(ponto, dx, dy) {
+      const [x, y] = geo.pontos[ponto];
+      const tamanho = Math.hypot(dx, dy);
+      return geo.vizinhos[ponto].find(v => {
+        const [vx, vy] = geo.pontos[v.ponto];
+        // 0.85 é o cosseno de uns 30 graus
+        return (dx * (vx - x) + dy * (vy - y)) / (tamanho * Math.hypot(vx - x, vy - y)) > 0.85;
+      });
+    }
+
+    function tocar(ponto) {
+      const anterior = selecionado;
+      const ligacao = anterior !== null && geo.vizinhos[anterior].find(v => v.ponto === ponto);
+      if (ligacao && livre(ligacao.aresta)) {
+        jogar(ligacao.aresta);
+        return;
+      }
+      interromper();
+      if (!geo.vizinhos[ponto].some(v => livre(v.aresta))) recado = 'Esse ponto já está todo ligado.';
+      else if (ponto !== anterior) selecionado = ponto;
+      desenhar();
+    }
+
+    function posicaoNoTabuleiro(evento) {
+      const { x, y } = new DOMPoint(evento.clientX, evento.clientY)
+        .matrixTransform($('tabuleiro').getScreenCTM().inverse());
+      return [x, y];
+    }
+
+    // Só o primeiro dedo conta: o outro jogador pode encostar na tela sem atrapalhar
+    function iniciarGesto(evento) {
+      if (gesto || partida.fim || evento.button !== 0) return;
+      const inicio = posicaoNoTabuleiro(evento);
+      const distancias = geo.pontos.map(([x, y]) => Math.hypot(x - inicio[0], y - inicio[1]));
+      const ponto = distancias.indexOf(Math.min(...distancias));
+      $('tabuleiro').setPointerCapture(evento.pointerId);
+      gesto = { dedo: evento.pointerId, ponto, inicio, ponta: inicio, arrastou: false, vizinho: null, alvo: null };
+      desenharPontos();
+    }
+
+    // Vale a direção do movimento, e não o lugar exato: ninguém precisa acertar o ponto em cheio.
+    // "vizinho" é para onde o risco aponta; "alvo", só se a linha ainda estiver livre.
+    function moverGesto(evento) {
+      if (gesto?.dedo !== evento.pointerId) return;
+      const ponta = posicaoNoTabuleiro(evento);
+      const dx = ponta[0] - gesto.inicio[0];
+      const dy = ponta[1] - gesto.inicio[1];
+      const distancia = Math.hypot(dx, dy);
+      if (distancia > MOVIMENTO_MINIMO) gesto.arrastou = true;
+      gesto.vizinho = distancia > ENCAIXE && vizinhoNaDirecao(gesto.ponto, dx, dy) || null;
+      gesto.alvo = gesto.vizinho && livre(gesto.vizinho.aresta) ? gesto.vizinho : null;
+
+      // Sem encaixe, o rascunho aponta para o dedo, mas não passa do tamanho de uma aresta
+      const [x, y] = geo.pontos[gesto.ponto];
+      const escala = Math.min(1, ENCAIXE / (distancia || 1));
+      gesto.ponta = [x + dx * escala, y + dy * escala];
+      desenharPontos();
+    }
+
+    function terminarGesto(evento) {
+      if (gesto?.dedo !== evento.pointerId) return;
+      moverGesto(evento);
+      const { ponto, arrastou, vizinho, alvo } = gesto;
+      gesto = null;
+      if (!arrastou) {
+        tocar(ponto);
+      } else if (alvo) {
+        jogar(alvo.aresta);
+      } else {
+        interromper();
+        if (vizinho) recado = 'Essa linha já foi riscada.';
+        desenhar();
+      }
+    }
+
+    function cancelarGesto(evento) {
+      if (gesto?.dedo !== evento.pointerId) return;
+      gesto = null;
+      desenharPontos();
+    }
+
+    const SETAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+
+    function teclar(evento) {
+      const ponto = tela.pontos.indexOf(evento.target);
+      if (ponto < 0) return;
+      if (evento.key in SETAS) {
+        const vizinho = vizinhoNaDirecao(ponto, ...SETAS[evento.key]);
+        if (vizinho) tela.pontos[vizinho.ponto].focus();
+      } else if ((evento.key === 'Enter' || evento.key === ' ') && !evento.repeat) {
+        if (!partida.fim) tocar(ponto);
+      } else {
+        return;
+      }
+      evento.preventDefault();
+    }
+
+    // ------------------------------------------------------------------ Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+
+    $('tabuleiro').addEventListener('pointerdown', iniciarGesto);
+    $('tabuleiro').addEventListener('pointermove', moverGesto);
+    $('tabuleiro').addEventListener('pointerup', terminarGesto);
+    $('tabuleiro').addEventListener('pointercancel', cancelarGesto);
+    $('tabuleiro').addEventListener('keydown', teclar);
+    $('desfazer').addEventListener('click', desfazer);
+    $('nova').addEventListener('click', novaPartida);
+    const modoPorId = id => MODOS.find(m => m.id === id);
+    $('modo').addEventListener('change', () => mudarModo(modoPorId($('modo').value)));
+
+    for (const forma in FORMAS) {
+      const grupo = document.createElement('optgroup');
+      grupo.label = FORMAS[forma].nome;
+      for (const m of MODOS) if (m.forma === forma) grupo.append(new Option(m.nome, m.id));
+      $('modo').append(grupo);
+    }
+    document.querySelectorAll('.jogador .marca').forEach((marca, i) => marca.setAttribute('d', MARCAS[i]));
+    mudarModo(modoPorId(ler('modo')) || modoPorId(MODO_INICIAL));
+  </script>
+</body>
+
+</html>
