@@ -188,11 +188,20 @@
       gap: 8px;
     }
 
+    #opcoes #regra {
+      min-height: 3.75em;
+    }
+
     .escolhas label {
       position: relative;
+      text-align: center;
       flex: 1;
       display: grid;
       place-items: center;
+    }
+
+    #formas label {
+      font-size: 0.9em;
     }
 
     .escolhas input {
@@ -230,7 +239,8 @@
       cursor: default;
     }
 
-    /* Duas linhas, para a janela não mudar de tamanho quando o texto muda */
+    /* Altura reservada, para a janela não mudar de tamanho quando o texto muda */
+    #regra,
     #explicacao {
       min-height: 2.5em;
       margin: 8px 0 0;
@@ -396,6 +406,12 @@
       opacity: 1;
     }
 
+    #rascunho.impedido {
+      stroke: #ef5350;
+      stroke-dasharray: 2 18;
+      opacity: 1;
+    }
+
     .ponto {
       fill: #bdbdbd;
       stroke: transparent;
@@ -413,6 +429,14 @@
       fill: white;
       stroke: var(--cor);
       stroke-width: 10;
+    }
+
+    /* Anel largo, para aparecer em volta do dedo */
+    .ponto.alvo {
+      fill: white;
+      stroke: color-mix(in srgb, var(--cor), transparent 40%);
+      stroke-width: 36;
+      paint-order: stroke;
     }
 
     .ponto:focus-visible {
@@ -545,18 +569,37 @@
 
       #opcoes form {
         grid-template-columns: 1fr 1fr;
-        gap: 12px 20px;
-        padding: 12px 16px;
+        gap: 8px 20px;
+        padding: 8px 16px;
       }
 
+      #opcoes #regra,
       #explicacao {
         min-height: 0;
+        margin-top: 4px;
+      }
+
+      #opcoes legend {
+        padding-bottom: 4px;
       }
 
       #opcoes .topo,
-      #opcoes .largo,
-      #jogar {
-        grid-column: span 2;
+      #opcoes .largo {
+        grid-column: 1 / -1;
+      }
+
+      /* O botão sobe para a linha do título, ao lado do × */
+      #opcoes .topo {
+        grid-row: 1;
+      }
+
+      #opcoes #jogar {
+        grid-area: 1 / 2;
+        margin-right: 48px;
+      }
+
+      #opcoes #fechar {
+        margin-block: 0;
       }
     }
   </style>
@@ -609,9 +652,10 @@
         <h2 id="tituloOpcoes">Modo de jogo</h2>
         <button type="button" id="fechar" aria-label="Fechar">×</button>
       </div>
-      <fieldset>
+      <fieldset class="largo">
         <legend>Tabuleiro</legend>
         <div id="formas" class="escolhas"></div>
+        <p id="regra"></p>
       </fieldset>
       <fieldset>
         <legend>Tamanho</legend>
@@ -621,7 +665,7 @@
           <button type="button" id="maior" aria-label="Aumentar">+</button>
         </div>
       </fieldset>
-      <fieldset class="largo">
+      <fieldset>
         <legend>Já riscado</legend>
         <div id="niveis" class="escolhas"></div>
         <p id="explicacao"></p>
@@ -635,8 +679,8 @@
   <script>
     // ---------------------------------------------------------------- Tabuleiros
     // Cada forma só informa os pontos ([x, y], com vizinhos a LADO de distância) e as
-    // figuras (listas de pontos, na ordem do contorno). As arestas são os lados das figuras,
-    // e as regras usam apenas isso, então um tabuleiro novo não mexe no resto do jogo.
+    // figuras que valem ponto (listas de pontos, na ordem do contorno). As arestas são os lados
+    // das figuras, e as regras usam apenas isso, então um tabuleiro novo não mexe no resto.
     const LADO = 100;
 
     function criarQuadrados(n) {
@@ -680,19 +724,53 @@
       return { pontos, figuras };
     }
 
-    // "escalaMarca" ajusta o ○ e o ✕ ao espaço dentro da figura
+    // Na grade dos quadrados, mas com todos os triângulos possíveis: qualquer ponto se liga a
+    // qualquer outro. Um triângulo sem nenhum outro ponto, nem dentro nem nos lados, tem sempre
+    // a área de meio quadrado (teorema de Pick), e por isso basta conferir a área. Assim, os
+    // lados que passariam por cima de um ponto também ficam de fora.
+    function criarLivre(n) {
+      const { pontos } = criarQuadrados(n);
+      const figuras = [];
+      for (let a = 0; a < pontos.length; a++) {
+        for (let b = a + 1; b < pontos.length; b++) {
+          for (let c = b + 1; c < pontos.length; c++) {
+            if (Math.abs(giro(pontos[a], pontos[b], pontos[c])) === LADO * LADO) figuras.push([a, b, c]);
+          }
+        }
+      }
+      return { pontos, figuras };
+    }
+
+    // Dobro da área do triângulo abc; o sinal diz de que lado da linha ab está o ponto c
+    function giro([ax, ay], [bx, by], [cx, cy]) {
+      return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    }
+
+    // "livre" diz se as arestas podem se cruzar; nesse caso, riscar uma bloqueia as outras
     const FORMAS = {
       quadrados: {
         nome: 'Quadrados',
         nomeTamanho: n => `${n} × ${n}`,
-        escalaMarca: 1,
+        regra: 'Ligue pontos vizinhos. Quem fecha um quadrado marca ponto e joga de novo.',
+        convite: 'Risque de um ponto até o vizinho.',
+        livre: false,
         criar: criarQuadrados
       },
       ampulheta: {
         nome: 'Triângulos',
         nomeTamanho: n => `Lado ${n}`,
-        escalaMarca: 0.75,
+        regra: 'Ligue pontos vizinhos. Quem fecha um triângulo marca ponto e joga de novo.',
+        convite: 'Risque de um ponto até o vizinho.',
+        livre: false,
         criar: criarAmpulheta
+      },
+      livre: {
+        nome: 'Triângulos livres',
+        nomeTamanho: n => `${n} × ${n}`,
+        regra: 'Ligue quaisquer pontos, sem ponto ou linha no caminho. O triângulo só vale se não tiver ponto dentro.',
+        convite: 'Ligue dois pontos quaisquer.',
+        livre: true,
+        criar: criarLivre
       }
     };
 
@@ -744,7 +822,18 @@
         const l = linhas.findIndex(linha => linha.includes(p));
         return `Linha ${l + 1}, ponto ${linhas[l].indexOf(p) + 1}`;
       });
-      return { pontos, figuras, arestas, figurasDaAresta, arestasDaFigura, vizinhos, nomes };
+
+      // Arestas que cada uma cruza. Encostar numa ponta não é cruzar.
+      const guardados = [];
+      function cruzamentos(aresta) {
+        if (!FORMAS[forma].livre) return [];
+        return guardados[aresta] ||= arestas.flatMap(([c, d], outra) => {
+          const [a, b] = arestas[aresta].map(p => pontos[p]);
+          const [e, f] = [pontos[c], pontos[d]];
+          return giro(a, b, e) * giro(a, b, f) < 0 && giro(e, f, a) * giro(e, f, b) < 0 ? [outra] : [];
+        });
+      }
+      return { pontos, figuras, arestas, figurasDaAresta, arestasDaFigura, vizinhos, nomes, cruzamentos };
     }
 
     // ------------------------------------------------------------- Estado do jogo
@@ -755,8 +844,10 @@
     const MOVIMENTO_MINIMO = 18;      // menos que isso é um toque, e não um risco
     const RAIO_PONTO = 30;            // um toque mais longe que isso dos pontos é na figura
     const ENCAIXE = 40;               // a partir daqui, o risco gruda no ponto vizinho
+    const RAIO_DESTINO = 45;          // no tabuleiro livre, distância para o risco grudar no ponto
     const TEMPO_CONFIRMAR = 3000;     // em ms
     const MARCAS = ['M-17 0a17 17 0 1 0 34 0a17 17 0 1 0-34 0', 'M-15-15L15 15M15-15L-15 15'];
+    const RAIO_MARCA = 38;            // espaço que o ○ e o ✕ pedem para ficar no tamanho normal
     const NEUTRO = 2;                 // "dono" das linhas pré-riscadas; os jogadores são 0 e 1
     const CLASSES = ['j1', 'j2', 'neutra'];
     const $ = id => document.getElementById(id);
@@ -776,6 +867,10 @@
     // Quem fecha uma figura joga de novo; senão, passa a vez
     function calcular() {
       const donoAresta = geo.arestas.map(() => null);
+      const bloqueada = geo.arestas.map(() => false);
+      for (const aresta of [...iniciais, ...jogadas]) {
+        for (const outra of geo.cruzamentos(aresta)) bloqueada[outra] = true;
+      }
       for (const aresta of iniciais) donoAresta[aresta] = NEUTRO;
       const donoFigura = geo.figuras.map(() => null);
       const placar = [0, 0];
@@ -790,29 +885,37 @@
         fechou = fechadas.length > 0;
         if (!fechou) vez = 1 - vez;
       }
-      return { donoAresta, donoFigura, placar, vez, fechou, fim: !donoAresta.includes(null) };
+      const fim = donoAresta.every((dono, a) => dono !== null || bloqueada[a]);
+      return { donoAresta, bloqueada, donoFigura, placar, vez, fechou, fim };
     }
 
     // Risca ao acaso sem nunca deixar uma figura a uma linha de fechar, até não caber mais
-    // nada. Depois apaga algumas, uma para cada unidade do tamanho: são as últimas jogadas
+    // nada. As linhas curtas têm preferência, porque uma longa bloqueia muitas outras.
+    // Depois apaga algumas, uma para cada unidade do tamanho: são as últimas jogadas
     // seguras, em que se disputa quem vai ser obrigado a entregar a primeira figura. Às vezes
     // apaga uma a mais, para quem começa não saber de antemão se o número é par ou ímpar.
     // O nível do modo diz quanto disso é usado: nada, metade ou tudo.
     function sortearIniciais() {
-      const ordem = geo.arestas.map((_, i) => i);
-      for (let i = ordem.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
-      }
-      const faltam = geo.arestasDaFigura.map(lados => lados.length);
-      const riscadas = ordem.filter(aresta => {
-        const figuras = geo.figurasDaAresta[aresta];
-        if (figuras.some(f => faltam[f] <= 2)) return false;
-        for (const f of figuras) faltam[f]--;
-        return true;
+      const pesos = geo.arestas.map(([a, b]) => {
+        const [[x1, y1], [x2, y2]] = [geo.pontos[a], geo.pontos[b]];
+        return Math.random() * ((x2 - x1) ** 2 + (y2 - y1) ** 2);
       });
+      const ordem = pesos.map((_, i) => i).sort((a, b) => pesos[a] - pesos[b]);
+      const riscada = geo.arestas.map(() => false);
+      const bloqueada = geo.arestas.map(() => false);
+      const riscadas = [];
+      for (const aresta of ordem) {
+        const entrega = geo.figurasDaAresta[aresta].some(f => {
+          const faltam = geo.arestasDaFigura[f].filter(a => a !== aresta && !riscada[a]);
+          return faltam.length === 1 && !bloqueada[faltam[0]];
+        });
+        if (entrega || bloqueada[aresta]) continue;
+        riscada[aresta] = true;
+        riscadas.push(aresta);
+        for (const outra of geo.cruzamentos(aresta)) bloqueada[outra] = true;
+      }
       const seguras = modo.tamanho + Math.floor(Math.random() * 2);
-      const maximo = riscadas.length - seguras;
+      const maximo = Math.max(0, riscadas.length - seguras);
       return riscadas.slice(0, Math.round(maximo * NIVEIS[modo.nivel].parte));
     }
 
@@ -821,7 +924,7 @@
       iniciais = sortearIniciais();
     }
 
-    const livre = aresta => partida.donoAresta[aresta] === null;
+    const livre = aresta => partida.donoAresta[aresta] === null && !partida.bloqueada[aresta];
 
     // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
     function ler(nome) {
@@ -839,20 +942,19 @@
     }
 
     // Cada modo guarda a sua partida, então trocar de tabuleiro não perde nada
-    function lerPartida(modo, geo) {
+    function lerPartida(modo) {
       try {
-        const { comeca, iniciais = [], jogadas } = JSON.parse(ler('partida.' + modo.id));
-        const riscadas = [...iniciais, ...jogadas];
-        const valida = riscadas.every(a => a in geo.arestas) && new Set(riscadas).size === riscadas.length;
-        return valida ? { comeca: comeca === 1 ? 1 : 0, iniciais, jogadas } : null;
+        const { comeca, iniciais = [], jogadas, fim } = JSON.parse(ler('partida.' + modo.id));
+        return { comeca: comeca === 1 ? 1 : 0, iniciais, jogadas, fim };
       } catch (e) {
         return null; // não havia partida salva
       }
     }
 
     function carregarPartida() {
-      const salva = lerPartida(modo, geo);
-      if (salva) {
+      const salva = lerPartida(modo);
+      const riscadas = salva ? [...salva.iniciais, ...salva.jogadas] : [];
+      if (salva && riscadas.every(a => a in geo.arestas) && new Set(riscadas).size === riscadas.length) {
         ({ comeca, iniciais, jogadas } = salva);
       } else {
         comeca = 0;
@@ -876,7 +978,7 @@
     }
 
     function montarTabuleiro() {
-      const { pontos, figuras, arestas } = geo;
+      const { pontos } = geo;
       const largura = Math.max(...pontos.map(p => p[0])) + 2 * MARGEM;
       const altura = Math.max(...pontos.map(p => p[1])) + 2 * MARGEM;
       $('tabuleiro').setAttribute('viewBox', `${-MARGEM} ${-MARGEM} ${largura} ${altura}`);
@@ -884,25 +986,45 @@
       for (const id of ['figuras', 'arestas', 'pontos']) $(id).replaceChildren();
 
       tela = {
-        figuras: figuras.map(contorno => {
-          const grupo = criarSvg('g', {}, $('figuras'));
-          const cantos = contorno.map(p => pontos[p]);
-          const centro = [0, 1].map(eixo => cantos.reduce((soma, p) => soma + p[eixo], 0) / cantos.length);
-          criarSvg('polygon', { points: cantos.join(' ') }, grupo);
-          const marca = criarSvg('path', {
-            class: 'marca', transform: `translate(${centro}) scale(${FORMAS[modo.forma].escalaMarca})`
-          }, grupo);
-          return { grupo, marca };
-        }),
-        arestas: arestas.map(([a, b]) => {
-          const linha = criarSvg('line', {}, $('arestas'));
-          ligar(linha, pontos[a], pontos[b]);
-          return linha;
-        }),
+        // As figuras e as arestas só são criadas quando aparecem: no tabuleiro livre há
+        // milhares possíveis, e poucas são usadas
+        figuras: new Map(),
+        arestas: new Map(),
         // Pelo teclado, o Tab chega ao primeiro ponto e as setas andam pelos outros
         pontos: pontos.map(([cx, cy], i) => criarSvg('circle',
           { cx, cy, r: 9, role: 'button', tabindex: i ? -1 : 0 }, $('pontos')))
       };
+    }
+
+    // Centro e raio do círculo que cabe na figura, para o ○ e o ✕ não saírem dela
+    function espacoInterno(contorno) {
+      const cantos = contorno.map(p => geo.pontos[p]);
+      const n = cantos.length;
+      const lados = cantos.map(([x, y], i) => Math.hypot(x - cantos[(i + 1) % n][0], y - cantos[(i + 1) % n][1]));
+      const perimetro = lados.reduce((soma, l) => soma + l, 0);
+      const area = Math.abs(cantos.reduce((soma, p, i) => soma + p[0] * cantos[(i + 1) % n][1] - p[1] * cantos[(i + 1) % n][0], 0)) / 2;
+      // No triângulo, cada canto pesa o tamanho do lado oposto; no quadrado, dá no mesmo
+      const centro = [0, 1].map(eixo => cantos.reduce((soma, p, i) => soma + p[eixo] * lados[(i + 1) % n], 0) / perimetro);
+      return { centro, raio: 2 * area / perimetro };
+    }
+
+    function criarFigura(i) {
+      const contorno = geo.figuras[i];
+      const { centro, raio } = espacoInterno(contorno);
+      const grupo = criarSvg('g', { class: 'figura' }, $('figuras'));
+      criarSvg('polygon', { points: contorno.map(p => geo.pontos[p]).join(' ') }, grupo);
+      const marca = criarSvg('path', {
+        class: 'marca', transform: `translate(${centro}) scale(${Math.min(1, raio / RAIO_MARCA)})`
+      }, grupo);
+      getComputedStyle(grupo).opacity; // sem esta leitura, a figura nova apareceria sem animação
+      return { grupo, marca };
+    }
+
+    function criarAresta(i) {
+      const [a, b] = geo.arestas[i];
+      const linha = criarSvg('line', {}, $('arestas'));
+      ligar(linha, geo.pontos[a], geo.pontos[b]);
+      return linha;
     }
 
     function mensagem(jogador) {
@@ -913,7 +1035,7 @@
       }
       if (jogador !== vez) return 'Vez do adversário.';
       if (recado) return recado;
-      if (!jogadas.length) return 'Você começa! Risque de um ponto até o vizinho.';
+      if (!jogadas.length) return 'Você começa! ' + FORMAS[modo.forma].convite;
       return fechou ? 'Fechou! Jogue de novo.' : 'Sua vez!';
     }
 
@@ -922,6 +1044,9 @@
       const classeDe = dono => dono === null ? '' : CLASSES[dono];
 
       $('tabuleiro').setAttribute('class', fim ? 'fim' : classeDe(vez));
+      donoFigura.forEach((dono, i) => {
+        if (dono !== null && !tela.figuras.has(i)) tela.figuras.set(i, criarFigura(i));
+      });
       tela.figuras.forEach(({ grupo, marca }, i) => {
         const dono = donoFigura[i];
         // Ao desfazer, a cor fica até a figura terminar de sumir
@@ -931,7 +1056,9 @@
           grupo.setAttribute('class', 'figura fechada ' + classeDe(dono));
           marca.setAttribute('d', MARCAS[dono]);
         }
-        grupo.classList.add('figura');
+      });
+      donoAresta.forEach((dono, i) => {
+        if (dono !== null && !tela.arestas.has(i)) tela.arestas.set(i, criarAresta(i));
       });
       tela.arestas.forEach((linha, i) => {
         linha.setAttribute('class', 'aresta ' + classeDe(donoAresta[i]));
@@ -967,7 +1094,8 @@
         : geo.vizinhos[origem].filter(v => livre(v.aresta)).map(v => v.ponto);
       tela.pontos.forEach((ponto, i) => {
         ponto.setAttribute('class', 'ponto');
-        ponto.classList.toggle('origem', i === origem || (riscando && i === gesto.alvo?.ponto));
+        ponto.classList.toggle('origem', i === origem);
+        ponto.classList.toggle('alvo', riscando && i === gesto.alvo?.ponto);
         ponto.classList.toggle('destino', destinos.includes(i));
         const livres = geo.vizinhos[i].filter(v => livre(v.aresta)).length;
         ponto.setAttribute('aria-label',
@@ -976,19 +1104,20 @@
       });
 
       $('rascunho').setAttribute('visibility', riscando || fechando ? 'visible' : 'hidden');
+      $('rascunho').classList.toggle('impedido', riscando && gesto.vizinho !== null && gesto.alvo === null);
       if (fechando) {
         $('rascunho').classList.add('encaixou');
         ligar($('rascunho'), ...geo.arestas[gesto.fecha].map(p => geo.pontos[p]));
       } else if (riscando) {
         $('rascunho').classList.toggle('encaixou', gesto.alvo !== null);
-        ligar($('rascunho'), geo.pontos[gesto.ponto], gesto.alvo ? geo.pontos[gesto.alvo.ponto] : gesto.ponta);
+        ligar($('rascunho'), geo.pontos[gesto.ponto], gesto.vizinho ? geo.pontos[gesto.vizinho.ponto] : gesto.ponta);
       }
     }
 
     // --------------------------------------------------------------------- Jogadas
     function atualizar() {
       partida = calcular();
-      salvar('partida.' + modo.id, JSON.stringify({ comeca, iniciais, jogadas }));
+      salvar('partida.' + modo.id, JSON.stringify({ comeca, iniciais, jogadas, fim: partida.fim }));
       desenhar();
     }
 
@@ -1066,15 +1195,40 @@
       return escolhido;
     }
 
+    // Outro ponto em que o risco pode terminar. No tabuleiro livre, é o mais perto do dedo;
+    // se houver um ponto no caminho, não existe aresta entre os dois, e ela fica undefined.
+    function destinoLivre(origem, posicao) {
+      const { ponto, distancia } = pontoMaisPerto(posicao);
+      if (ponto === origem || distancia > RAIO_DESTINO) return null;
+      return ligacaoEntre(origem, ponto) || { ponto, aresta: undefined };
+    }
+
+    const ligacaoEntre = (a, b) => geo.vizinhos[a].find(v => v.ponto === b);
+
+    function pontoMaisPerto([px, py]) {
+      const distancias = geo.pontos.map(([x, y]) => Math.hypot(x - px, y - py));
+      const distancia = Math.min(...distancias);
+      return { ponto: distancias.indexOf(distancia), distancia };
+    }
+
+    function motivoDoBloqueio(aresta) {
+      if (aresta === undefined) return 'Tem um ponto no caminho.';
+      return partida.bloqueada[aresta] ? 'Tem uma linha no caminho.' : 'Essa linha já foi riscada.';
+    }
+
     function tocar(ponto) {
       const anterior = selecionado;
-      const ligacao = anterior !== null && geo.vizinhos[anterior].find(v => v.ponto === ponto);
+      const ligacao = anterior === null ? undefined : ligacaoEntre(anterior, ponto);
       if (ligacao && livre(ligacao.aresta)) {
         jogar(ligacao.aresta);
         return;
       }
       interromper();
-      if (!geo.vizinhos[ponto].some(v => livre(v.aresta))) recado = 'Esse ponto já está todo ligado.';
+      // No livre, o segundo toque é sempre uma tentativa de ligar
+      if (FORMAS[modo.forma].livre && anterior !== null && ponto !== anterior) {
+        selecionado = anterior;
+        recado = motivoDoBloqueio(ligacao?.aresta);
+      } else if (!geo.vizinhos[ponto].some(v => livre(v.aresta))) recado = 'Desse ponto não sai mais nenhuma linha.';
       else if (ponto !== anterior) selecionado = ponto;
       desenhar();
     }
@@ -1089,12 +1243,23 @@
       return lados.every(lado => lado === lados[0]);
     }
 
-    // Aresta que fecha a figura tocada, ou null se faltar mais de uma
+    // Aresta que fecha a figura tocada, ou null se faltar mais de uma. No tabuleiro livre pode
+    // haver mais de uma figura possível no mesmo lugar; vale a de centro mais próximo do toque.
     function arestaQueFecha(posicao) {
-      const figura = geo.figuras.findIndex(contorno => dentro(posicao, contorno));
-      if (figura < 0) return null;
-      const faltam = geo.arestasDaFigura[figura].filter(livre);
-      return faltam.length === 1 ? faltam[0] : null;
+      let escolhida = null;
+      let menor = Infinity;
+      geo.figuras.forEach((contorno, f) => {
+        if (!dentro(posicao, contorno)) return;
+        const faltam = geo.arestasDaFigura[f].filter(a => partida.donoAresta[a] === null);
+        if (faltam.length !== 1 || !livre(faltam[0])) return;
+        const { centro } = espacoInterno(contorno);
+        const distancia = Math.hypot(centro[0] - posicao[0], centro[1] - posicao[1]);
+        if (distancia < menor) {
+          menor = distancia;
+          escolhida = faltam[0];
+        }
+      });
+      return escolhida;
     }
 
     function posicaoNoTabuleiro(evento) {
@@ -1107,10 +1272,8 @@
     function iniciarGesto(evento) {
       if (gesto || partida.fim || evento.button !== 0) return;
       const inicio = posicaoNoTabuleiro(evento);
-      const distancias = geo.pontos.map(([x, y]) => Math.hypot(x - inicio[0], y - inicio[1]));
-      const menor = Math.min(...distancias);
-      const ponto = distancias.indexOf(menor);
-      const fecha = menor > RAIO_PONTO ? arestaQueFecha(inicio) : null;
+      const { ponto, distancia } = pontoMaisPerto(inicio);
+      const fecha = distancia > RAIO_PONTO ? arestaQueFecha(inicio) : null;
       $('tabuleiro').setPointerCapture(evento.pointerId);
       gesto = {
         dedo: evento.pointerId, ponto, fecha, inicio, ponta: inicio, arrastou: false, vizinho: null, alvo: null
@@ -1118,7 +1281,8 @@
       desenharPontos();
     }
 
-    // Vale a direção do movimento, e não o lugar exato: ninguém precisa acertar o ponto em cheio.
+    // Entre vizinhos, vale a direção do movimento, e não o lugar exato: ninguém precisa acertar o
+    // ponto em cheio. No tabuleiro livre, vale o ponto mais perto do dedo.
     // "vizinho" é para onde o risco aponta; "alvo", só se a linha ainda estiver livre.
     function moverGesto(evento) {
       if (gesto?.dedo !== evento.pointerId) return;
@@ -1127,13 +1291,17 @@
       const dy = ponta[1] - gesto.inicio[1];
       const distancia = Math.hypot(dx, dy);
       if (distancia > MOVIMENTO_MINIMO) gesto.arrastou = true;
-      gesto.vizinho = distancia > ENCAIXE ? vizinhoNaDirecao(gesto.ponto, dx, dy) : null;
+      if (FORMAS[modo.forma].livre) {
+        gesto.vizinho = gesto.arrastou ? destinoLivre(gesto.ponto, ponta) : null;
+        gesto.ponta = ponta;
+      } else {
+        gesto.vizinho = distancia > ENCAIXE ? vizinhoNaDirecao(gesto.ponto, dx, dy) : null;
+        // Sem encaixe, o rascunho aponta para o dedo, mas não passa do tamanho de uma aresta
+        const [x, y] = geo.pontos[gesto.ponto];
+        const escala = Math.min(1, ENCAIXE / (distancia || 1));
+        gesto.ponta = [x + dx * escala, y + dy * escala];
+      }
       gesto.alvo = gesto.vizinho && livre(gesto.vizinho.aresta) ? gesto.vizinho : null;
-
-      // Sem encaixe, o rascunho aponta para o dedo, mas não passa do tamanho de uma aresta
-      const [x, y] = geo.pontos[gesto.ponto];
-      const escala = Math.min(1, ENCAIXE / (distancia || 1));
-      gesto.ponta = [x + dx * escala, y + dy * escala];
       desenharPontos();
     }
 
@@ -1149,7 +1317,7 @@
         jogar(alvo.aresta);
       } else {
         interromper();
-        if (vizinho) recado = 'Essa linha já foi riscada.';
+        if (vizinho) recado = motivoDoBloqueio(vizinho.aresta);
         desenhar();
       }
     }
@@ -1199,10 +1367,8 @@
 
     function emAndamento(m) {
       if (m === modo) return jogadas.length > 0 && !partida.fim;
-      const geometria = criarGeometria(m);
-      const salva = lerPartida(m, geometria);
-      return salva !== null && salva.jogadas.length > 0
-        && salva.iniciais.length + salva.jogadas.length < geometria.arestas.length;
+      const salva = lerPartida(m);
+      return salva !== null && salva.jogadas.length > 0 && !salva.fim;
     }
 
     function desenharOpcoes() {
@@ -1210,6 +1376,7 @@
       $('tamanho').textContent = FORMAS[escolhido.forma].nomeTamanho(tamanhoEscolhido);
       $('menor').disabled = tamanhoEscolhido === TAMANHOS[0];
       $('maior').disabled = tamanhoEscolhido === TAMANHOS.at(-1);
+      $('regra').textContent = FORMAS[escolhido.forma].regra;
       $('explicacao').textContent = NIVEIS[escolhido.nivel].texto;
       $('jogar').textContent = emAndamento(escolhido) ? 'Continuar partida' : 'Jogar';
     }
