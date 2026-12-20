@@ -46,7 +46,7 @@ No começo da partida, quase toda jogada é segura, e a disputa demora a esquent
 
 Com esta opção ligada, quem fecha uma figura fecha também, na mesma jogada, as vizinhas em que só falta uma linha, depois as vizinhas dessas, e assim por diante, em todas as direções. No fim da sequência, o jogador continua na vez. **Desfazer** volta a sequência inteira.
 
-Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, cada um escolhe a sua, que vale só para as próprias jogadas.
+Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, é uma regra da sala, igual para os dois: começa como estava no celular que criou a sala, e qualquer um pode mudá-la nas opções, sem perder a partida. Ao sair da sala, cada celular volta para a sua própria escolha.
 
 ## Como o código funciona
 

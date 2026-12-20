@@ -20,7 +20,7 @@ const RECUSAS = {                 // números que o servidor usa ao fechar a con
   4409: 'Essa sala já tem dois jogadores.'
 };
 
-let sala = null;        // { codigo, segredo, lugar, versao, modo, comeca, iniciais, jogadas, automaticas }
+let sala = null;        // { codigo, segredo, lugar, versao, modo, automatico, comeca, iniciais, jogadas, automaticas }
 let conexao = null;     // { soquete, par, canal, ... }, refeita a cada queda
 let semServidor = false;
 let redeBloqueada = false;
@@ -42,7 +42,7 @@ function lerSala(onde) {
 }
 
 function guardarSala() {
-  Object.assign(sala, { modo: modo.id, comeca, iniciais, jogadas, automaticas });
+  Object.assign(sala, { modo: modo.id, automatico, comeca, iniciais, jogadas, automaticas });
   try {
     sessionStorage.setItem('dotsAndBoxes.sala', JSON.stringify(sala));
     localStorage.setItem('dotsAndBoxes.sala', JSON.stringify(sala));
@@ -99,7 +99,10 @@ function sairDaSala(aviso = '', guardar = false) {
   semServidor = redeBloqueada = false;
   travaDaTela?.release();
   travaDaTela = null;
-  if (estavaJogando) mudarModo(modoSalvo());
+  if (estavaJogando) {
+    automatico = automaticoSalvo();
+    mudarModo(modoSalvo());
+  }
   if (aviso) abrirSala();
   $('erroSala').textContent = aviso;
   desenharSala();
@@ -242,7 +245,7 @@ function receberDoCelular(recebido) {
 function enviarEstado() {
   if (!conectado() || !emSala()) return;
   const { versao } = sala;
-  const estado = { versao, modo: modo.id, comeca, iniciais, jogadas, automaticas };
+  const estado = { versao, modo: modo.id, automatico, comeca, iniciais, jogadas, automaticas };
   conexao.canal.send(JSON.stringify({ tipo: 'estado', ...estado }));
 }
 
@@ -264,7 +267,7 @@ function usarPartida(nova) {
   const novo = modoPorId(nova.modo);
   if (novo !== modo) mostrarModo(novo);
   interromper();
-  ({ comeca, iniciais, jogadas, automaticas = [] } = nova);
+  ({ automatico = false, comeca, iniciais, jogadas, automaticas = [] } = nova);
   atualizar();
 }
 
@@ -333,7 +336,7 @@ function prepararSala() {
   $('doisCelulares').hidden = !SERVIDOR;
   $('doisCelulares').addEventListener('click', () => {
     $('opcoes').close();
-    confirmarAutomatico();
+    if (!sala) confirmarAutomatico();
     abrirSala(modoEscolhido());
   });
   $('criarSala').addEventListener('click', criarSala);

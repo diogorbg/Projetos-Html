@@ -840,7 +840,7 @@
       </fieldset>
       <label class="chave largo">
         <span>Marcar em sequência
-          <small id="textoAutomatico">Quem fecha uma figura fecha também todas as seguintes, em todas as direções.</small>
+          <small id="textoAutomatico"></small>
         </span>
         <input type="checkbox" role="switch" id="automatico" aria-label="Marcar em sequência"
           aria-describedby="textoAutomatico">
@@ -1068,7 +1068,7 @@
     let iniciais;             // arestas que já vieram riscadas
     let jogadas;              // arestas riscadas pelos jogadores, em ordem
     let automaticas;          // as de "jogadas" que o jogo riscou sozinho, na sequência de outra
-    let automatico;           // a opção "Marcar em sequência", que é do aparelho, e não da partida
+    let automatico;           // a opção "Marcar em sequência"; na sala, é a mesma para os dois
     let partida;              // resultado de calcular()
     let selecionado = null;   // ponto tocado, à espera do segundo toque
     let gesto = null;         // risco em andamento
@@ -1153,6 +1153,7 @@
       } catch (e) { }
     }
 
+    const automaticoSalvo = () => ler('automatico') === 'sim';
     const modoSalvo = () => modoPorId(ler('modo')) || modoPorId(MODO_INICIAL);
 
     // Cada modo guarda a sua partida, então trocar de tabuleiro não perde nada
@@ -1657,6 +1658,8 @@
       $('maior').disabled = tamanhoEscolhido === TAMANHOS.at(-1);
       $('regra').textContent = FORMAS[escolhido.forma].regra;
       $('explicacao').textContent = NIVEIS[escolhido.nivel].texto;
+      $('textoAutomatico').textContent = 'Quem fecha uma figura fecha também todas as seguintes, em todas as direções.' +
+        (sala ? ' Nesta sala, vale para os dois.' : '');
       $('jogar').textContent = emAndamento(escolhido) ? 'Continuar partida'
         : emSala() && emAndamento(modo) ? 'Trocar tabuleiro' : 'Jogar';
       $('doisCelulares').textContent = sala ? `Sala ${sala.codigo}` : 'Dois celulares';
@@ -1668,7 +1671,7 @@
       formulario.elements.forma.value = modo.forma;
       formulario.elements.nivel.value = modo.nivel;
       tamanhoEscolhido = modo.tamanho;
-      $('automatico').checked = automatico;
+      $('automatico').checked = $('automatico').defaultChecked = automatico;
       desenharOpcoes();
       $('opcoes').showModal();
     }
@@ -1678,10 +1681,14 @@
       desenharOpcoes();
     }
 
-    // Com dois celulares, cada um escolhe o seu, e vale só para as próprias jogadas
+    // Na sala, a opção vai para o outro celular e não muda a preferência deste. Se o jogador
+    // não mexeu nela, fica como está, porque o outro pode ter mudado com esta janela aberta.
     function confirmarAutomatico() {
-      automatico = $('automatico').checked;
-      salvar('automatico', automatico ? 'sim' : 'nao');
+      const { checked, defaultChecked } = $('automatico');
+      if (checked === defaultChecked) return;
+      automatico = checked;
+      if (emSala()) registrar();
+      else salvar('automatico', automatico ? 'sim' : 'nao');
     }
 
     function confirmarOpcoes() {
@@ -1742,7 +1749,7 @@
     criarEscolhas('formas', 'forma', FORMAS);
     criarEscolhas('niveis', 'nivel', NIVEIS);
     document.querySelectorAll('.jogador .marca').forEach((marca, i) => marca.setAttribute('d', MARCAS[i]));
-    automatico = ler('automatico') === 'sim';
+    automatico = automaticoSalvo();
     mudarModo(modoSalvo());
     prepararSala();
   </script>
