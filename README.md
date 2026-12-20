@@ -11,6 +11,10 @@ Basta abrir o bingo.html no seu navegador e usar [F11] para colocar em tela chei
 Bateu uma saudade de jogar Resta Um! As regras são simples: você deve "comer" as peças — como no jogo de Damas, mas na vertical e na horizontal — até sobrar uma. E, se quiser variar, tem também o tabuleiro triangular, em que se come na horizontal e nas diagonais. Deve haver milhões de aplicativos por aí, mas eu garanto que este não tem propagandas nem microtransações!\
 ![Resta Um](restaUm/restaUm.png)
 
+## Jogo do Pontinho - [dotsAndBoxes.html](https://diogorbg.github.io/Projetos-Html/dotsAndBoxes/dotsAndBoxes.html)
+Lembra daquele jogo de ligar pontinhos no caderno durante a aula? Ele está de volta, sem gastar papel! Risque uma linha por vez e, se fechar um quadrado, marque um ponto e jogue de novo. Há também dois tabuleiros de triângulos e a opção de começar com linhas já riscadas, para ir direto à parte em que a amizade é posta à prova. Jogue a dois no mesmo aparelho ou com um celular para cada um (só para conectar os dois é que precisa de internet). Quer saber como funciona? Está tudo [explicado aqui](dotsAndBoxes/README.md).\
+![Jogo do Pontinho](dotsAndBoxes/dotsAndBoxes.png)
+
 ## Adedonha (Mestre) - [adedonha.html](https://diogorbg.github.io/Projetos-Html/adedonha/adedonha.html)
 Esta é a ficha oficial do apresentador para uma dinâmica estilo Adedonha em ritmo acelerado! Organize os participantes em uma fila e sorteie o desafio da rodada. Um de cada vez, os jogadores devem dar uma resposta válida antes que o cronômetro zere. Conforme as palavras fáceis se esgotam, a pressão aumenta! Quem acertar, volta para o fim da fila; quem errar ou repetir o que já foi dito, está fora. A pergunta não para até restar apenas um sobrevivente. Você está no controle do tempo e das respostas!\
 ![Adedonha (Gestor)](adedonha/adedonha.png)
