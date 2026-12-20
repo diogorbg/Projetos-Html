@@ -1,6 +1,6 @@
 # Jogo do Pontinho
 
-O clássico jogo de ligar pontos e fechar quadrados, para duas pessoas, direto no navegador. Dá para jogar no mesmo aparelho ou com um celular para cada um.
+O clássico jogo de ligar pontos e fechar quadrados, direto no navegador. Dá para jogar a dois no mesmo aparelho, com um celular para cada um ou sozinho, contra o computador.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/dotsAndBoxes/dotsAndBoxes.html)**
 
@@ -41,6 +41,18 @@ No começo da partida, quase toda jogada é segura, e a disputa demora a esquent
 | **Nada** | Tabuleiro vazio |
 | **Metade** | Pula metade do começo da partida |
 | **Desafio** | Restam poucas jogadas seguras antes de alguém ter que entregar a primeira figura |
+
+### Contra o computador
+
+Com esta opção ligada, o computador joga no lugar do jogador 2. Ele joga só no que vê na hora, sem pensar adiante:
+
+1. Fecha todas as figuras que puder.
+2. Depois, risca uma linha que não deixe nenhuma figura para o adversário, se houver.
+3. Se não houver, entrega a sequência menor.
+
+Ele nunca abre mão de figuras nem conta as jogadas seguras que restam para ficar com a vantagem no fim da partida. Essa chance fica com o jogador. **Desfazer** volta até a última jogada do jogador, com as do computador que vieram depois dela.
+
+A opção fica guardada no navegador e não vale com dois celulares.
 
 ### Marcar em sequência
 
@@ -84,6 +96,12 @@ As arestas que o jogo risca sozinho, em `marcarEmSequencia`, entram na mesma lis
 
 Toda jogada segue o mesmo caminho: `jogar` põe a aresta na lista, `registrar` avisa o outro celular, se houver, e `atualizar` recalcula, salva e chama `desenhar`.
 
+### Computador
+
+`escolherJogada` olha cada linha livre e conta, com `pontosAoRiscar`, quantas figuras dá para fechar em seguida, sem passar a vez. Se há figura pronta, escolhe entre as linhas que fecham a que rende mais; senão, a que rende menos ao adversário, de preferência zero. Empates são sorteados. A contagem usa `fecharEmSequencia`, a mesma conta de **Marcar em sequência**.
+
+Depois de cada `atualizar`, `chamarComputador` agenda a jogada dele. A espera é refeita a cada mudança, então desfazer ou trocar de partida nunca deixa uma jogada atrasada. Com uma janela aberta ou o **Confirmar?** na tela, ele espera.
+
 ### Toques
 
 O tabuleiro é um SVG, e os gestos usam Pointer Events, que servem para dedo, caneta e mouse. Entre pontos vizinhos, vale a **direção** do movimento, e não o lugar onde o dedo parou, então ninguém precisa acertar o ponto em cheio. Nos triângulos livres, o risco gruda no ponto mais próximo do dedo.
@@ -103,6 +121,7 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 | `NIVEIS` | Quanto já vem riscado em cada nível |
 | `MODO_INICIAL` | Modo de quem abre o jogo pela primeira vez |
 | `MOVIMENTO_MINIMO`, `ENCAIXE`, `RAIO_PONTO` e `RAIO_DESTINO` | Sensibilidade dos toques |
+| `TEMPO_COMPUTADOR` e `TEMPO_FECHANDO` | Pausa antes de cada jogada do computador |
 
 ## Como funciona a conexão de dois celulares
 

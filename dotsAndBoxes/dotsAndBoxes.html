@@ -114,7 +114,7 @@
     header button:focus-visible,
     dialog button:focus-visible,
     #codigo:focus-visible,
-    #automatico:focus-visible,
+    .chave input:focus-visible,
     .escolhas label:has(:focus-visible) {
       outline: 2px solid white;
       outline-offset: 2px;
@@ -248,6 +248,11 @@
       margin: 8px 0 0;
       font-size: 0.9em;
       line-height: 1.25;
+    }
+
+    .chaves {
+      display: grid;
+      gap: 12px;
     }
 
     .chave {
@@ -446,8 +451,8 @@
       }
     }
 
-    /* Com um celular para cada um, o próprio painel fica sempre embaixo (ou à esquerda) */
-    .em-sala #jogador2 {
+    /* Com uma pessoa só neste aparelho, o painel dela fica sempre embaixo (ou à esquerda) */
+    .sozinho #jogador2 {
       rotate: none;
     }
 
@@ -722,6 +727,10 @@
         padding-bottom: 4px;
       }
 
+      .chaves {
+        gap: 4px;
+      }
+
       #opcoes .topo,
       #opcoes .largo {
         grid-column: 1 / -1;
@@ -838,13 +847,19 @@
         <div id="niveis" class="escolhas"></div>
         <p id="explicacao"></p>
       </fieldset>
-      <label class="chave largo">
-        <span>Marcar em sequência
-          <small id="textoAutomatico"></small>
-        </span>
-        <input type="checkbox" role="switch" id="automatico" aria-label="Marcar em sequência"
-          aria-describedby="textoAutomatico">
-      </label>
+      <div class="chaves largo">
+        <label class="chave" id="linhaComputador">
+          <span>Contra o computador</span>
+          <input type="checkbox" role="switch" id="computador">
+        </label>
+        <label class="chave">
+          <span>Marcar em sequência
+            <small id="textoAutomatico"></small>
+          </span>
+          <input type="checkbox" role="switch" id="automatico" aria-label="Marcar em sequência"
+            aria-describedby="textoAutomatico">
+        </label>
+      </div>
       <div class="acoes">
         <button type="button" id="doisCelulares"></button>
         <button id="jogar" class="principal" autofocus></button>
@@ -1054,7 +1069,9 @@
     const RAIO_PONTO = 30;            // um toque mais longe que isso dos pontos é na figura
     const ENCAIXE = 40;               // a partir daqui, o risco gruda no ponto vizinho
     const RAIO_DESTINO = 45;          // no tabuleiro livre, distância para o risco grudar no ponto
-    const TEMPO_CONFIRMAR = 3000;     // em ms
+    const TEMPO_CONFIRMAR = 3000;     // em ms, como os próximos
+    const TEMPO_COMPUTADOR = 800;     // para dar tempo de ver a jogada anterior
+    const TEMPO_FECHANDO = 350;       // entre uma figura e outra, quando ele fecha várias
     const MARCAS = ['M-17 0a17 17 0 1 0 34 0a17 17 0 1 0-34 0', 'M-15-15L15 15M15-15L-15 15'];
     const RAIO_MARCA = 38;            // espaço que o ○ e o ✕ pedem para ficar no tamanho normal
     const NEUTRO = 2;                 // "dono" das linhas pré-riscadas; os jogadores são 0 e 1
@@ -1069,11 +1086,13 @@
     let jogadas;              // arestas riscadas pelos jogadores, em ordem
     let automaticas;          // as de "jogadas" que o jogo riscou sozinho, na sequência de outra
     let automatico;           // a opção "Marcar em sequência"; na sala, é a mesma para os dois
+    let computador;           // a opção "Contra o computador"; na sala, não vale
     let partida;              // resultado de calcular()
     let selecionado = null;   // ponto tocado, à espera do segundo toque
     let gesto = null;         // risco em andamento
     let recado = '';          // aviso passageiro para o jogador da vez
     let confirmando = null;   // relógio do botão "Nova partida"
+    let pensando = null;      // relógio da próxima jogada do computador
 
     // Quem fecha uma figura joga de novo; senão, passa a vez
     function calcular() {
@@ -1154,6 +1173,7 @@
     }
 
     const automaticoSalvo = () => ler('automatico') === 'sim';
+    const computadorSalvo = () => ler('computador') === 'sim';
     const modoSalvo = () => modoPorId(ler('modo')) || modoPorId(MODO_INICIAL);
 
     // Cada modo guarda a sua partida, então trocar de tabuleiro não perde nada
@@ -1250,8 +1270,8 @@
     function mensagem(jogador) {
       const { placar, vez, fechou, fim } = partida;
       const diferenca = placar[jogador] - placar[1 - jogador];
-      if (emSala() && jogador !== sala.lugar) {
-        if (!conectado()) return 'Reconectando…';
+      if (meuLugar() !== null && jogador !== meuLugar()) {
+        if (emSala() && !conectado()) return 'Reconectando…';
         if (fim) return diferenca > 0 ? 'Venceu!' : '';
         if (jogador !== vez) return 'Esperando você.';
         return fechou ? 'Fechou! Joga de novo.' : 'Jogando…';
@@ -1259,7 +1279,7 @@
       if (fim) {
         return diferenca > 0 ? 'Você venceu!' : diferenca < 0 ? 'Não foi dessa vez.' : 'Empate!';
       }
-      if (jogador !== vez) return 'Vez do adversário.';
+      if (jogador !== vez) return computador && !emSala() ? 'Vez do computador.' : 'Vez do adversário.';
       if (recado) return recado;
       if (!jogadas.length) return 'Você começa! ' + FORMAS[modo.forma].convite;
       return fechou ? 'Fechou! Jogue de novo.' : 'Sua vez!';
@@ -1269,9 +1289,10 @@
       const { donoAresta, donoFigura, placar, vez, fim } = partida;
       const classeDe = dono => dono === null ? '' : CLASSES[dono];
       const ultimas = fim ? [] : ultimaJogada();
+      const eu = meuLugar();
 
-      document.body.classList.toggle('em-sala', emSala());
-      document.body.classList.toggle('sou-j2', emSala() && sala.lugar === 1);
+      document.body.classList.toggle('sozinho', eu !== null);
+      document.body.classList.toggle('sou-j2', eu === 1);
       $('tabuleiro').setAttribute('class', fim ? 'fim' : classeDe(vez) + (minhaVez() ? '' : ' espera'));
       donoFigura.forEach((dono, i) => {
         if (dono !== null && !tela.figuras.has(i)) tela.figuras.set(i, criarFigura(i));
@@ -1298,17 +1319,19 @@
       [0, 1].forEach(jogador => {
         const painel = $('jogador' + (jogador + 1));
         painel.classList.toggle('ativo', fim ? placar[jogador] >= placar[1 - jogador] : jogador === vez);
-        painel.querySelector('h2').textContent = !emSala() ? `Jogador ${jogador + 1}`
-          : jogador === sala.lugar ? 'Você' : 'Adversário';
+        painel.querySelector('h2').textContent = eu === null ? `Jogador ${jogador + 1}`
+          : jogador === eu ? 'Você' : emSala() ? 'Adversário' : 'Computador';
         painel.querySelector('.pontos').textContent = placar[jogador];
         painel.querySelector('.mensagem').textContent = mensagem(jogador);
       });
       const ganhou = placar[0] > placar[1] ? 0 : 1;
-      $('anuncio').textContent = emSala() ? mensagem(sala.lugar) : !fim ? `Jogador ${vez + 1}: ${mensagem(vez)}`
+      $('anuncio').textContent = eu !== null ? mensagem(eu) : !fim ? `Jogador ${vez + 1}: ${mensagem(vez)}`
         : placar[0] === placar[1] ? 'Empate!' : `Jogador ${ganhou + 1} venceu por ${placar[ganhou]} a ${placar[1 - ganhou]}!`;
 
-      // Com dois celulares, cada um só desfaz a própria jogada
-      $('desfazer').disabled = !jogadas.length || emSala() && donoAresta[jogadas.at(-1)] !== sala.lugar;
+      // Com dois celulares, cada um só desfaz a própria jogada. Contra o computador, as dele
+      // voltam junto com a do jogador.
+      $('desfazer').disabled = emSala() ? donoAresta[jogadas.at(-1)] !== eu
+        : !jogadas.some(a => eu === null || donoAresta[a] === eu);
       $('nova').disabled = !jogadas.length && !iniciais.length;
       $('nova').textContent = confirmando !== null ? 'Confirmar?' : 'Nova partida';
       $('nova').classList.toggle('destaque', fim || confirmando !== null);
@@ -1352,6 +1375,7 @@
       if (emSala()) guardarSala();
       else salvar('partida.' + modo.id, JSON.stringify({ comeca, iniciais, jogadas, automaticas, fim: partida.fim }));
       desenhar();
+      chamarComputador();
     }
 
     // Uma mudança feita neste aparelho, que o outro celular também precisa receber
@@ -1361,8 +1385,9 @@
       enviarEstado();
     }
 
-    // No mesmo aparelho, os dois riscam; em dois celulares, cada um só na sua vez
-    const minhaVez = () => !emSala() || partida.vez === sala.lugar;
+    // O jogador (0 ou 1) que usa este aparelho, ou null se os dois jogam nele
+    const meuLugar = () => emSala() ? sala.lugar : computador ? 0 : null;
+    const minhaVez = () => meuLugar() === null || partida.vez === meuLugar();
 
     // Cancela o que estiver em andamento antes de qualquer ação
     function interromper() {
@@ -1386,21 +1411,32 @@
     function marcarEmSequencia(aresta) {
       const riscadas = new Set([...iniciais, ...jogadas]);
       const bloqueadas = new Set([...riscadas].flatMap(a => geo.cruzamentos(a)));
+      const fechadas = geo.figurasDaAresta[aresta].filter(f => geo.arestasDaFigura[f].every(a => riscadas.has(a)));
+      const { novas } = fecharEmSequencia(riscadas, bloqueadas, fechadas.flatMap(vizinhasDaFigura));
+      jogadas.push(...novas);
+      automaticas.push(...novas);
+    }
+
+    const vizinhasDaFigura = figura => geo.arestasDaFigura[figura].flatMap(a => geo.figurasDaAresta[a]);
+
+    // Fecha as figuras da fila em que só falta uma linha e as que forem ficando assim em volta
+    // delas. Diz as linhas novas e quantas figuras fechou. Muda os conjuntos e a fila recebidos.
+    function fecharEmSequencia(riscadas, bloqueadas, fila) {
       const faltam = f => geo.arestasDaFigura[f].filter(a => !riscadas.has(a));
-      const fechadasPor = a => geo.figurasDaAresta[a].filter(f => faltam(f).length === 0);
-      const fila = fechadasPor(aresta);
-      for (const fechada of fila) { // a fila cresce durante a repetição
-        for (const vizinha of geo.arestasDaFigura[fechada].flatMap(a => geo.figurasDaAresta[a])) {
-          const restantes = faltam(vizinha);
-          if (restantes.length !== 1 || bloqueadas.has(restantes[0])) continue;
-          const [nova] = restantes;
-          riscadas.add(nova);
-          for (const outra of geo.cruzamentos(nova)) bloqueadas.add(outra);
-          jogadas.push(nova);
-          automaticas.push(nova);
-          fila.push(...fechadasPor(nova));
-        }
+      const novas = [];
+      let total = 0;
+      for (const figura of fila) { // a fila cresce durante a repetição
+        const restantes = faltam(figura);
+        if (restantes.length !== 1 || bloqueadas.has(restantes[0])) continue;
+        const [nova] = restantes;
+        riscadas.add(nova);
+        for (const outra of geo.cruzamentos(nova)) bloqueadas.add(outra);
+        novas.push(nova);
+        const fechadas = geo.figurasDaAresta[nova].filter(f => faltam(f).length === 0);
+        total += fechadas.length;
+        fila.push(...fechadas.flatMap(vizinhasDaFigura));
       }
+      return { novas, total };
     }
 
     // A última aresta riscada por alguém e as automáticas que vieram dela
@@ -1408,11 +1444,15 @@
       return jogadas.slice(jogadas.findLastIndex(a => !automaticas.includes(a)));
     }
 
+    // Contra o computador, volta até a última jogada do jogador, inclusive
     function desfazer() {
       interromper();
-      const desfeitas = ultimaJogada();
-      jogadas = jogadas.filter(a => !desfeitas.includes(a));
-      automaticas = automaticas.filter(a => !desfeitas.includes(a));
+      let desfeitas;
+      do {
+        desfeitas = ultimaJogada();
+        jogadas = jogadas.filter(a => !desfeitas.includes(a));
+        automaticas = automaticas.filter(a => !desfeitas.includes(a));
+      } while (meuLugar() !== null && partida.donoAresta[desfeitas[0]] !== meuLugar());
       registrar();
     }
 
@@ -1452,6 +1492,49 @@
       $('modo').textContent = nomeTamanho(modo.tamanho);
       $('modo').setAttribute('aria-label',
         `${nomeTamanho(modo.tamanho)}, ${nome}, já riscado: ${NIVEIS[modo.nivel].nome}. Mudar modo de jogo`);
+    }
+
+    // ------------------------------------------------------------------ Computador
+    // Ele fecha tudo o que puder; depois, risca uma linha que não entregue nada; se não houver,
+    // entrega o mínimo. De propósito, só olha a jogada do momento: não conta quantas jogadas
+    // seguras restam nem abre mão de figuras para ficar com a vantagem no fim da partida.
+    // Essa chance é do jogador.
+    function escolherJogada() {
+      const faltam = f => geo.arestasDaFigura[f].filter(a => partida.donoAresta[a] === null);
+      const prontas = geo.figuras.map((_, f) => f).filter(f => faltam(f).length === 1 && livre(faltam(f)[0]));
+      const opcoes = prontas.length ? [...new Set(prontas.map(f => faltam(f)[0]))]
+        : geo.arestas.map((_, a) => a).filter(livre);
+      // Se há figura pronta, os pontos são dele, e quanto mais, melhor; se não, são do adversário
+      const pontos = opcoes.map(a => pontosAoRiscar(a, prontas));
+      const melhor = pontos.reduce((x, y) => prontas.length ? Math.max(x, y) : Math.min(x, y));
+      const melhores = opcoes.filter((_, i) => pontos[i] === melhor);
+      return melhores[Math.floor(Math.random() * melhores.length)];
+    }
+
+    // Quantas figuras a aresta fecha, somadas às que dá para fechar em seguida, sem passar a vez
+    function pontosAoRiscar(aresta, prontas) {
+      // Atalho para a maioria das linhas, que não fecha nem deixa nada por uma linha. Poupa o
+      // cálculo dos cruzamentos, que é demorado no tabuleiro livre grande.
+      const fazFalta = f => geo.arestasDaFigura[f].filter(a => a !== aresta && partida.donoAresta[a] === null).length;
+      if (!prontas.length && geo.figurasDaAresta[aresta].every(f => fazFalta(f) > 1)) return 0;
+      const riscadas = new Set(geo.arestas.map((_, a) => a).filter(a => partida.donoAresta[a] !== null));
+      const bloqueadas = new Set(geo.arestas.map((_, a) => a).filter(a => partida.bloqueada[a]));
+      riscadas.add(aresta);
+      for (const outra of geo.cruzamentos(aresta)) bloqueadas.add(outra);
+      const fechadas = geo.figurasDaAresta[aresta].filter(f => geo.arestasDaFigura[f].every(a => riscadas.has(a)));
+      const fila = [...prontas, ...geo.figurasDaAresta[aresta]];
+      return fechadas.length + fecharEmSequencia(riscadas, bloqueadas, fila).total;
+    }
+
+    // Cada mudança na partida refaz a espera, então nunca sobra uma jogada atrasada
+    function chamarComputador() {
+      clearTimeout(pensando);
+      if (emSala() || minhaVez() || partida.fim) return;
+      pensando = setTimeout(() => {
+        // Com uma janela aberta ou o "Confirmar?" na tela, ele espera o jogador decidir
+        if (confirmando !== null || document.querySelector('dialog[open]')) chamarComputador();
+        else jogar(escolherJogada());
+      }, partida.fechou ? TEMPO_FECHANDO : TEMPO_COMPUTADOR);
     }
 
     // ---------------------------------------------------------------- Riscar e tocar
@@ -1658,8 +1741,9 @@
       $('maior').disabled = tamanhoEscolhido === TAMANHOS.at(-1);
       $('regra').textContent = FORMAS[escolhido.forma].regra;
       $('explicacao').textContent = NIVEIS[escolhido.nivel].texto;
-      $('textoAutomatico').textContent = 'Quem fecha uma figura fecha também todas as seguintes, em todas as direções.' +
+      $('textoAutomatico').textContent = 'Quem fecha uma figura fecha também as seguintes, em todas as direções.' +
         (sala ? ' Nesta sala, vale para os dois.' : '');
+      $('linhaComputador').hidden = sala !== null;
       $('jogar').textContent = emAndamento(escolhido) ? 'Continuar partida'
         : emSala() && emAndamento(modo) ? 'Trocar tabuleiro' : 'Jogar';
       $('doisCelulares').textContent = sala ? `Sala ${sala.codigo}` : 'Dois celulares';
@@ -1672,6 +1756,7 @@
       formulario.elements.nivel.value = modo.nivel;
       tamanhoEscolhido = modo.tamanho;
       $('automatico').checked = $('automatico').defaultChecked = automatico;
+      $('computador').checked = computador;
       desenharOpcoes();
       $('opcoes').showModal();
     }
@@ -1691,8 +1776,17 @@
       else salvar('automatico', automatico ? 'sim' : 'nao');
     }
 
+    // No meio da partida, o computador assume o lugar do jogador 2, ou o devolve
+    function confirmarComputador() {
+      if ($('computador').checked === computador) return;
+      computador = $('computador').checked;
+      salvar('computador', computador ? 'sim' : 'nao');
+      atualizar();
+    }
+
     function confirmarOpcoes() {
       confirmarAutomatico();
+      confirmarComputador();
       const escolhido = modoEscolhido();
       if (emSala() && escolhido !== modo) {
         comecarNaSala(escolhido, partida.fim ? 1 - comeca : comeca);
@@ -1750,6 +1844,7 @@
     criarEscolhas('niveis', 'nivel', NIVEIS);
     document.querySelectorAll('.jogador .marca').forEach((marca, i) => marca.setAttribute('d', MARCAS[i]));
     automatico = automaticoSalvo();
+    computador = computadorSalvo();
     mudarModo(modoSalvo());
     prepararSala();
   </script>

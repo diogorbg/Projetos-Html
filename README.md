@@ -12,7 +12,7 @@ Bateu uma saudade de jogar Resta Um! As regras são simples: você deve "comer" 
 ![Resta Um](restaUm/restaUm.png)
 
 ## Jogo do Pontinho - [dotsAndBoxes.html](https://diogorbg.github.io/Projetos-Html/dotsAndBoxes/dotsAndBoxes.html)
-Lembra daquele jogo de ligar pontinhos no caderno durante a aula? Ele está de volta, sem gastar papel! Risque uma linha por vez e, se fechar um quadrado, marque um ponto e jogue de novo. Há também dois tabuleiros de triângulos e a opção de começar com linhas já riscadas, para ir direto à parte em que a amizade é posta à prova. Jogue a dois no mesmo aparelho ou com um celular para cada um (só para conectar os dois é que precisa de internet). Quer saber como funciona? Está tudo [explicado aqui](dotsAndBoxes/README.md).\
+Lembra daquele jogo de ligar pontinhos no caderno durante a aula? Ele está de volta, sem gastar papel! Risque uma linha por vez e, se fechar um quadrado, marque um ponto e jogue de novo. Há também dois tabuleiros de triângulos e a opção de começar com linhas já riscadas, para ir direto à parte em que a amizade é posta à prova. Jogue a dois no mesmo aparelho, com um celular para cada um (só para conectar os dois é que precisa de internet) ou contra o computador, que nunca entrega mais do que precisa, mas deixa a estratégia do fim de jogo com você. Quer saber como funciona? Está tudo [explicado aqui](dotsAndBoxes/README.md).\
 ![Jogo do Pontinho](dotsAndBoxes/dotsAndBoxes.png)
 
 ## Adedonha (Mestre) - [adedonha.html](https://diogorbg.github.io/Projetos-Html/adedonha/adedonha.html)
