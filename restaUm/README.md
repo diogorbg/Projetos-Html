@@ -4,7 +4,7 @@ O clássico jogo de tabuleiro, direto no navegador, sem propagandas nem microtra
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/restaUm/restaUm.html)**
 
-![Resta Um no modo Restam 12](restaUm.png)
+![Resta Um no tabuleiro triangular, modo Restam 12](restaUm.png)
 
 ## Como jogar
 
@@ -27,7 +27,7 @@ Fechar o tabuleiro completo é difícil. Por isso, dá para treinar o final da p
 | **Restam 16, 20, 24 ou 28** | Cada vez mais perto do tabuleiro cheio (o 28 só existe na cruz) |
 | **Resta Um** | O tabuleiro completo: 32 peças na cruz ou 27 no triângulo |
 
-Na cruz completa, o vazio inicial fica no centro. No triângulo, fica ao lado dele, porque começar com o centro exato vazio não tem solução.
+Na cruz completa, o vazio inicial fica no centro. No triângulo, ele é sorteado entre as 18 casas que têm solução; nas outras 10, incluindo o centro, é impossível vencer.
 
 Nos modos de treino, as posições são sorteadas e sempre têm solução. A cada 3 vitórias, o jogo sugere passar para o modo seguinte.
 
@@ -50,4 +50,4 @@ Partidas com **Dica** ou **Ver solução** não pontuam. Desfazer e voltar pelo 
 
 Tudo está em um único arquivo, [restaUm.html](restaUm.html), sem dependências nem instalação: basta abrir no navegador.
 
-Para mudar os modos ou o vazio inicial de cada tabuleiro, edite `FORMAS`. As constantes logo abaixo definem quantas vitórias são necessárias para subir de modo e quando o aviso automático aparece.
+Para mudar os modos ou os vazios iniciais de cada tabuleiro, edite `FORMAS`. As constantes logo abaixo definem quantas vitórias são necessárias para subir de modo e quando o aviso automático aparece.
