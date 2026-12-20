@@ -746,10 +746,10 @@
     const saltoEntre = (antes, depois) => saltos.find(([de, pulada, para]) =>
       antes[de] > depois[de] && antes[pulada] > depois[pulada] && antes[para] < depois[para]);
 
-    // Mostra, um por um, os saltos entre duas posições do histórico, em qualquer sentido.
+    // Mostra, um por um, os saltos entre duas posições de uma partida, em qualquer sentido.
     // Também é só visual. Se o jogador agir no meio, "interromper" cancela o que falta,
     // e "aoTerminar" não é chamado.
-    function animarPercurso(inicio, fim, aoTerminar = () => { }) {
+    function animarPercurso(partida, inicio, fim, aoTerminar = () => { }) {
       if (inicio === fim || semAnimacao()) {
         aoTerminar();
         return;
@@ -759,8 +759,8 @@
 
       function passo(onde) {
         const chegada = voltando ? onde - 1 : onde + 1;
-        const salto = saltoEntre(historico[Math.min(onde, chegada)], historico[Math.max(onde, chegada)]);
-        botoesCasa.forEach((botao, i) => botao.classList.toggle('peca', historico[chegada][i] === 1));
+        const salto = saltoEntre(partida[Math.min(onde, chegada)], partida[Math.max(onde, chegada)]);
+        botoesCasa.forEach((botao, i) => botao.classList.toggle('peca', partida[chegada][i] === 1));
         animarSalto(salto, voltando, duracao);
         animacoes[0].onfinish = () => chegada === fim ? aoTerminar() : passo(chegada);
       }
@@ -862,7 +862,7 @@
       interromper();
       posicao = novaPosicao;
       mostrarPosicao();
-      animarPercurso(anterior, novaPosicao, aoTerminar);
+      animarPercurso(historico, anterior, novaPosicao, aoTerminar);
     }
 
     function mostrarPosicao() {
@@ -885,17 +885,25 @@
       }
     }
 
-    function reiniciar() {
+    function comecar() {
       historico = [desafio];
       posicao = 0;
       teveAjuda = false;
       irPara(0);
     }
 
+    // A partida nova já começa valendo; a anterior só é rebobinada na tela
+    function reiniciar() {
+      const partida = historico;
+      const anterior = posicao;
+      comecar();
+      animarPercurso(partida, anterior, 0);
+    }
+
     function novoDesafio() {
       desafio = modo.completo ? sortearVazio() : sortear(modo.pecas);
       pontuou = false;
-      reiniciar();
+      comecar();
     }
 
     function mudarModo(novo) {
