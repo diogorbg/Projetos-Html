@@ -88,7 +88,7 @@
       aspect-ratio: 8 / 7;
     }
 
-    /* O botão ocupa a célula inteira (área de toque maior); a bolinha é o ::before */
+    /* O botão ocupa a célula inteira (área de toque maior); o buraco é o ::before e a peça, o ::after */
     .casa {
       display: grid;
       place-items: center;
@@ -100,8 +100,10 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .casa::before {
+    .casa::before,
+    .casa::after {
       content: '';
+      grid-area: 1 / 1;
       width: 70%;
       aspect-ratio: 1;
       border-radius: 50%;
@@ -109,13 +111,17 @@
       box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
     }
 
-    .casa.peca::before {
+    .casa::after {
       background-color: #00897b;
+      opacity: 0;
+    }
+
+    .casa.peca::after {
+      opacity: 1;
     }
 
     .casa.destino::before {
-      background-color: #2c5a2b;
-      box-shadow: 0 0 0 2px #32cd32;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
     }
 
     .casa.selecionada::before {
@@ -613,6 +619,7 @@
     // --------------------------------------------------------------- Estado do jogo
     const VITORIAS_PARA_SUBIR = 3;          // a cada 3 vitórias, o jogo sugere o próximo modo
     const PASSOS_PARA_AVISAR = 3;           // distância do erro em que o aviso aparece sozinho
+    const DURACAO_SALTO = 150;              // em ms; menor que a pausa entre os passos da solução
     const $ = id => document.getElementById(id);
 
     let modo;               // um dos itens de MODOS
@@ -629,6 +636,7 @@
     let passosDoErro;       // jogadas feitas desde o erro que tirou a solução (0 = nenhum conhecido)
     let pensando = false;
     let relogio = null;     // ligado enquanto a solução está sendo mostrada
+    let animacoes = [];     // as do último salto
     let consulta = 0;       // muda a cada ação do jogador; dicas pedidas antes são ignoradas
 
     // Próximo salto vencedor de cada tabuleiro já resolvido
@@ -700,6 +708,32 @@
       $('dica').disabled = pensando || relogio !== null || pecas === 1;
       $('solucao').disabled = pensando || pecas === 1;
       $('solucao').textContent = relogio !== null ? 'Parar' : 'Ver solução';
+    }
+
+    // Só visual: a jogada já foi feita e desenhada, então o jogador não precisa esperar.
+    // A peça sai da casa de origem, cresce no meio do caminho (como se chegasse mais perto
+    // da tela) e pousa no destino; a peça pulada some quando a outra passa por cima.
+    function animarSalto([de, pulada, para]) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const origem = botoesCasa[de];
+      const destino = botoesCasa[para];
+      const x = origem.offsetLeft - destino.offsetLeft;
+      const y = origem.offsetTop - destino.offsetTop;
+      const noChao = 'inset 0 0 5px rgba(0, 0, 0, 0.3), 0 0 0 rgba(0, 0, 0, 0)';
+      const noAr = 'inset 0 0 5px rgba(0, 0, 0, 0.3), 0 12px 14px rgba(0, 0, 0, 0.5)';
+      const animar = (botao, quadros, opcoes) =>
+        botao.animate(quadros, { pseudoElement: '::after', duration: DURACAO_SALTO, ...opcoes });
+
+      animacoes = [
+        animar(destino, { translate: [`${x}px ${y}px`, '0px 0px'], zIndex: [1, 1] }),
+        animar(destino, [
+          { scale: 1, boxShadow: noChao, easing: 'ease-out' },
+          { scale: 1.35, boxShadow: noAr, easing: 'ease-in' },
+          { scale: 1, boxShadow: noChao }
+        ]),
+        animar(botoesCasa[pulada], { opacity: [1, 0], scale: [1, 0.3] },
+          { delay: DURACAO_SALTO / 2, duration: DURACAO_SALTO / 2, fill: 'backwards' })
+      ];
     }
 
     function avisar(texto, textoAcao, acao) {
@@ -788,6 +822,7 @@
       posicao++;
       pontuar();
       mostrarPosicao();
+      animarSalto(salto);
     }
 
     function irPara(novaPosicao) {
@@ -797,6 +832,7 @@
     }
 
     function mostrarPosicao() {
+      animacoes.forEach(a => a.cancel());
       passosDoErro = 0;
       avisarSituacao();
       desenhar();
