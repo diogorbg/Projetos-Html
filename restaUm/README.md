@@ -17,6 +17,8 @@ Você vence quando sobra apenas uma peça.
 
 Para mover, toque em uma peça e depois em um dos espaços destacados.
 
+O botão ao lado do placar abre o jogo em tela cheia. Ele só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
+
 ## Modos de jogo
 
 Fechar o tabuleiro completo é difícil. Por isso, dá para treinar o final da partida primeiro e aumentar o desafio aos poucos. O tabuleiro e o modo são escolhidos no título do jogo.

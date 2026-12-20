@@ -61,6 +61,24 @@
       color: white;
     }
 
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
     /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior que cabe nele */
     #palco {
       flex: 1;
@@ -180,6 +198,7 @@
     }
 
     #modo:focus-visible,
+    #telaCheia:focus-visible,
     #botoes button:focus-visible,
     #acao:focus-visible {
       outline: 2px solid white;
@@ -194,6 +213,10 @@
     @media (hover: hover) {
       #botoes button:not(:disabled):hover {
         background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
       }
     }
 
@@ -244,6 +267,16 @@
         grid-column: 2;
       }
 
+      /* Mais compacto, para o placar e o botão caberem na mesma linha */
+      header {
+        column-gap: 12px;
+      }
+
+      #telaCheia {
+        height: 36px;
+        margin: -4px 0;
+      }
+
       #aviso {
         height: auto;
         min-height: 0;
@@ -274,6 +307,11 @@
   <header>
     <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
     <div id="placar">Peças: <b id="pecas"></b> &nbsp; <span id="rotulo"></span>: <b id="pontos"></b></div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
   </header>
 
   <div id="palco">
@@ -1101,6 +1139,33 @@
       }, 650);
       avisar('Mostrando a solução…');
       desenhar();
+    }
+
+    // ------------------------------------------------------------------ Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
     }
 
     $('desfazer').addEventListener('click', () => irPara(posicao - 1));
