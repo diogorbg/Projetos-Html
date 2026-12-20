@@ -64,7 +64,6 @@
       font-size: 1.6em;
     }
 
-    header select,
     header button {
       height: 44px;
       padding: 0 18px;
@@ -79,16 +78,8 @@
 
     #modo {
       padding-right: 36px;
-      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
-      -webkit-appearance: none;
-      appearance: none;
+      white-space: nowrap;
       background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
-    }
-
-    #modo option,
-    #modo optgroup {
-      color: white;
-      background-color: #282828;
     }
 
     /* Largura fixa, para a barra não se mexer quando o botão pede confirmação */
@@ -120,8 +111,9 @@
       cursor: default;
     }
 
-    header select:focus-visible,
-    header button:focus-visible {
+    header button:focus-visible,
+    #opcoes button:focus-visible,
+    .escolhas label:has(:focus-visible) {
       outline: 2px solid white;
       outline-offset: 2px;
     }
@@ -130,6 +122,134 @@
       header button:not(:disabled, .destaque):hover {
         background-color: #666;
       }
+    }
+
+    /* ------------------------------------------------------- Janela de opções */
+    /* Sem espaço interno, para um clique no próprio dialog ser sempre fora da janela */
+    #opcoes {
+      width: min(380px, 100vw - 24px);
+      max-height: calc(100dvh - 16px);
+      padding: 0;
+      overflow: auto;
+      color: #bdbdbd;
+      border: none;
+      border-radius: 12px;
+      background-color: #282828;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    #opcoes::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    #opcoes form {
+      display: grid;
+      gap: 20px;
+      padding: 16px;
+    }
+
+    #opcoes .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #opcoes h2 {
+      margin: 0;
+      font-size: 1.3em;
+      color: white;
+    }
+
+    #opcoes fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: none;
+    }
+
+    #opcoes legend {
+      padding: 0 0 8px;
+    }
+
+    #opcoes button,
+    .escolhas label {
+      min-height: 44px;
+      font: inherit;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #505050;
+      touch-action: manipulation;
+    }
+
+    .escolhas {
+      display: flex;
+      gap: 8px;
+    }
+
+    .escolhas label {
+      position: relative;
+      flex: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .escolhas input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .escolhas label:has(:checked) {
+      color: black;
+      font-weight: bold;
+      background-color: #e0e0e0;
+    }
+
+    .tamanho {
+      display: flex;
+      align-items: center;
+    }
+
+    .tamanho output {
+      flex: 1;
+      text-align: center;
+      font-size: 1.5em;
+      font-weight: bold;
+      color: white;
+    }
+
+    #opcoes .tamanho button {
+      width: 64px;
+      font-size: 1.6em;
+      line-height: 1;
+    }
+
+    #opcoes .tamanho button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    /* Duas linhas, para a janela não mudar de tamanho quando o texto muda */
+    #explicacao {
+      min-height: 2.5em;
+      margin: 8px 0 0;
+      font-size: 0.9em;
+      line-height: 1.25;
+    }
+
+    #opcoes #fechar {
+      width: 44px;
+      margin: -8px -8px -8px 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    #opcoes #jogar {
+      color: black;
+      font-weight: bold;
+      background-color: #ffc107;
     }
 
     /* --------------------------------------------------------------- Jogadores */
@@ -418,6 +538,26 @@
       .mensagem {
         font-size: 0.85em;
       }
+
+      #opcoes {
+        width: min(560px, 100vw - 24px);
+      }
+
+      #opcoes form {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 20px;
+        padding: 12px 16px;
+      }
+
+      #explicacao {
+        min-height: 0;
+      }
+
+      #opcoes .topo,
+      #opcoes .largo,
+      #jogar {
+        grid-column: span 2;
+      }
     }
   </style>
 </head>
@@ -426,7 +566,7 @@
 
   <header>
     <h1>Jogo do Pontinho</h1>
-    <select id="modo" aria-label="Tamanho do tabuleiro"></select>
+    <button id="modo" aria-haspopup="dialog"></button>
     <button id="desfazer">Desfazer</button>
     <button id="nova">Nova partida</button>
     <button id="telaCheia" hidden>
@@ -462,6 +602,33 @@
     </div>
     <div class="pontos"></div>
   </section>
+
+  <dialog id="opcoes" aria-labelledby="tituloOpcoes">
+    <form method="dialog">
+      <div class="topo">
+        <h2 id="tituloOpcoes">Modo de jogo</h2>
+        <button type="button" id="fechar" aria-label="Fechar">×</button>
+      </div>
+      <fieldset>
+        <legend>Tabuleiro</legend>
+        <div id="formas" class="escolhas"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Tamanho</legend>
+        <div class="tamanho">
+          <button type="button" id="menor" aria-label="Diminuir">−</button>
+          <output id="tamanho"></output>
+          <button type="button" id="maior" aria-label="Aumentar">+</button>
+        </div>
+      </fieldset>
+      <fieldset class="largo">
+        <legend>Já riscado</legend>
+        <div id="niveis" class="escolhas"></div>
+        <p id="explicacao"></p>
+      </fieldset>
+      <button id="jogar" autofocus></button>
+    </form>
+  </dialog>
 
   <div id="anuncio" class="so-leitor" aria-live="polite"></div>
 
@@ -517,25 +684,35 @@
     const FORMAS = {
       quadrados: {
         nome: 'Quadrados',
-        tamanhos: [3, 4, 5, 6, 7, 8],
         nomeTamanho: n => `${n} × ${n}`,
         escalaMarca: 1,
         criar: criarQuadrados
       },
       ampulheta: {
         nome: 'Triângulos',
-        tamanhos: [3, 4, 5, 6, 7, 8],
         nomeTamanho: n => `Lado ${n}`,
         escalaMarca: 0.75,
         criar: criarAmpulheta
       }
     };
 
-    // Cada tabuleiro tem duas versões: a vazia e a pré-riscada, que pula o começo da partida
-    const MODOS = Object.entries(FORMAS).flatMap(([forma, { nome, tamanhos, nomeTamanho }]) =>
-      [false, true].flatMap(riscado => tamanhos.map(n => ({
-        id: `${forma}.${n}${riscado ? '.riscado' : ''}`, forma, tamanho: n, riscado,
-        grupo: riscado ? `${nome} pré-riscados` : nome, nome: nomeTamanho(n)
+    const TAMANHOS = [3, 4, 5, 6, 7, 8];
+
+    // Quanto do começo da partida já vem riscado. "parte" é a fração das linhas que dá para
+    // riscar antes da disputa (veja sortearIniciais) e "sufixo" entra no nome da partida salva.
+    const NIVEIS = {
+      nada: { nome: 'Nada', parte: 0, sufixo: '', texto: 'O tabuleiro começa vazio.' },
+      metade: { nome: 'Metade', parte: 0.5, sufixo: '.metade', texto: 'Pula metade do começo da partida.' },
+      desafio: {
+        nome: 'Desafio', parte: 1, sufixo: '.riscado',
+        texto: 'Restam poucas jogadas seguras antes da disputa.'
+      }
+    };
+
+    // Todas as combinações de tabuleiro, tamanho e nível; cada uma guarda a sua partida
+    const MODOS = Object.keys(FORMAS).flatMap(forma => TAMANHOS.flatMap(tamanho =>
+      Object.keys(NIVEIS).map(nivel => ({
+        id: `${forma}.${tamanho}${NIVEIS[nivel].sufixo}`, forma, tamanho, nivel
       }))));
     const MODO_INICIAL = 'quadrados.5';
 
@@ -620,6 +797,7 @@
     // nada. Depois apaga algumas, uma para cada unidade do tamanho: são as últimas jogadas
     // seguras, em que se disputa quem vai ser obrigado a entregar a primeira figura. Às vezes
     // apaga uma a mais, para quem começa não saber de antemão se o número é par ou ímpar.
+    // O nível do modo diz quanto disso é usado: nada, metade ou tudo.
     function sortearIniciais() {
       const ordem = geo.arestas.map((_, i) => i);
       for (let i = ordem.length - 1; i > 0; i--) {
@@ -634,12 +812,13 @@
         return true;
       });
       const seguras = modo.tamanho + Math.floor(Math.random() * 2);
-      return riscadas.slice(0, -seguras);
+      const maximo = riscadas.length - seguras;
+      return riscadas.slice(0, Math.round(maximo * NIVEIS[modo.nivel].parte));
     }
 
     function limparTabuleiro() {
       jogadas = [];
-      iniciais = modo.riscado ? sortearIniciais() : [];
+      iniciais = sortearIniciais();
     }
 
     const livre = aresta => partida.donoAresta[aresta] === null;
@@ -659,19 +838,26 @@
       } catch (e) { }
     }
 
-    // Cada tamanho guarda a sua partida, então trocar de tabuleiro não perde nada
-    function carregarPartida() {
-      comeca = 0;
-      limparTabuleiro();
+    // Cada modo guarda a sua partida, então trocar de tabuleiro não perde nada
+    function lerPartida(modo, geo) {
       try {
-        const salva = JSON.parse(ler('partida.' + modo.id));
-        const riscadas = [...(salva.iniciais || []), ...salva.jogadas];
-        if (riscadas.every(a => a in geo.arestas) && new Set(riscadas).size === riscadas.length) {
-          comeca = salva.comeca === 1 ? 1 : 0;
-          iniciais = salva.iniciais || [];
-          jogadas = salva.jogadas;
-        }
-      } catch (e) { } // não havia partida salva
+        const { comeca, iniciais = [], jogadas } = JSON.parse(ler('partida.' + modo.id));
+        const riscadas = [...iniciais, ...jogadas];
+        const valida = riscadas.every(a => a in geo.arestas) && new Set(riscadas).size === riscadas.length;
+        return valida ? { comeca: comeca === 1 ? 1 : 0, iniciais, jogadas } : null;
+      } catch (e) {
+        return null; // não havia partida salva
+      }
+    }
+
+    function carregarPartida() {
+      const salva = lerPartida(modo, geo);
+      if (salva) {
+        ({ comeca, iniciais, jogadas } = salva);
+      } else {
+        comeca = 0;
+        limparTabuleiro();
+      }
     }
 
     // ------------------------------------------------------------------------ Tela
@@ -764,7 +950,7 @@
         : placar[0] === placar[1] ? 'Empate!' : `Jogador ${ganhou + 1} venceu por ${placar[ganhou]} a ${placar[1 - ganhou]}!`;
 
       $('desfazer').disabled = !jogadas.length;
-      $('nova').disabled = !jogadas.length && !modo.riscado;
+      $('nova').disabled = !jogadas.length && !iniciais.length;
       $('nova').textContent = confirmando !== null ? 'Confirmar?' : 'Nova partida';
       $('nova').classList.toggle('destaque', fim || confirmando !== null);
       desenharPontos();
@@ -853,7 +1039,10 @@
       carregarPartida();
       montarTabuleiro();
       salvar('modo', modo.id);
-      $('modo').value = modo.id;
+      const { nome, nomeTamanho } = FORMAS[modo.forma];
+      $('modo').textContent = nomeTamanho(modo.tamanho);
+      $('modo').setAttribute('aria-label',
+        `${nomeTamanho(modo.tamanho)}, ${nome}, já riscado: ${NIVEIS[modo.nivel].nome}. Mudar modo de jogo`);
       atualizar();
     }
 
@@ -987,6 +1176,65 @@
       evento.preventDefault();
     }
 
+    // ------------------------------------------------------------ Janela de opções
+    // As escolhas só valem ao tocar em "Jogar"; fechar a janela deixa tudo como estava.
+    let tamanhoEscolhido;
+
+    function criarEscolhas(lugar, nome, opcoes) {
+      for (const valor in opcoes) {
+        const rotulo = document.createElement('label');
+        const botao = document.createElement('input');
+        Object.assign(botao, { type: 'radio', name: nome, value: valor });
+        rotulo.append(botao, opcoes[valor].nome);
+        $(lugar).append(rotulo);
+      }
+    }
+
+    const formulario = $('opcoes').querySelector('form');
+
+    function modoEscolhido() {
+      const { forma, nivel } = formulario.elements;
+      return MODOS.find(m => m.forma === forma.value && m.nivel === nivel.value && m.tamanho === tamanhoEscolhido);
+    }
+
+    function emAndamento(m) {
+      if (m === modo) return jogadas.length > 0 && !partida.fim;
+      const geometria = criarGeometria(m);
+      const salva = lerPartida(m, geometria);
+      return salva !== null && salva.jogadas.length > 0
+        && salva.iniciais.length + salva.jogadas.length < geometria.arestas.length;
+    }
+
+    function desenharOpcoes() {
+      const escolhido = modoEscolhido();
+      $('tamanho').textContent = FORMAS[escolhido.forma].nomeTamanho(tamanhoEscolhido);
+      $('menor').disabled = tamanhoEscolhido === TAMANHOS[0];
+      $('maior').disabled = tamanhoEscolhido === TAMANHOS.at(-1);
+      $('explicacao').textContent = NIVEIS[escolhido.nivel].texto;
+      $('jogar').textContent = emAndamento(escolhido) ? 'Continuar partida' : 'Jogar';
+    }
+
+    function abrirOpcoes() {
+      interromper();
+      desenhar();
+      formulario.elements.forma.value = modo.forma;
+      formulario.elements.nivel.value = modo.nivel;
+      tamanhoEscolhido = modo.tamanho;
+      desenharOpcoes();
+      $('opcoes').showModal();
+    }
+
+    function mudarTamanho(passo) {
+      tamanhoEscolhido = TAMANHOS[TAMANHOS.indexOf(tamanhoEscolhido) + passo];
+      desenharOpcoes();
+    }
+
+    function confirmarOpcoes() {
+      const escolhido = modoEscolhido();
+      if (escolhido !== modo) mudarModo(escolhido);
+      if (partida.fim) novaPartida();
+    }
+
     // ------------------------------------------------------------------ Tela cheia
     // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
     // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
@@ -1022,14 +1270,18 @@
     $('desfazer').addEventListener('click', desfazer);
     $('nova').addEventListener('click', novaPartida);
     const modoPorId = id => MODOS.find(m => m.id === id);
-    $('modo').addEventListener('change', () => mudarModo(modoPorId($('modo').value)));
+    $('modo').addEventListener('click', abrirOpcoes);
+    $('menor').addEventListener('click', () => mudarTamanho(-1));
+    $('maior').addEventListener('click', () => mudarTamanho(1));
+    $('fechar').addEventListener('click', () => $('opcoes').close());
+    $('opcoes').addEventListener('click', evento => {
+      if (evento.target === $('opcoes')) $('opcoes').close();
+    });
+    formulario.addEventListener('change', desenharOpcoes);
+    formulario.addEventListener('submit', confirmarOpcoes);
 
-    for (const nome of new Set(MODOS.map(m => m.grupo))) {
-      const grupo = document.createElement('optgroup');
-      grupo.label = nome;
-      for (const m of MODOS) if (m.grupo === nome) grupo.append(new Option(m.nome, m.id));
-      $('modo').append(grupo);
-    }
+    criarEscolhas('formas', 'forma', FORMAS);
+    criarEscolhas('niveis', 'nivel', NIVEIS);
     document.querySelectorAll('.jogador .marca').forEach((marca, i) => marca.setAttribute('d', MARCAS[i]));
     mudarModo(modoPorId(ler('modo')) || modoPorId(MODO_INICIAL));
   </script>
