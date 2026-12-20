@@ -13,7 +13,7 @@ npx wrangler deploy
 
 O primeiro comando abre o navegador para você autorizar. O segundo mostra o endereço do servidor, parecido com `https://pontinho.seu-nome.workers.dev`. Abrindo esse endereço no navegador, deve aparecer "Servidor de salas do Jogo do Pontinho."
 
-Em `dotsAndBoxes.html`, preencha o endereço, trocando `https` por `wss`:
+Em `doisCelulares.js`, na pasta do jogo, preencha o endereço, trocando `https` por `wss`:
 
 ```js
 const SERVIDOR = 'wss://pontinho.seu-nome.workers.dev';
