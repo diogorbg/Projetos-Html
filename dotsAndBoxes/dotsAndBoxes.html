@@ -202,8 +202,9 @@
     /* A cor da borda é a do jogador da vez */
     #tabuleiro {
       display: block;
-      width: min(100cqw, 100cqh);
-      height: min(100cqw, 100cqh);
+      /* A proporção vem do desenho: 1 nos quadrados e perto disso nos triângulos */
+      width: min(100cqw, 100cqh * var(--proporcao));
+      aspect-ratio: var(--proporcao);
       border: 3px solid var(--cor, transparent);
       border-radius: 12px;
       background-color: #282828;
@@ -331,8 +332,8 @@
     /* Tela deitada: um jogador de cada lado do tabuleiro */
     @media (orientation: landscape) {
       body {
-        --lado: min(100dvh - 80px, 60vw);
-        grid-template: "barra barra barra" auto "j1 palco j2" 1fr / 1fr var(--lado) 1fr;
+        --largura: min((100dvh - 80px) * var(--proporcao), 60vw);
+        grid-template: "barra barra barra" auto "j1 palco j2" 1fr / 1fr var(--largura) 1fr;
       }
 
       .jogador {
@@ -359,8 +360,8 @@
     /* Celular deitado: a barra vai para baixo do jogador 1 */
     @media (orientation: landscape) and (max-height: 500px) {
       body {
-        --lado: min(100dvh - 24px, 60vw);
-        grid-template: "j1 palco j2" 1fr "barra palco ." auto / 1fr var(--lado) 1fr;
+        --largura: min((100dvh - 24px) * var(--proporcao), 52vw);
+        grid-template: "j1 palco j2" 1fr "barra palco ." auto / 1fr var(--largura) 1fr;
       }
 
       h1 {
@@ -479,12 +480,49 @@
       return { pontos, figuras };
     }
 
+    // Uma ampulheta: um triângulo grande em pé e outro de ponta-cabeça, um por dentro do outro.
+    // Fica igual vista dos dois lados. As linhas de cima e de baixo têm n arestas, e cada linha
+    // em direção ao meio tem uma a menos, até a cintura, com cerca de metade.
+    function criarAmpulheta(n) {
+      const pontos = [];
+      const figuras = [];
+      const alturaLinha = LADO * Math.sqrt(3) / 2;
+      const meio = Math.ceil(n / 2);
+      const linhas = []; // os pontos de cada linha
+      for (let l = 0; l <= 2 * meio; l++) {
+        const recuo = Math.min(l, 2 * meio - l);
+        linhas.push([]);
+        for (let c = 0; c <= n - recuo; c++) {
+          linhas[l].push(pontos.length);
+          pontos.push([c * LADO + recuo * LADO / 2, l * alturaLinha]);
+        }
+      }
+      // Entre duas linhas, os triângulos se apoiam ora na mais longa, ora na mais curta
+      for (let l = 0; l < 2 * meio; l++) {
+        const [longa, curta] = l < meio ? [linhas[l], linhas[l + 1]] : [linhas[l + 1], linhas[l]];
+        curta.forEach((ponta, c) => {
+          figuras.push([longa[c], longa[c + 1], ponta]);
+          if (c > 0) figuras.push([curta[c - 1], ponta, longa[c]]);
+        });
+      }
+      return { pontos, figuras };
+    }
+
+    // "escalaMarca" ajusta o ○ e o ✕ ao espaço dentro da figura
     const FORMAS = {
       quadrados: {
         nome: 'Quadrados',
         tamanhos: [3, 4, 5, 6, 7, 8],
         nomeTamanho: n => `${n} × ${n}`,
+        escalaMarca: 1,
         criar: criarQuadrados
+      },
+      ampulheta: {
+        nome: 'Triângulos',
+        tamanhos: [3, 4, 5, 6, 7, 8],
+        nomeTamanho: n => `Lado ${n}`,
+        escalaMarca: 0.75,
+        criar: criarAmpulheta
       }
     };
 
@@ -514,7 +552,13 @@
           arestasDaFigura[f].push(indice[chave]);
         });
       });
-      return { pontos, figuras, arestas, figurasDaAresta, arestasDaFigura, vizinhos };
+      // Para o leitor de tela: linha e posição dentro dela
+      const linhas = [...new Set(pontos.map(p => p[1]))].map(y => pontos.filter(p => p[1] === y));
+      const nomes = pontos.map(p => {
+        const l = linhas.findIndex(linha => linha.includes(p));
+        return `Linha ${l + 1}, ponto ${linhas[l].indexOf(p) + 1}`;
+      });
+      return { pontos, figuras, arestas, figurasDaAresta, arestasDaFigura, vizinhos, nomes };
     }
 
     // ------------------------------------------------------------- Estado do jogo
@@ -522,6 +566,7 @@
     // Por isso, desfazer é tirar a última, e salvar é guardar a lista.
     const MARGEM = 38;                // em volta dos pontos, para caber o dedo
     const MOVIMENTO_MINIMO = 18;      // menos que isso é um toque, e não um risco
+    const RAIO_PONTO = 30;            // um toque mais longe que isso dos pontos é na figura
     const ENCAIXE = 40;               // a partir daqui, o risco gruda no ponto vizinho
     const TEMPO_CONFIRMAR = 3000;     // em ms
     const MARCAS = ['M-17 0a17 17 0 1 0 34 0a17 17 0 1 0-34 0', 'M-15-15L15 15M15-15L-15 15'];
@@ -605,10 +650,10 @@
 
     function montarTabuleiro() {
       const { pontos, figuras, arestas } = geo;
-      const largura = Math.max(...pontos.map(p => p[0]));
-      const altura = Math.max(...pontos.map(p => p[1]));
-      $('tabuleiro').setAttribute('viewBox',
-        `${-MARGEM} ${-MARGEM} ${largura + 2 * MARGEM} ${altura + 2 * MARGEM}`);
+      const largura = Math.max(...pontos.map(p => p[0])) + 2 * MARGEM;
+      const altura = Math.max(...pontos.map(p => p[1])) + 2 * MARGEM;
+      $('tabuleiro').setAttribute('viewBox', `${-MARGEM} ${-MARGEM} ${largura} ${altura}`);
+      document.body.style.setProperty('--proporcao', largura / altura);
       for (const id of ['figuras', 'arestas', 'pontos']) $(id).replaceChildren();
 
       tela = {
@@ -617,7 +662,9 @@
           const cantos = contorno.map(p => pontos[p]);
           const centro = [0, 1].map(eixo => cantos.reduce((soma, p) => soma + p[eixo], 0) / cantos.length);
           criarSvg('polygon', { points: cantos.join(' ') }, grupo);
-          const marca = criarSvg('path', { class: 'marca', transform: `translate(${centro})` }, grupo);
+          const marca = criarSvg('path', {
+            class: 'marca', transform: `translate(${centro}) scale(${FORMAS[modo.forma].escalaMarca})`
+          }, grupo);
           return { grupo, marca };
         }),
         arestas: arestas.map(([a, b]) => {
@@ -685,22 +732,27 @@
     // Separado do resto porque muda a cada movimento do dedo
     function desenharPontos() {
       const riscando = gesto !== null && gesto.arrastou;
-      const origem = riscando || selecionado === null ? (gesto ? gesto.ponto : null) : selecionado;
+      // Dedo parado dentro de uma figura quase pronta: mostra a linha que vai fechá-la
+      const fechando = gesto !== null && !riscando && gesto.fecha !== null;
+      const origem = fechando ? null
+        : riscando || selecionado === null ? (gesto ? gesto.ponto : null) : selecionado;
       const destinos = origem === null ? []
         : geo.vizinhos[origem].filter(v => livre(v.aresta)).map(v => v.ponto);
       tela.pontos.forEach((ponto, i) => {
         ponto.setAttribute('class', 'ponto');
         ponto.classList.toggle('origem', i === origem || (riscando && i === gesto.alvo?.ponto));
         ponto.classList.toggle('destino', destinos.includes(i));
-        const [x, y] = geo.pontos[i];
         const livres = geo.vizinhos[i].filter(v => livre(v.aresta)).length;
         ponto.setAttribute('aria-label',
-          `Ponto ${Math.round(x / LADO) + 1}, linha ${Math.round(y / LADO) + 1}: ${livres} ${livres === 1 ? 'ligação livre' : 'ligações livres'}`);
+          `${geo.nomes[i]}: ${livres} ${livres === 1 ? 'ligação livre' : 'ligações livres'}`);
         ponto.setAttribute('aria-pressed', i === selecionado);
       });
 
-      $('rascunho').setAttribute('visibility', riscando ? 'visible' : 'hidden');
-      if (riscando) {
+      $('rascunho').setAttribute('visibility', riscando || fechando ? 'visible' : 'hidden');
+      if (fechando) {
+        $('rascunho').classList.add('encaixou');
+        ligar($('rascunho'), ...geo.arestas[gesto.fecha].map(p => geo.pontos[p]));
+      } else if (riscando) {
         $('rascunho').classList.toggle('encaixou', gesto.alvo !== null);
         ligar($('rascunho'), geo.pontos[gesto.ponto], gesto.alvo ? geo.pontos[gesto.alvo.ponto] : gesto.ponta);
       }
@@ -765,15 +817,22 @@
 
     // ---------------------------------------------------------------- Riscar e tocar
     // O jeito principal é riscar de um ponto até o vizinho. Também dá para tocar em um ponto
-    // e depois no outro, o que serve para o teclado.
+    // e depois no outro, o que serve para o teclado. E, se só falta uma linha para fechar a
+    // figura, basta tocar dentro dela.
     function vizinhoNaDirecao(ponto, dx, dy) {
       const [x, y] = geo.pontos[ponto];
       const tamanho = Math.hypot(dx, dy);
-      return geo.vizinhos[ponto].find(v => {
+      let escolhido = null;
+      let maior = 0.85; // cosseno de uns 30 graus: mais torto que isso não aponta para ninguém
+      for (const v of geo.vizinhos[ponto]) {
         const [vx, vy] = geo.pontos[v.ponto];
-        // 0.85 é o cosseno de uns 30 graus
-        return (dx * (vx - x) + dy * (vy - y)) / (tamanho * Math.hypot(vx - x, vy - y)) > 0.85;
-      });
+        const cosseno = (dx * (vx - x) + dy * (vy - y)) / (tamanho * Math.hypot(vx - x, vy - y));
+        if (cosseno > maior) {
+          maior = cosseno;
+          escolhido = v;
+        }
+      }
+      return escolhido;
     }
 
     function tocar(ponto) {
@@ -789,6 +848,24 @@
       desenhar();
     }
 
+    // A posição está dentro se ficar do mesmo lado de todas as arestas do contorno
+    function dentro([x, y], contorno) {
+      const lados = contorno.map((p, i) => {
+        const [x1, y1] = geo.pontos[p];
+        const [x2, y2] = geo.pontos[contorno[(i + 1) % contorno.length]];
+        return (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) > 0;
+      });
+      return lados.every(lado => lado === lados[0]);
+    }
+
+    // Aresta que fecha a figura tocada, ou null se faltar mais de uma
+    function arestaQueFecha(posicao) {
+      const figura = geo.figuras.findIndex(contorno => dentro(posicao, contorno));
+      if (figura < 0) return null;
+      const faltam = geo.arestasDaFigura[figura].filter(livre);
+      return faltam.length === 1 ? faltam[0] : null;
+    }
+
     function posicaoNoTabuleiro(evento) {
       const { x, y } = new DOMPoint(evento.clientX, evento.clientY)
         .matrixTransform($('tabuleiro').getScreenCTM().inverse());
@@ -800,9 +877,13 @@
       if (gesto || partida.fim || evento.button !== 0) return;
       const inicio = posicaoNoTabuleiro(evento);
       const distancias = geo.pontos.map(([x, y]) => Math.hypot(x - inicio[0], y - inicio[1]));
-      const ponto = distancias.indexOf(Math.min(...distancias));
+      const menor = Math.min(...distancias);
+      const ponto = distancias.indexOf(menor);
+      const fecha = menor > RAIO_PONTO ? arestaQueFecha(inicio) : null;
       $('tabuleiro').setPointerCapture(evento.pointerId);
-      gesto = { dedo: evento.pointerId, ponto, inicio, ponta: inicio, arrastou: false, vizinho: null, alvo: null };
+      gesto = {
+        dedo: evento.pointerId, ponto, fecha, inicio, ponta: inicio, arrastou: false, vizinho: null, alvo: null
+      };
       desenharPontos();
     }
 
@@ -815,7 +896,7 @@
       const dy = ponta[1] - gesto.inicio[1];
       const distancia = Math.hypot(dx, dy);
       if (distancia > MOVIMENTO_MINIMO) gesto.arrastou = true;
-      gesto.vizinho = distancia > ENCAIXE && vizinhoNaDirecao(gesto.ponto, dx, dy) || null;
+      gesto.vizinho = distancia > ENCAIXE ? vizinhoNaDirecao(gesto.ponto, dx, dy) : null;
       gesto.alvo = gesto.vizinho && livre(gesto.vizinho.aresta) ? gesto.vizinho : null;
 
       // Sem encaixe, o rascunho aponta para o dedo, mas não passa do tamanho de uma aresta
@@ -828,10 +909,11 @@
     function terminarGesto(evento) {
       if (gesto?.dedo !== evento.pointerId) return;
       moverGesto(evento);
-      const { ponto, arrastou, vizinho, alvo } = gesto;
+      const { ponto, fecha, arrastou, vizinho, alvo } = gesto;
       gesto = null;
       if (!arrastou) {
-        tocar(ponto);
+        if (fecha !== null) jogar(fecha);
+        else tocar(ponto);
       } else if (alvo) {
         jogar(alvo.aresta);
       } else {
