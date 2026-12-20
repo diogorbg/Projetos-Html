@@ -566,7 +566,8 @@
     const RAIO = 20;
     const PASSO = 42;                  // distância entre os centros de duas bolas no tubo
     const MEIA_LARGURA = 26;           // metade da largura interna do tubo
-    const ALTURA = 180;                // da boca ao fundo
+    // Da boca ao fundo: cabe a capacidade, com uma folga de 8 acima da bola de cima
+    const ALTURA = MEIA_LARGURA + (CAPACIDADE - 1) * PASSO + RAIO + 8;
     const ESPACO_ACIMA = 58;
     const COLUNA = 70;
     const LINHA = ESPACO_ACIMA + ALTURA + 16;
