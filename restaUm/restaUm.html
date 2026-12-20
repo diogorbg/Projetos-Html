@@ -27,7 +27,7 @@
     header {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       justify-content: center;
       gap: 4px 24px;
     }
@@ -35,6 +35,25 @@
     h1 {
       margin: 0;
       font-size: 1.6em;
+    }
+
+    /* O título é o seletor de modo */
+    #modo {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #modo option {
+      color: white;
+      background-color: #282828;
     }
 
     #placar b {
@@ -141,10 +160,12 @@
       background-color: #ffc107;
     }
 
-    #acao[hidden] {
+    #acao[hidden],
+    #botoes button[hidden] {
       display: none;
     }
 
+    #modo:focus-visible,
     #botoes button:focus-visible,
     #acao:focus-visible {
       outline: 2px solid white;
@@ -174,7 +195,8 @@
         padding: 0 4px;
       }
 
-      #botoes button:nth-child(n + 4) {
+      /* Sem o "Novo desafio", sobram dois botões na segunda linha */
+      #botoes.completo button:nth-child(n + 4) {
         grid-column: span 3;
       }
 
@@ -220,12 +242,12 @@
       }
 
       #botoes button,
-      #botoes button:nth-child(n + 4) {
+      #botoes.completo button:nth-child(n + 4) {
         grid-column: auto;
         padding: 0 4px;
       }
 
-      #botoes button:nth-child(3) {
+      #botoes.completo #reiniciar {
         grid-column: span 2;
         grid-row: 3;
       }
@@ -236,8 +258,8 @@
 <body>
 
   <header>
-    <h1>Resta Um</h1>
-    <div id="placar">Peças: <b id="pecas"></b> &nbsp; Recorde: <b id="recorde"></b></div>
+    <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
+    <div id="placar">Peças: <b id="pecas"></b> &nbsp; <span id="rotulo"></span>: <b id="pontos"></b></div>
   </header>
 
   <div id="palco">
@@ -255,6 +277,7 @@
     <button id="reiniciar">Reiniciar</button>
     <button id="dica">Dica</button>
     <button id="solucao">Ver solução</button>
+    <button id="novo">Novo desafio</button>
   </div>
 
   <script>
@@ -401,6 +424,7 @@
 
       // Guardado entre as consultas: numa mesma partida, as posições se repetem muito
       const semSaida = new Set();
+      const resolvidos = new Map();
 
       // Devolve a lista de saltos até restar uma peça, ou null se for impossível
       function resolver(inicial) {
@@ -456,8 +480,12 @@
       // "recuo" é quantas jogadas é preciso voltar (0 = a posição atual ainda vence).
       return function analisar(tabuleiros) {
         for (let recuo = 0; recuo < tabuleiros.length; recuo++) {
-          const caminho = resolver(tabuleiros[recuo]);
-          if (caminho) return { recuo, caminho };
+          const texto = tabuleiros[recuo].join('');
+          const caminho = resolvidos.get(texto) || resolver(tabuleiros[recuo]);
+          if (caminho) {
+            resolvidos.set(texto, caminho);
+            return { recuo, caminho };
+          }
         }
       };
     }
@@ -465,17 +493,24 @@
     // --------------------------------------------------------------- Estado do jogo
     const { casas, indice, saltos } = criarGeometria();
     const CENTRO = indice['3,3'];
-    const CHAVE_RECORDE = 'restaUm.recorde';
+    const COMPLETO = 32;
+    const MODOS = [6, 8, 10, 12, COMPLETO]; // peças no início, do mais fácil ao mais difícil
+    const VITORIAS_PARA_SUBIR = 3;          // a cada 3 vitórias, o jogo sugere o próximo modo
+    const PASSOS_PARA_AVISAR = 3;           // distância do erro em que o aviso aparece sozinho
     const $ = id => document.getElementById(id);
 
+    let modo;               // um dos valores de MODOS
+    let desafio;            // tabuleiro inicial da partida
+    let pontuou;            // cada desafio só conta uma vitória
     let historico;          // todos os tabuleiros da partida
     let posicao;            // qual deles está na tela (desfazer/refazer só mudam este número)
     let selecionada = null; // casa da peça escolhida
     let dicaAtual = null;   // salto sugerido, destacado em amarelo
-    let teveAjuda;          // partidas com dica ou solução não valem recorde
+    let teveAjuda;          // partidas com dica ou solução não valem recorde nem vitória
+    let passosDoErro;       // jogadas feitas desde o erro que tirou a solução (0 = nenhum conhecido)
     let pensando = false;
     let relogio = null;     // ligado enquanto a solução está sendo mostrada
-    let consulta = 0;       // identifica o último pedido; respostas antigas são ignoradas
+    let consulta = 0;       // muda a cada ação do jogador; dicas pedidas antes são ignoradas
 
     // Próximo salto vencedor de cada tabuleiro já resolvido
     const proximoSalto = new Map();
@@ -493,20 +528,23 @@
       return novo;
     }
 
-    // O recorde pode falhar em modo privado; nesse caso o jogo segue sem ele
-    function lerRecorde() {
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function ler(nome) {
       try {
-        return Number(localStorage.getItem(CHAVE_RECORDE)) || null;
+        return Number(localStorage.getItem('restaUm.' + nome)) || 0;
       } catch (e) {
-        return null;
+        return 0;
       }
     }
 
-    function salvarRecorde(valor) {
+    function salvar(nome, valor) {
       try {
-        localStorage.setItem(CHAVE_RECORDE, valor);
+        localStorage.setItem('restaUm.' + nome, valor);
       } catch (e) { }
     }
+
+    const nomeDoModo = m => m === COMPLETO ? 'Resta Um' : `Restam ${m}`;
+    const chavePontos = () => modo === COMPLETO ? 'recorde' : 'vitorias.' + modo;
 
     // ------------------------------------------------------------------------ Tela
     const botoesCasa = casas.map(([l, c], i) => {
@@ -532,7 +570,8 @@
 
       const pecas = contar(atual());
       $('pecas').textContent = pecas;
-      $('recorde').textContent = lerRecorde() || '–';
+      $('rotulo').textContent = modo === COMPLETO ? 'Recorde' : 'Vitórias';
+      $('pontos').textContent = ler(chavePontos()) || (modo === COMPLETO ? '–' : 0);
       $('desfazer').disabled = posicao === 0;
       $('refazer').disabled = posicao === historico.length - 1;
       $('dica').disabled = pensando || relogio !== null || pecas === 1;
@@ -547,16 +586,42 @@
       $('acao').onclick = acao || null;
     }
 
+    const emAlerta = () => passosDoErro >= PASSOS_PARA_AVISAR;
+    const textoVoltar = passos => passos === 1 ? 'Voltar 1 passo' : `Voltar ${passos} passos`;
+
+    function voltarAoAcerto(passos) {
+      irPara(posicao - passos);
+      avisar('Daqui ainda dá para vencer!');
+    }
+
     function avisarSituacao() {
       const pecas = contar(atual());
+      const passos = passosDoErro;
+      const voltar = passos ? () => voltarAoAcerto(passos) : null;
       if (pecas === 1) {
-        avisar('Parabéns! Restou apenas uma peça!');
+        avisarVitoria();
       } else if (acabou()) {
-        avisar(`Fim de jogo! Restaram ${pecas} peças.`, 'Onde errei?', pedirDica);
-      } else if (posicao === 0) {
+        avisar(`Fim de jogo! Restaram ${pecas} peças.`, textoVoltar(passos), voltar);
+      } else if (emAlerta()) {
+        avisar('Daqui não dá mais para vencer.', textoVoltar(passos), voltar);
+      } else if (posicao > 0) {
+        avisar('');
+      } else if (modo === COMPLETO) {
         avisar('Selecione uma peça para começar a jogar.');
       } else {
-        avisar('');
+        avisar(`Restam ${modo} peças. Deixe só uma!`);
+      }
+    }
+
+    function avisarVitoria() {
+      const texto = 'Parabéns! Restou apenas uma peça!';
+      if (modo === COMPLETO) {
+        avisar(texto);
+      } else if (!teveAjuda && ler(chavePontos()) % VITORIAS_PARA_SUBIR === 0) {
+        const proximo = MODOS[MODOS.indexOf(modo) + 1];
+        avisar(texto, `Ir para ${nomeDoModo(proximo)}`, () => mudarModo(proximo));
+      } else {
+        avisar(texto, 'Novo desafio', novoDesafio);
       }
     }
 
@@ -577,7 +642,7 @@
 
       if (atual()[casa]) {
         selecionada = casa === anterior ? null : casa;
-        if (selecionada === null) avisarSituacao();
+        if (selecionada === null || emAlerta()) avisarSituacao();
         else if (saltosDe(casa).length) avisar('Escolha um dos espaços destacados.');
         else avisar('Essa peça não tem jogada agora.');
       } else if (anterior === null) {
@@ -598,29 +663,73 @@
       historico = historico.slice(0, posicao + 1);
       historico.push(aplicar(atual(), salto));
       posicao++;
-      if (acabou() && !teveAjuda) {
-        const pecas = contar(atual());
-        const recorde = lerRecorde();
-        if (!recorde || pecas < recorde) salvarRecorde(pecas);
-      }
-      avisarSituacao();
-      desenhar();
+      pontuar();
+      mostrarPosicao();
     }
 
     function irPara(novaPosicao) {
       interromper();
       posicao = novaPosicao;
+      mostrarPosicao();
+    }
+
+    function mostrarPosicao() {
+      passosDoErro = 0;
       avisarSituacao();
       desenhar();
+      verificar();
+    }
+
+    // No modo completo vale o menor número de peças; nos treinos, o total de vitórias
+    function pontuar() {
+      if (teveAjuda || !acabou()) return;
+      const pecas = contar(atual());
+      const pontos = ler(chavePontos());
+      if (modo === COMPLETO) {
+        if (!pontos || pecas < pontos) salvar(chavePontos(), pecas);
+      } else if (pecas === 1 && !pontuou) {
+        pontuou = true;
+        salvar(chavePontos(), pontos + 1);
+      }
     }
 
     function reiniciar() {
-      interromper();
-      historico = [casas.map((_, i) => i === CENTRO ? 0 : 1)];
-      posicao = 0;
+      historico = [desafio];
       teveAjuda = false;
-      avisarSituacao();
-      desenhar();
+      irPara(0);
+    }
+
+    function novoDesafio() {
+      desafio = modo === COMPLETO ? casas.map((_, i) => i === CENTRO ? 0 : 1) : sortear(modo);
+      pontuou = false;
+      reiniciar();
+    }
+
+    function mudarModo(novo) {
+      modo = novo;
+      salvar('modo', modo);
+      $('modo').value = modo;
+      $('novo').hidden = modo === COMPLETO;
+      $('botoes').classList.toggle('completo', modo === COMPLETO);
+      novoDesafio();
+    }
+
+    // Começa do fim (uma peça no centro) e desfaz saltos ao acaso até ter as peças pedidas.
+    // Assim todo desafio tem solução garantida, e ela já fica anotada para a dica.
+    function sortear(pecas) {
+      while (true) {
+        let tabuleiro = casas.map((_, i) => i === CENTRO ? 1 : 0);
+        while (contar(tabuleiro) < pecas) {
+          const opcoes = saltos.filter(([de, pulada, para]) => tabuleiro[para] && !tabuleiro[de] && !tabuleiro[pulada]);
+          if (!opcoes.length) break;
+          const salto = opcoes[Math.floor(Math.random() * opcoes.length)];
+          tabuleiro = tabuleiro.slice();
+          tabuleiro[salto[2]] = 0;
+          tabuleiro[salto[0]] = tabuleiro[salto[1]] = 1;
+          proximoSalto.set(tabuleiro.join(''), salto);
+        }
+        if (contar(tabuleiro) === pecas) return tabuleiro;
+      }
     }
 
     // ----------------------------------------------------------------------- Ajuda
@@ -628,10 +737,13 @@
     // permitir, o mesmo cálculo roda aqui na página.
     let trabalhador = null;
     let analisarAqui = null;
-    let aoResponder = null;
+    let ultimoPedido = 0;
+    const pedidos = new Map(); // o que fazer com cada resposta que ainda não chegou
 
     function responder(resposta) {
-      if (resposta.id === consulta) aoResponder(resposta);
+      const aoResponder = pedidos.get(resposta.id);
+      pedidos.delete(resposta.id);
+      aoResponder(resposta);
     }
 
     function semTrabalhador() {
@@ -647,6 +759,7 @@
       trabalhador.onmessage = ({ data }) => responder(data);
       trabalhador.onerror = () => {
         semTrabalhador();
+        pedidos.clear();
         if (pensando) {
           interromper();
           avisar('Não consegui calcular. Tente de novo.');
@@ -657,30 +770,24 @@
       semTrabalhador();
     }
 
-    // Chama "aoTerminar" com quantas jogadas é preciso voltar para ainda poder vencer
-    function analisar(aoTerminar) {
-      interromper();
-      teveAjuda = true;
-      if (proximoSalto.has(atual().join(''))) {
+    // Descobre quantos passos é preciso voltar para ainda poder vencer (0 = nenhum) e chama
+    // "aoTerminar", a não ser que o jogador já tenha mudado de posição.
+    function consultar(aoTerminar) {
+      if (contar(atual()) === 1 || proximoSalto.has(atual().join(''))) {
         aoTerminar(0);
         return;
       }
-
-      pensando = true;
-      avisar('Pensando…');
-      desenhar();
-
-      const pedido = { id: consulta, tabuleiros: historico.slice(0, posicao + 1).reverse() };
-      aoResponder = ({ recuo, caminho }) => {
-        pensando = false;
-        let tabuleiro = historico[posicao - recuo];
+      const partida = historico;
+      const onde = posicao;
+      const pedido = { id: ++ultimoPedido, tabuleiros: partida.slice(0, onde + 1).reverse() };
+      pedidos.set(pedido.id, ({ recuo, caminho }) => {
+        let tabuleiro = partida[onde - recuo];
         for (const salto of caminho) {
           proximoSalto.set(tabuleiro.join(''), salto);
           tabuleiro = aplicar(tabuleiro, salto);
         }
-        aoTerminar(recuo);
-        desenhar();
-      };
+        if (historico === partida && posicao === onde) aoTerminar(recuo);
+      });
       if (trabalhador) {
         trabalhador.postMessage(pedido);
       } else {
@@ -688,16 +795,36 @@
       }
     }
 
-    const textoVoltar = recuo => recuo === 1 ? 'Voltar 1 jogada' : `Voltar ${recuo} jogadas`;
+    // Verificação automática, feita em silêncio a cada jogada
+    function verificar() {
+      // Sem o Worker, a conta com muitas peças travaria a tela
+      if (!trabalhador && contar(atual()) > 20) return;
+      consultar(recuo => {
+        passosDoErro = recuo;
+        if (!pensando && recuo && (emAlerta() || acabou())) avisarSituacao();
+      });
+    }
+
+    // Consulta pedida pelo jogador: mostra "Pensando…" e conta como ajuda
+    function analisar(aoTerminar) {
+      interromper();
+      teveAjuda = true;
+      pensando = true;
+      avisar('Pensando…');
+      desenhar();
+      const minha = consulta;
+      consultar(recuo => {
+        if (consulta !== minha) return;
+        pensando = false;
+        aoTerminar(recuo);
+        desenhar();
+      });
+    }
 
     function pedirDica() {
       analisar(recuo => {
         if (recuo > 0) {
-          const alvo = posicao - recuo;
-          avisar('Daqui não dá mais para vencer.', textoVoltar(recuo), () => {
-            irPara(alvo);
-            avisar('Daqui ainda dá para vencer!');
-          });
+          avisar('Daqui não dá mais para vencer.', textoVoltar(recuo), () => voltarAoAcerto(recuo));
           return;
         }
         dicaAtual = proximoSalto.get(atual().join(''));
@@ -751,8 +878,11 @@
     $('reiniciar').addEventListener('click', reiniciar);
     $('dica').addEventListener('click', pedirDica);
     $('solucao').addEventListener('click', verSolucao);
+    $('novo').addEventListener('click', novoDesafio);
+    $('modo').addEventListener('change', () => mudarModo(Number($('modo').value)));
 
-    reiniciar();
+    for (const m of MODOS) $('modo').add(new Option(nomeDoModo(m), m));
+    mudarModo(MODOS.includes(ler('modo')) ? ler('modo') : MODOS[0]);
   </script>
 </body>
 
