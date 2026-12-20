@@ -1,0 +1,13 @@
+name = "pontinho"
+main = "sala.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# Cada sala é um Durable Object: um pedacinho de servidor que só cuida daquele código
+[[durable_objects.bindings]]
+name = "SALAS"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]
