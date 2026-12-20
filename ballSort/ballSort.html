@@ -1,386 +1,1030 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ball Sort Puzzle</title>
-
-  <link rel="manifest" href="./manifest.json">
-
-  <meta name="theme-color" content="#ecf0f1">
-  <link rel="apple-touch-icon" href="icon192.png">
+  <meta name="author" content="DiogoRBG">
+  <title>Ball Sort</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <style>
-    /* ================================================= */
-    /* === CSS do Jogo === */
-    /* ================================================= */
-    :root {
-      --ball-size: 32px;
-      --tube-height: calc(var(--ball-size) * 4 + 10px);
-      --tube-width: calc(var(--ball-size) + 10px);
-      --color-1: #e74c3c;
-      /* Vermelho */
-      --color-2: #3498db;
-      /* Azul */
-      --color-3: #2ecc71;
-      /* Verde */
-      --color-4: #f1c40f;
-      /* Amarelo */
-      --color-5: #9b59b6;
-      /* Roxo */
-      --color-6: #e67e22;
-      /* Laranja */
-      --bg-color: #ecf0f1;
-      --tube-color: #bdc3c7;
+    * {
+      box-sizing: border-box;
     }
 
     body {
-      font-family: Arial, sans-serif;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
+      gap: 12px;
+      height: 100vh;
+      height: 100dvh;
       margin: 0;
-      background-color: var(--bg-color);
-      transition: background-color 0.3s;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
     }
 
-    #game-container {
+    header {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 20px;
-      max-width: 90%;
-      margin-top: 20px;
+      gap: 4px 24px;
     }
 
-    .tube {
-      width: var(--tube-width);
-      height: var(--tube-height);
-      border: 3px solid var(--tube-color);
-      border-top: none;
-      border-bottom-left-radius: 20px;
-      border-bottom-right-radius: 20px;
-      position: relative;
-      display: flex;
-      flex-direction: column-reverse;
-      padding-bottom: 5px;
-      transition: transform 0.1s ease-out;
+    h1 {
+      margin: 0;
+      font-size: 1.6em;
+    }
+
+    /* O título é o seletor de modo */
+    #modo {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
       cursor: pointer;
-    }
-
-    .tube:hover {
-      transform: translateY(-2px);
-    }
-
-    .tube.selected {
-      border-color: #2c3e50;
-      transform: translateY(-5px);
-    }
-
-    .tube.completed {
-      border-color: #27ae60;
-    }
-
-    .ball {
-      width: var(--ball-size);
-      height: var(--ball-size);
-      border-radius: 50%;
-      margin: 1px auto;
-      position: relative;
-      transition: transform 0.3s ease, background-color 0.3s;
-    }
-
-    /* Cores das Bolas */
-    .color-1 {
-      background-color: var(--color-1);
-    }
-
-    .color-2 {
-      background-color: var(--color-2);
-    }
-
-    .color-3 {
-      background-color: var(--color-3);
-    }
-
-    .color-4 {
-      background-color: var(--color-4);
-    }
-
-    .color-5 {
-      background-color: var(--color-5);
-    }
-
-    .color-6 {
-      background-color: var(--color-6);
-    }
-
-    /* Adicione mais se precisar de mais níveis */
-
-    #message {
-      margin-top: 20px;
-      margin-left: 16px;
-      margin-right: 16px;
-      font-size: 1.5em;
-      color: #2c3e50;
-      height: 60px;
-    }
-
-    button {
-      padding: 10px 20px;
-      font-size: 1em;
-      cursor: pointer;
-      margin-top: 20px;
-      background-color: #4A90E2;
-      color: white;
       border: none;
       border-radius: 5px;
-      transition: background-color 0.2s;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
     }
 
-    button:hover {
-      background-color: #357ABD;
+    #modo option {
+      color: white;
+      background-color: #282828;
     }
 
-    /* Animação de movimento (opcional) */
-    .moving-ball {
-      position: absolute;
-      z-index: 100;
-      transition: all 0.5s ease-in-out;
+    #placar b {
+      color: white;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* O palco fica com todo o espaço que sobra; o jogo é o maior que cabe nele */
+    #palco {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    #jogo {
+      display: block;
+      overflow: visible;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ------------------------------------------------------------------ Tubos */
+    .tubo {
+      --borda: #8a8a8a;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    .area {
+      fill: transparent;
+    }
+
+    .corpo {
+      fill: rgba(255, 255, 255, 0.05);
+      stroke: var(--borda);
+      stroke-width: 3;
+      transition: stroke 0.15s, fill 0.3s;
+    }
+
+    .boca {
+      fill: var(--borda);
+      transition: fill 0.15s;
+    }
+
+    .tubo.completo {
+      --borda: var(--cor);
+    }
+
+    .tubo.completo .corpo {
+      fill: var(--cor);
+      fill-opacity: 0.15;
+    }
+
+    .tubo.selecionado {
+      --borda: #22ff1e;
+    }
+
+    .tubo.dica {
+      --borda: #ffc107;
+    }
+
+    .tubo.selecionado .corpo,
+    .tubo.selecionado .boca,
+    .tubo.dica .corpo,
+    .tubo.dica .boca {
+      filter: drop-shadow(0 0 5px var(--borda));
+    }
+
+    .tubo:focus-visible .area {
+      stroke: white;
+      stroke-width: 2;
+      stroke-dasharray: 6 4;
+    }
+
+    .reflexo {
+      fill: none;
+      stroke: white;
+      stroke-opacity: 0.13;
+      stroke-width: 4;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    /* ------------------------------------------------------------------ Bolas */
+    .bola {
+      pointer-events: none;
+    }
+
+    .bola circle {
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 1;
+    }
+
+    /* Na vitória, as bolas pulam em onda, tubo por tubo */
+    .venceu .pulo {
+      animation: pulo 0.5s ease-in-out calc(var(--onda) * 70ms) 2;
+    }
+
+    @keyframes pulo {
+      50% {
+        transform: translateY(-22px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .venceu .pulo {
+        animation: none;
+      }
+    }
+
+    /* Altura fixa, para o jogo não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes button,
+    #acao {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #modo:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+
+      .tubo:not(.selecionado, .dica, .completo):hover {
+        --borda: #bdbdbd;
+      }
+    }
+
+    /* Celular em pé: três botões em cima e dois embaixo */
+    @media (max-width: 640px) {
+      #botoes {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      #botoes button {
+        grid-column: span 2;
+        padding: 0 4px;
+      }
+
+      #botoes button:nth-child(n + 4) {
+        grid-column: span 3;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #acao {
+        max-width: 50%;
+        padding: 0 12px;
+      }
+    }
+
+    /* Celular deitado: jogo à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      header {
+        column-gap: 12px;
+      }
+
+      #telaCheia {
+        height: 36px;
+        margin: -4px 0;
+        background: none;
+      }
+
+      #aviso {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button,
+      #botoes button:nth-child(n + 4) {
+        grid-column: auto;
+        padding: 0 4px;
+      }
+
+      #botoes #novo {
+        grid-column: span 2;
+      }
     }
   </style>
 </head>
 
 <body>
 
-  <h1>Ball Sort Puzzle</h1>
-  <div id="game-container">
+  <header>
+    <h1><select id="modo" aria-label="Quantidade de cores"></select></h1>
+    <div id="placar">Jogadas: <b id="jogadas"></b> &nbsp; Vitórias: <b id="vitorias"></b></div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="palco">
+    <svg id="jogo" xmlns="http://www.w3.org/2000/svg">
+      <defs id="gradientes"></defs>
+      <g id="camadaTubos"></g>
+      <g id="camadaBolas"></g>
+      <g id="camadaReflexos"></g>
+    </svg>
   </div>
-  <div id="message">Clique em um tubo para selecionar a bola de cima.</div>
-  <button onclick="newGame()">Novo Jogo</button>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="desfazer">Desfazer</button>
+    <button id="refazer">Refazer</button>
+    <button id="reiniciar">Reiniciar</button>
+    <button id="dica">Dica</button>
+    <button id="novo">Novo jogo</button>
+  </div>
 
   <script>
-    // Este código tentaria registrar um Service Worker para offline/instalação
-    // Para que funcione, você precisaria criar os arquivos `manifest.json` e `service-worker.js`
-    // e este arquivo HTML precisaria estar em um servidor (mesmo que local)
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('service-worker.js')
-          .then(registration => {
-            console.log('Service Worker registrado com sucesso:', registration.scope);
-          })
-          .catch(error => {
-            console.log('Falha no registro do Service Worker:', error);
-          });
-      });
-    }
-  </script>
+    // ------------------------------------------------------------------ Regras
+    // Uma posição é um array de tubos; cada tubo é um array de cores (números), de baixo
+    // para cima. Uma jogada leva, de um tubo para outro, todas as bolas de cima que têm a
+    // mesma cor, até onde couber. Só vale para um tubo vazio ou com a mesma cor em cima.
+    const CAPACIDADE = 4;
+    const TUBOS_VAZIOS = 2;
 
-  <script>
-    /* ================================================= */
-    /* === JavaScript do Jogo === */
-    /* ================================================= */
-
-    const COLORS = [
-      'color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'
+    const CORES = [
+      { nome: 'vermelho', hex: '#e53935' },
+      { nome: 'azul', hex: '#1e88e5' },
+      { nome: 'verde', hex: '#43a047' },
+      { nome: 'amarelo', hex: '#fdd835' },
+      { nome: 'roxo', hex: '#8e24aa' },
+      { nome: 'laranja', hex: '#fb8c00' },
+      { nome: 'rosa', hex: '#f48fb1' },
+      { nome: 'ciano', hex: '#26c6da' },
+      { nome: 'branco', hex: '#eeeeee' },
+      { nome: 'marrom', hex: '#8d6e63' }
     ];
-    const TUBE_CAPACITY = 4;
-    let tubes = [];
-    let selectedTubeIndex = -1;
-    const numColors = 4; // Número de cores (e tubos cheios)
-    const numEmptyTubes = 2; // Número de tubos vazios adicionais
 
-    const container = document.getElementById('game-container');
-    const messageDisplay = document.getElementById('message');
+    const MODOS = [3, 4, 5, 6, 7, 8, 9, 10].map(cores => ({ id: String(cores), cores, nome: `${cores} cores` }));
+    const MODO_INICIAL = '4';
 
-    /**
-     * Inicializa o estado do jogo e o HTML.
-     */
-    function initializeGame() {
-      tubes = [];
-      selectedTubeIndex = -1;
-      container.innerHTML = '';
-      messageDisplay.textContent = 'Clique em um tubo para selecionar a bola de cima.';
+    const topo = tubo => tubo[tubo.length - 1];
+    const completo = tubo => tubo.length === CAPACIDADE && tubo.every(cor => cor === tubo[0]);
+    const resolvido = tubos => tubos.every(tubo => !tubo.length || completo(tubo));
+    const chaveDe = tubos => tubos.map(tubo => tubo.join(',')).join('|');
 
-      // 1. Gerar o estado inicial (embaralhado e solucionável)
-      const initialState = generateSolvablePuzzle(numColors, numEmptyTubes, TUBE_CAPACITY);
-      tubes = initialState;
-
-      // 2. Renderizar o HTML
-      renderGame();
+    // Quantas bolas de cima têm a mesma cor
+    function sequencia(tubo) {
+      let n = tubo.length ? 1 : 0;
+      while (n < tubo.length && tubo[tubo.length - 1 - n] === topo(tubo)) n++;
+      return n;
     }
 
-    /**
-     * Gera um novo jogo solucionável.
-     */
-    function generateSolvablePuzzle(numColors, numEmpty, capacity) {
-      let allBalls = [];
-      for (let i = 0; i < numColors; i++) {
-        for (let j = 0; j < capacity; j++) {
-          allBalls.push(i);
-        }
-      }
-
-      // Embaralha as bolas
-      for (let i = allBalls.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [allBalls[i], allBalls[j]] = [allBalls[j], allBalls[i]];
-      }
-
-      // Cria os tubos
-      const newTubes = [];
-      for (let i = 0; i < numColors; i++) {
-        newTubes.push(allBalls.splice(0, capacity));
-      }
-      // Adiciona tubos vazios
-      for (let i = 0; i < numEmpty; i++) {
-        newTubes.push([]);
-      }
-
-      return newTubes;
+    // Quantas bolas a jogada levaria (0 = não vale)
+    function quantasMove(tubos, de, para) {
+      const origem = tubos[de];
+      const destino = tubos[para];
+      if (de === para || !origem.length || destino.length === CAPACIDADE) return 0;
+      if (destino.length && topo(destino) !== topo(origem)) return 0;
+      return Math.min(sequencia(origem), CAPACIDADE - destino.length);
     }
 
-    /**
-     * Renderiza o estado atual do jogo no HTML.
-     */
-    function renderGame() {
-      container.innerHTML = '';
-      tubes.forEach((tubeBalls, tubeIndex) => {
-        const tubeDiv = document.createElement('div');
-        tubeDiv.className = 'tube';
-        tubeDiv.dataset.index = tubeIndex;
-        tubeDiv.onclick = () => handleTubeClick(tubeIndex);
+    function aplicar(tubos, de, para) {
+      const qtd = quantasMove(tubos, de, para);
+      const novo = tubos.map(tubo => tubo.slice());
+      novo[para].push(...novo[de].splice(-qtd));
+      return { novo, qtd };
+    }
 
-        // Adiciona classe de seleção
-        if (tubeIndex === selectedTubeIndex) {
-          tubeDiv.classList.add('selected');
-        } else {
-          tubeDiv.classList.remove('selected');
-        }
+    const semJogadas = tubos => tubos.every((_, de) => tubos.every((_, para) => !quantasMove(tubos, de, para)));
 
-        // Verifica e adiciona classe de tubo completo
-        if (isTubeCompleted(tubeBalls)) {
-          tubeDiv.classList.add('completed');
-        } else {
-          tubeDiv.classList.remove('completed');
-        }
+    // ---------------------------------------------------------- Solucionador
+    // Busca em profundidade, lembrando das posições já vistas (com os tubos em qualquer
+    // ordem, porque a ordem não muda nada). Não tenta jogadas inúteis: mexer num tubo
+    // completo, despejar num vazio um tubo de uma cor só ou escolher entre dois vazios.
+    // Tenta primeiro o que completa sequências e deixa os tubos vazios por último.
+    // Até 10 cores, decide em poucos milissegundos se a posição tem solução.
+    const LIMITE_DE_POSICOES = 200000;
+    const ESGOTOU = {};
 
-        tubeBalls.forEach(colorIndex => {
-          const ballDiv = document.createElement('div');
-          ballDiv.className = `ball ${COLORS[colorIndex]}`;
-          tubeDiv.appendChild(ballDiv);
+    // Devolve a lista de jogadas [de, para], null se não houver solução ou undefined se
+    // a busca passar do limite
+    function resolver(inicial) {
+      const tubos = inicial.map(tubo => tubo.slice());
+      const vistas = new Set();
+      const caminho = [];
+      let contagem = 0;
+
+      function buscar() {
+        if (resolvido(tubos)) return true;
+        const chave = tubos.map(tubo => tubo.join(',')).sort().join('|');
+        if (vistas.has(chave)) return false;
+        vistas.add(chave);
+        if (++contagem > LIMITE_DE_POSICOES) throw ESGOTOU;
+
+        const jogadas = [];
+        tubos.forEach((origem, de) => {
+          if (!origem.length || completo(origem)) return;
+          const seq = sequencia(origem);
+          let usouVazio = false;
+          tubos.forEach((destino, para) => {
+            const qtd = quantasMove(tubos, de, para);
+            if (!qtd) return;
+            if (!destino.length) {
+              if (seq === origem.length || usouVazio) return;
+              usouVazio = true;
+              jogadas.push([de, para, 0]);
+            } else {
+              jogadas.push([de, para, qtd === seq ? 2 : 1]);
+            }
+          });
         });
+        jogadas.sort((a, b) => b[2] - a[2]);
 
-        container.appendChild(tubeDiv);
-      });
-
-      checkWinCondition();
-    }
-
-    /**
-     * Função principal de clique no tubo.
-     */
-    function handleTubeClick(clickedIndex) {
-      if (selectedTubeIndex === -1) {
-        // 1. Selecionar Tubo de Origem
-        if (tubes[clickedIndex].length > 0 && !isTubeCompleted(tubes[clickedIndex])) {
-          selectedTubeIndex = clickedIndex;
-          messageDisplay.textContent = `Tubo ${clickedIndex + 1} selecionado. Clique no tubo de destino.`;
-        } else {
-          messageDisplay.textContent = 'Este tubo não pode ser selecionado (vazio ou já completo).';
+        for (const [de, para] of jogadas) {
+          const qtd = quantasMove(tubos, de, para);
+          tubos[para].push(...tubos[de].splice(-qtd));
+          caminho.push([de, para]);
+          if (buscar()) return true;
+          caminho.pop();
+          tubos[de].push(...tubos[para].splice(-qtd));
         }
-      } else {
-        // 2. Tentar Mover para o Tubo de Destino
-        if (clickedIndex === selectedTubeIndex) {
-          // Deselecionar
-          selectedTubeIndex = -1;
-          messageDisplay.textContent = 'Seleção cancelada. Clique em um tubo para selecionar.';
-        } else if (isValidMove(selectedTubeIndex, clickedIndex)) {
-          moveBall(selectedTubeIndex, clickedIndex);
-          selectedTubeIndex = -1; // Movimento feito
-        } else {
-          messageDisplay.textContent = 'Movimento inválido. Tente novamente.';
-          // Opcional: manter o tubo selecionado ou deselecionar
-          selectedTubeIndex = -1;
-        }
+        return false;
       }
-      renderGame(); // Atualiza o visual
+
+      try {
+        return buscar() ? caminho : null;
+      } catch (e) {
+        if (e !== ESGOTOU) throw e;
+        return undefined;
+      }
     }
 
-    /**
-     * Verifica se a jogada é válida.
-     */
-    function isValidMove(fromIndex, toIndex) {
-      const fromTube = tubes[fromIndex];
-      const toTube = tubes[toIndex];
+    // Próxima jogada de cada posição já resolvida (a chave mantém a ordem dos tubos)
+    const proximaJogada = new Map();
 
-      // O tubo de origem não pode estar vazio
-      if (fromTube.length === 0) return false;
-
-      // O tubo de destino não pode estar cheio
-      if (toTube.length >= TUBE_CAPACITY) return false;
-
-      const topBallColor = fromTube[fromTube.length - 1];
-
-      // Se o tubo de destino estiver vazio, qualquer bola pode ir para lá.
-      if (toTube.length === 0) return true;
-
-      // Se o tubo de destino não estiver vazio, a bola de cima deve ter a mesma cor.
-      const targetTopBallColor = toTube[toTube.length - 1];
-      return topBallColor === targetTopBallColor;
+    function anotarSolucao(tubos, caminho) {
+      for (const [de, para] of caminho) {
+        proximaJogada.set(chaveDe(tubos), [de, para]);
+        tubos = aplicar(tubos, de, para).novo;
+      }
     }
 
-    /**
-     * Executa o movimento da bola.
-     */
-    function moveBall(fromIndex, toIndex) {
-      const ballColor = tubes[fromIndex].pop();
-      tubes[toIndex].push(ballColor);
-      messageDisplay.textContent = `Bola movida de ${fromIndex + 1} para ${toIndex + 1}.`;
+    const semSaida = new Set();
+
+    // true = tem solução, false = não tem, undefined = não deu para saber
+    function temSolucao(tubos) {
+      const chave = chaveDe(tubos);
+      if (resolvido(tubos) || proximaJogada.has(chave)) return true;
+      if (semSaida.has(chave)) return false;
+      const caminho = resolver(tubos);
+      if (caminho) anotarSolucao(tubos, caminho);
+      if (caminho === null) semSaida.add(chave);
+      return caminho === undefined ? undefined : !!caminho;
     }
 
-    /**
-     * Verifica se um tubo está completo (4 bolas da mesma cor).
-     */
-    function isTubeCompleted(tube) {
-      if (tube.length !== TUBE_CAPACITY) return false;
-      const firstColor = tube[0];
-      return tube.every(ballColor => ballColor === firstColor);
+    // Embaralha até sair uma posição com solução e sem nenhum tubo já pronto
+    function sortear(cores) {
+      while (true) {
+        const bolas = [];
+        for (let cor = 0; cor < cores; cor++) for (let i = 0; i < CAPACIDADE; i++) bolas.push(cor);
+        for (let i = bolas.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bolas[i], bolas[j]] = [bolas[j], bolas[i]];
+        }
+        const tubos = [];
+        for (let i = 0; i < cores; i++) tubos.push(bolas.slice(i * CAPACIDADE, (i + 1) * CAPACIDADE));
+        for (let i = 0; i < TUBOS_VAZIOS; i++) tubos.push([]);
+        if (!tubos.some(completo) && temSolucao(tubos)) return tubos;
+      }
     }
 
-    /**
-     * Verifica a condição de vitória do jogo.
-     */
-    function checkWinCondition() {
-      // Conta quantos tubos estão completos ou vazios
-      const solvedTubes = tubes.filter(tube =>
-        tube.length === 0 || isTubeCompleted(tube)
+    // ---------------------------------------------------------- Estado do jogo
+    const VITORIAS_PARA_SUBIR = 3;   // a cada 3 vitórias, o jogo sugere mais uma cor
+    const PASSOS_PARA_AVISAR = 3;    // distância do erro em que o aviso aparece sozinho
+    const $ = id => document.getElementById(id);
+
+    let modo;
+    let desafio;              // posição inicial da partida
+    let historico;            // todas as posições da partida
+    let movimentos;           // movimentos[k] leva de historico[k] a historico[k + 1]: [de, para, qtd]
+    let posicao;              // qual posição está na tela
+    let selecionado = null;   // tubo de onde as bolas vão sair
+    let dicaAtual = null;     // [de, para] sugerido, destacado em amarelo
+    let teveAjuda;            // partida com dica não conta vitória
+    let pontuou;              // cada partida só conta uma vitória
+    let passosDoErro = 0;     // jogadas feitas desde o erro que tirou a solução (0 = nenhum)
+    let festa = null;         // relógio da animação de vitória
+
+    const atual = () => historico[posicao];
+
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function ler(nome) {
+      try {
+        return localStorage.getItem('ballSort.' + nome);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nome, valor) {
+      try {
+        localStorage.setItem('ballSort.' + nome, valor);
+      } catch (e) { }
+    }
+
+    const lerVitorias = () => Number(ler('vitorias.' + modo.id)) || 0;
+
+    // ------------------------------------------------------------- Geometria
+    // Medidas em unidades do SVG. Cada tubo tem a boca em y = 0 e o centro em x = 0;
+    // o espaço acima da boca é para as bolas erguidas.
+    const RAIO = 20;
+    const PASSO = 42;                  // distância entre os centros de duas bolas no tubo
+    const MEIA_LARGURA = 26;           // metade da largura interna do tubo
+    const ALTURA = 180;                // da boca ao fundo
+    const ESPACO_ACIMA = 58;
+    const COLUNA = 70;
+    const LINHA = ESPACO_ACIMA + ALTURA + 16;
+    const MARGEM = 6;
+    const ACIMA_DA_BOCA = -32;         // altura em que a bola fica erguida e por onde ela viaja
+    const ESCALA_MAXIMA = 1.8;
+    const SVG = 'http://www.w3.org/2000/svg';
+
+    let layout = null;      // { tubos: [{ x, y }], largura, altura, escala }
+    let tubosSvg = [];      // um <g> para cada tubo
+    let reflexosSvg = [];   // o brilho do vidro, desenhado na frente das bolas
+    let bolasSvg = [];      // um array por tubo, na mesma ordem das cores em atual()
+    let especiais = new Map(); // bolas da última jogada, que fazem o caminho por cima dos tubos
+
+    function elemento(nome, atributos = {}) {
+      const el = document.createElementNS(SVG, nome);
+      for (const [chave, valor] of Object.entries(atributos)) el.setAttribute(chave, valor);
+      return el;
+    }
+
+    function misturar(hex, alvo, t) {
+      const de = hex.match(/\w\w/g).map(h => parseInt(h, 16));
+      const para = alvo.match(/\w\w/g).map(h => parseInt(h, 16));
+      return '#' + de.map((v, i) => Math.round(v + (para[i] - v) * t).toString(16).padStart(2, '0')).join('');
+    }
+
+    // Bolas com luz vindo de cima, à esquerda
+    function criarGradientes() {
+      $('gradientes').replaceChildren(...CORES.map(({ hex }, cor) => {
+        const gradiente = elemento('radialGradient', { id: 'cor' + cor, cx: 0.4, cy: 0.35, r: 0.7, fx: 0.32, fy: 0.25 });
+        gradiente.append(
+          elemento('stop', { offset: 0, 'stop-color': misturar(hex, '#ffffff', 0.55) }),
+          elemento('stop', { offset: 0.45, 'stop-color': hex }),
+          elemento('stop', { offset: 1, 'stop-color': misturar(hex, '#000000', 0.5) })
+        );
+        return gradiente;
+      }));
+    }
+
+    function criarTubos(quantidade) {
+      const fundo = ALTURA - MEIA_LARGURA;
+      tubosSvg = [];
+      reflexosSvg = [];
+      for (let i = 0; i < quantidade; i++) {
+        const tubo = elemento('g', { class: 'tubo', tabindex: 0, role: 'button' });
+        tubo.append(
+          elemento('rect', {
+            class: 'area', x: -COLUNA / 2 + 2, y: -ESPACO_ACIMA + 2,
+            width: COLUNA - 4, height: ESPACO_ACIMA + ALTURA + 10, rx: 10
+          }),
+          elemento('path', {
+            class: 'corpo',
+            d: `M${-MEIA_LARGURA} 0V${fundo}A${MEIA_LARGURA} ${MEIA_LARGURA} 0 0 0 ${MEIA_LARGURA} ${fundo}V0`
+          }),
+          elemento('rect', { class: 'boca', x: -MEIA_LARGURA - 5, y: -3, width: 2 * MEIA_LARGURA + 10, height: 6, rx: 3 })
+        );
+        tubo.addEventListener('click', () => clicarTubo(i));
+        tubo.addEventListener('keydown', evento => {
+          if (evento.key === 'Enter' || evento.key === ' ') {
+            evento.preventDefault();
+            clicarTubo(i);
+          }
+        });
+        tubosSvg.push(tubo);
+        reflexosSvg.push(elemento('path', { class: 'reflexo', d: `M${-MEIA_LARGURA + 8} 12V${fundo - 6}` }));
+      }
+      $('camadaTubos').replaceChildren(...tubosSvg);
+      $('camadaReflexos').replaceChildren(...reflexosSvg);
+    }
+
+    function criarBola(cor) {
+      const bola = elemento('g', { class: 'bola' });
+      const pulo = elemento('g', { class: 'pulo' });
+      pulo.append(
+        elemento('circle', { r: RAIO, fill: `url(#cor${cor})` }),
+        elemento('ellipse', { cx: -7, cy: -9, rx: 6, ry: 3.5, fill: 'white', opacity: 0.45, transform: 'rotate(-35 -7 -9)' })
       );
+      bola.append(pulo);
+      return bola;
+    }
 
-      // A vitória ocorre quando todos os tubos estão completos ou vazios.
-      if (solvedTubes.length === tubes.length) {
-        // E há pelo menos 'numColors' tubos COMPLETOs (para evitar vitória imediata)
-        const completedCount = tubes.filter(isTubeCompleted).length;
-        if (completedCount === numColors) {
-          messageDisplay.textContent = 'PARABÉNS! Você Venceu!';
-          // Desabilita a interação após a vitória
-          container.querySelectorAll('.tube').forEach(t => t.onclick = null);
+    // Recria todas as bolas a partir da posição atual, sem animação
+    function montarBolas() {
+      bolasSvg = atual().map(tubo => tubo.map(criarBola));
+      especiais.clear();
+      $('camadaBolas').replaceChildren(...bolasSvg.flat());
+    }
+
+    // Escolhe em quantas linhas os tubos ficam maiores na tela (no celular em pé, por
+    // exemplo, muitos tubos ficam melhor em duas ou três linhas)
+    function calcularLayout() {
+      const n = tubosSvg.length;
+      const { width, height } = $('palco').getBoundingClientRect();
+      if (!n || !width || !height) return;
+      let melhor = null;
+      for (let linhas = 1; linhas <= 3; linhas++) {
+        const colunas = Math.ceil(n / linhas);
+        const largura = colunas * COLUNA + 2 * MARGEM;
+        const altura = linhas * LINHA;
+        const escala = Math.min(width / largura, height / altura, ESCALA_MAXIMA);
+        if (!melhor || escala > melhor.escala * 1.05) melhor = { linhas, colunas, largura, altura, escala };
+      }
+
+      // Divide os tubos entre as linhas o mais igual possível, com as linhas centralizadas
+      const tubos = [];
+      const porLinha = Math.floor(n / melhor.linhas);
+      const sobra = n % melhor.linhas;
+      for (let linha = 0; linha < melhor.linhas; linha++) {
+        const nessa = porLinha + (linha < sobra ? 1 : 0);
+        const inicio = MARGEM + (melhor.colunas - nessa) * COLUNA / 2;
+        for (let k = 0; k < nessa; k++) {
+          tubos.push({ x: inicio + (k + 0.5) * COLUNA, y: linha * LINHA + ESPACO_ACIMA });
         }
+      }
+      layout = { ...melhor, tubos };
+
+      const svg = $('jogo');
+      svg.setAttribute('viewBox', `0 0 ${melhor.largura} ${melhor.altura}`);
+      svg.setAttribute('width', Math.floor(melhor.largura * melhor.escala));
+      svg.setAttribute('height', Math.floor(melhor.altura * melhor.escala));
+      tubos.forEach(({ x, y }, i) => {
+        tubosSvg[i].setAttribute('transform', `translate(${x} ${y})`);
+        reflexosSvg[i].setAttribute('transform', `translate(${x} ${y})`);
+      });
+      for (const bolas of bolasSvg) for (const bola of bolas) delete bola.posicao;
+      desenharBolas(false);
+    }
+
+    // Onde fica cada bola: dentro do tubo ou, se o tubo foi escolhido, erguida acima da boca
+    function lugarDaBola(tubo, indice) {
+      const { x, y } = layout.tubos[tubo];
+      const quantas = bolasSvg[tubo].length;
+      const erguidas = tubo === selecionado ? sequencia(atual()[tubo]) : 0;
+      const deCima = quantas - 1 - indice;
+      if (deCima < erguidas) return [x, y + ACIMA_DA_BOCA + deCima * PASSO];
+      return [x, y + ALTURA - MEIA_LARGURA - indice * PASSO];
+    }
+
+    const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const translate = ([x, y]) => `translate(${x}px, ${y}px)`;
+
+    // Põe cada bola no seu lugar. As da última jogada sobem, atravessam por cima e descem
+    // no tubo de destino, uma depois da outra; as demais só deslizam (ao erguer ou baixar).
+    // É só visual: a jogada já foi feita, então o jogador não precisa esperar.
+    function desenharBolas(animar = true) {
+      if (!layout) return;
+      animar = animar && !semAnimacao();
+      bolasSvg.forEach((bolas, tubo) => bolas.forEach((bola, indice) => {
+        const destino = lugarDaBola(tubo, indice);
+        const origem = bola.posicao;
+        bola.posicao = destino;
+        bola.style.setProperty('--onda', tubo);
+        bola.style.transform = translate(destino);
+        if (bola.animacao) bola.animacao.cancel();
+        if (!animar || !origem) return;
+
+        const caminho = especiais.get(bola);
+        if (caminho) {
+          const alturaDe = layout.tubos[caminho.de].y + ACIMA_DA_BOCA;
+          const alturaPara = layout.tubos[caminho.para].y + ACIMA_DA_BOCA;
+          const pontos = [origem, [origem[0], alturaDe], [destino[0], alturaPara], destino];
+          const tempos = [0.5, 0.3, 0.5].map((porUnidade, i) =>
+            40 + porUnidade * Math.hypot(pontos[i + 1][0] - pontos[i][0], pontos[i + 1][1] - pontos[i][1]));
+          const total = tempos[0] + tempos[1] + tempos[2];
+          const suaves = ['ease-out', 'ease-in-out', 'ease-in'];
+          let decorrido = 0;
+          const quadros = pontos.map((ponto, i) => {
+            const quadro = { transform: translate(ponto), offset: decorrido / total };
+            if (i < 3) {
+              quadro.easing = suaves[i];
+              decorrido += tempos[i];
+            }
+            return quadro;
+          });
+          bola.animacao = bola.animate(quadros, { duration: total, delay: caminho.ordem * 90, fill: 'backwards' });
+        } else if (origem[0] !== destino[0] || origem[1] !== destino[1]) {
+          bola.animacao = bola.animate(
+            [{ transform: translate(origem) }, { transform: translate(destino) }],
+            { duration: 140, easing: 'ease-out' });
+        }
+      }));
+      especiais.clear();
+    }
+
+    // Leva os elementos das bolas de um tubo para o outro e marca o caminho que farão.
+    // A de cima sai primeiro e fica no fundo do destino, para as outras não passarem por ela.
+    function moverBolas(de, para, qtd) {
+      const levadas = bolasSvg[de].splice(-qtd).reverse();
+      levadas.forEach((bola, ordem) => especiais.set(bola, { de, para, ordem }));
+      bolasSvg[para].push(...levadas);
+    }
+
+    function desenhar() {
+      const tubos = atual();
+      tubosSvg.forEach((tubo, i) => {
+        const conteudo = tubos[i];
+        const pronto = completo(conteudo);
+        tubo.classList.toggle('completo', pronto);
+        tubo.classList.toggle('selecionado', i === selecionado);
+        tubo.classList.toggle('dica', !!dicaAtual && dicaAtual.includes(i));
+        tubo.style.setProperty('--cor', pronto ? CORES[conteudo[0]].hex : '');
+        const descricao = conteudo.length ? conteudo.map(cor => CORES[cor].nome).join(', ') : 'vazio';
+        tubo.setAttribute('aria-label', `Tubo ${i + 1}, de baixo para cima: ${descricao}` +
+          (pronto ? ' (completo)' : '') + (i === selecionado ? ' (selecionado)' : ''));
+      });
+      desenharBolas();
+
+      $('jogadas').textContent = posicao;
+      $('vitorias').textContent = lerVitorias();
+      $('desfazer').disabled = posicao === 0;
+      $('refazer').disabled = posicao === historico.length - 1;
+      $('reiniciar').disabled = posicao === 0;
+      $('dica').disabled = resolvido(tubos);
+    }
+
+    // ---------------------------------------------------------------- Avisos
+    function avisar(texto, textoAcao, acao) {
+      $('mensagem').textContent = texto;
+      $('acao').hidden = !acao;
+      $('acao').textContent = textoAcao || '';
+      $('acao').onclick = acao || null;
+    }
+
+    const textoVoltar = passos => passos === 1 ? 'Voltar 1 jogada' : `Voltar ${passos} jogadas`;
+
+    function voltarAoAcerto(passos) {
+      irPara(posicao - passos);
+      avisar('Daqui ainda dá para vencer!');
+    }
+
+    function avisarSituacao() {
+      const passos = passosDoErro;
+      const voltar = passos ? () => voltarAoAcerto(passos) : null;
+      if (resolvido(atual())) {
+        avisarVitoria();
+      } else if (semJogadas(atual())) {
+        avisar('Sem jogadas!', textoVoltar(passos), voltar);
+      } else if (passos >= PASSOS_PARA_AVISAR) {
+        avisar('Daqui não dá mais para vencer.', textoVoltar(passos), voltar);
+      } else if (posicao === 0) {
+        avisar(selecionado === null ? 'Junte as bolas de cada cor num tubo só.' : 'Agora escolha para onde levar.');
+      } else {
+        avisar('');
       }
     }
 
-    /**
-     * Inicia um novo jogo.
-     */
-    function newGame() {
-      initializeGame();
+    function avisarVitoria() {
+      const texto = `Parabéns! Resolvido em ${posicao} jogadas!`;
+      const proximo = MODOS[MODOS.indexOf(modo) + 1];
+      if (proximo && !teveAjuda && lerVitorias() % VITORIAS_PARA_SUBIR === 0) {
+        avisar(texto, `Ir para ${proximo.nome}`, () => mudarModo(proximo));
+      } else {
+        avisar(texto, 'Novo jogo', novoJogo);
+      }
     }
 
-    // Inicia o jogo quando o script é carregado
-    newGame();
+    // ---------------------------------------------------------------- Jogadas
+    // Cancela o que estiver em andamento antes de qualquer ação do jogador
+    function interromper() {
+      clearTimeout(festa);
+      $('jogo').classList.remove('venceu');
+      selecionado = null;
+      dicaAtual = null;
+    }
+
+    function clicarTubo(tubo) {
+      const tubos = atual();
+      if (resolvido(tubos)) return;
+      const anterior = selecionado;
+      interromper();
+
+      if (anterior === null) {
+        if (!tubos[tubo].length) {
+          avisar('Esse tubo está vazio. Escolha um com bolas.');
+        } else if (completo(tubos[tubo])) {
+          avisar('Esse tubo já está completo.');
+        } else {
+          selecionado = tubo;
+          avisarSituacao();
+        }
+      } else if (anterior === tubo) {
+        avisarSituacao();
+      } else if (quantasMove(tubos, anterior, tubo)) {
+        jogar(anterior, tubo);
+        return;
+      } else {
+        // Não dá para levar até lá: o tubo clicado passa a ser o escolhido
+        if (!completo(tubos[tubo])) selecionado = tubo;
+        avisar(tubos[tubo].length === CAPACIDADE
+          ? 'Esse tubo está cheio.'
+          : 'Só dá para colocar sobre a mesma cor ou num tubo vazio.');
+      }
+      desenhar();
+    }
+
+    function jogar(de, para) {
+      const { novo, qtd } = aplicar(atual(), de, para);
+      historico = historico.slice(0, posicao + 1);
+      movimentos = movimentos.slice(0, posicao);
+      historico.push(novo);
+      movimentos.push([de, para, qtd]);
+      posicao++;
+      moverBolas(de, para, qtd);
+      mostrarPosicao();
+    }
+
+    // Uma jogada para trás ou para a frente é animada; saltos maiores, não
+    function irPara(nova) {
+      interromper();
+      if (nova === posicao + 1) {
+        const [de, para, qtd] = movimentos[posicao];
+        moverBolas(de, para, qtd);
+        posicao = nova;
+      } else if (nova === posicao - 1) {
+        posicao = nova;
+        const [de, para, qtd] = movimentos[posicao];
+        moverBolas(para, de, qtd);
+      } else {
+        posicao = nova;
+        montarBolas();
+      }
+      mostrarPosicao();
+    }
+
+    function mostrarPosicao() {
+      verificar();
+      if (resolvido(atual())) comemorar();
+      avisarSituacao();
+      desenhar();
+    }
+
+    function comemorar() {
+      if (!teveAjuda && !pontuou) {
+        pontuou = true;
+        salvar('vitorias.' + modo.id, lerVitorias() + 1);
+      }
+      // Espera a última bola pousar
+      festa = setTimeout(() => $('jogo').classList.add('venceu'), 800);
+    }
+
+    function comecar() {
+      interromper();
+      historico = [desafio];
+      movimentos = [];
+      posicao = 0;
+      teveAjuda = false;
+      montarBolas();
+      mostrarPosicao();
+    }
+
+    function reiniciar() {
+      comecar();
+    }
+
+    function novoJogo() {
+      desafio = sortear(modo.cores);
+      pontuou = false;
+      comecar();
+    }
+
+    function mudarModo(novo) {
+      modo = novo;
+      salvar('modo', modo.id);
+      $('modo').value = modo.id;
+      interromper();
+      criarTubos(modo.cores + TUBOS_VAZIOS);
+      historico = [[]];
+      posicao = 0;
+      bolasSvg = [];
+      calcularLayout();
+      novoJogo();
+    }
+
+    // ------------------------------------------------------------------ Ajuda
+    // Quantas jogadas é preciso voltar para ainda ter solução (0 = a posição atual tem,
+    // ou não deu para saber)
+    function recuoAteSolucao() {
+      for (let recuo = 0; recuo <= posicao; recuo++) {
+        if (temSolucao(historico[posicao - recuo]) !== false) return recuo;
+      }
+      return 0;
+    }
+
+    // Verificação automática, feita em silêncio a cada jogada
+    function verificar() {
+      passosDoErro = recuoAteSolucao();
+    }
+
+    function pedirDica() {
+      interromper();
+      teveAjuda = true;
+      const recuo = recuoAteSolucao();
+      if (recuo > 0) {
+        avisar('Daqui não dá mais para vencer.', textoVoltar(recuo), () => voltarAoAcerto(recuo));
+      } else if (proximaJogada.has(chaveDe(atual()))) {
+        dicaAtual = proximaJogada.get(chaveDe(atual()));
+        selecionado = dicaAtual[0];
+        avisar('Leve as bolas erguidas para o tubo em amarelo.');
+      } else {
+        avisar('Não consegui calcular a dica desta vez.');
+      }
+      desenhar();
+    }
+
+    // ------------------------------------------------------------- Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+
+    // ----------------------------------------------------------------- Início
+    $('desfazer').addEventListener('click', () => irPara(posicao - 1));
+    $('refazer').addEventListener('click', () => irPara(posicao + 1));
+    $('reiniciar').addEventListener('click', reiniciar);
+    $('dica').addEventListener('click', pedirDica);
+    $('novo').addEventListener('click', novoJogo);
+    $('modo').addEventListener('change', () => mudarModo(MODOS.find(m => m.id === $('modo').value)));
+
+    // Ctrl+Z desfaz, Ctrl+Y (ou Ctrl+Shift+Z) refaz e Esc solta o tubo escolhido
+    document.addEventListener('keydown', evento => {
+      const tecla = evento.key.toLowerCase();
+      if ((evento.ctrlKey || evento.metaKey) && (tecla === 'z' || tecla === 'y')) {
+        evento.preventDefault();
+        const refazer = tecla === 'y' || evento.shiftKey;
+        if (!$(refazer ? 'refazer' : 'desfazer').disabled) irPara(posicao + (refazer ? 1 : -1));
+      } else if (evento.key === 'Escape' && selecionado !== null) {
+        interromper();
+        avisarSituacao();
+        desenhar();
+      }
+    });
+
+    new ResizeObserver(calcularLayout).observe($('palco'));
+
+    for (const m of MODOS) $('modo').append(new Option(m.nome, m.id));
+    criarGradientes();
+    mudarModo(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL));
   </script>
 </body>
 
