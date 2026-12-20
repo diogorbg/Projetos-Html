@@ -37,6 +37,11 @@
       --cor: #ff9800;
     }
 
+    /* Linhas que já vêm riscadas: não são de ninguém */
+    .neutra {
+      --cor: #757575;
+    }
+
     .so-leitor {
       position: absolute;
       width: 1px;
@@ -526,8 +531,12 @@
       }
     };
 
-    const MODOS = Object.entries(FORMAS).flatMap(([forma, { tamanhos, nomeTamanho }]) =>
-      tamanhos.map(n => ({ id: `${forma}.${n}`, forma, tamanho: n, nome: nomeTamanho(n) })));
+    // Cada tabuleiro tem duas versões: a vazia e a pré-riscada, que pula o começo da partida
+    const MODOS = Object.entries(FORMAS).flatMap(([forma, { nome, tamanhos, nomeTamanho }]) =>
+      [false, true].flatMap(riscado => tamanhos.map(n => ({
+        id: `${forma}.${n}${riscado ? '.riscado' : ''}`, forma, tamanho: n, riscado,
+        grupo: riscado ? `${nome} pré-riscados` : nome, nome: nomeTamanho(n)
+      }))));
     const MODO_INICIAL = 'quadrados.5';
 
     function criarGeometria({ forma, tamanho }) {
@@ -562,7 +571,8 @@
     }
 
     // ------------------------------------------------------------- Estado do jogo
-    // A partida é só a lista de arestas riscadas, em ordem; o resto é recalculado dela.
+    // A partida é só a lista de arestas riscadas, em ordem (e as que já vieram riscadas);
+    // o resto é recalculado dela.
     // Por isso, desfazer é tirar a última, e salvar é guardar a lista.
     const MARGEM = 38;                // em volta dos pontos, para caber o dedo
     const MOVIMENTO_MINIMO = 18;      // menos que isso é um toque, e não um risco
@@ -570,13 +580,16 @@
     const ENCAIXE = 40;               // a partir daqui, o risco gruda no ponto vizinho
     const TEMPO_CONFIRMAR = 3000;     // em ms
     const MARCAS = ['M-17 0a17 17 0 1 0 34 0a17 17 0 1 0-34 0', 'M-15-15L15 15M15-15L-15 15'];
+    const NEUTRO = 2;                 // "dono" das linhas pré-riscadas; os jogadores são 0 e 1
+    const CLASSES = ['j1', 'j2', 'neutra'];
     const $ = id => document.getElementById(id);
 
     let modo;                 // um dos itens de MODOS
     let geo;                  // geometria do tabuleiro do modo atual
     let tela;                 // elementos SVG do tabuleiro
     let comeca;               // jogador (0 ou 1) que fez a primeira jogada
-    let jogadas;              // arestas riscadas, em ordem
+    let iniciais;             // arestas que já vieram riscadas
+    let jogadas;              // arestas riscadas pelos jogadores, em ordem
     let partida;              // resultado de calcular()
     let selecionado = null;   // ponto tocado, à espera do segundo toque
     let gesto = null;         // risco em andamento
@@ -586,6 +599,7 @@
     // Quem fecha uma figura joga de novo; senão, passa a vez
     function calcular() {
       const donoAresta = geo.arestas.map(() => null);
+      for (const aresta of iniciais) donoAresta[aresta] = NEUTRO;
       const donoFigura = geo.figuras.map(() => null);
       const placar = [0, 0];
       let vez = comeca;
@@ -599,7 +613,33 @@
         fechou = fechadas.length > 0;
         if (!fechou) vez = 1 - vez;
       }
-      return { donoAresta, donoFigura, placar, vez, fechou, fim: jogadas.length === geo.arestas.length };
+      return { donoAresta, donoFigura, placar, vez, fechou, fim: !donoAresta.includes(null) };
+    }
+
+    // Risca ao acaso sem nunca deixar uma figura a uma linha de fechar, até não caber mais
+    // nada. Depois apaga algumas, uma para cada unidade do tamanho: são as últimas jogadas
+    // seguras, em que se disputa quem vai ser obrigado a entregar a primeira figura. Às vezes
+    // apaga uma a mais, para quem começa não saber de antemão se o número é par ou ímpar.
+    function sortearIniciais() {
+      const ordem = geo.arestas.map((_, i) => i);
+      for (let i = ordem.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+      }
+      const faltam = geo.arestasDaFigura.map(lados => lados.length);
+      const riscadas = ordem.filter(aresta => {
+        const figuras = geo.figurasDaAresta[aresta];
+        if (figuras.some(f => faltam[f] <= 2)) return false;
+        for (const f of figuras) faltam[f]--;
+        return true;
+      });
+      const seguras = modo.tamanho + Math.floor(Math.random() * 2);
+      return riscadas.slice(0, -seguras);
+    }
+
+    function limparTabuleiro() {
+      jogadas = [];
+      iniciais = modo.riscado ? sortearIniciais() : [];
     }
 
     const livre = aresta => partida.donoAresta[aresta] === null;
@@ -622,12 +662,13 @@
     // Cada tamanho guarda a sua partida, então trocar de tabuleiro não perde nada
     function carregarPartida() {
       comeca = 0;
-      jogadas = [];
+      limparTabuleiro();
       try {
         const salva = JSON.parse(ler('partida.' + modo.id));
-        const valida = salva.jogadas.every(a => a in geo.arestas) && new Set(salva.jogadas).size === salva.jogadas.length;
-        if (valida) {
+        const riscadas = [...(salva.iniciais || []), ...salva.jogadas];
+        if (riscadas.every(a => a in geo.arestas) && new Set(riscadas).size === riscadas.length) {
           comeca = salva.comeca === 1 ? 1 : 0;
+          iniciais = salva.iniciais || [];
           jogadas = salva.jogadas;
         }
       } catch (e) { } // não havia partida salva
@@ -692,7 +733,7 @@
 
     function desenhar() {
       const { donoAresta, donoFigura, placar, vez, fim } = partida;
-      const classeDe = dono => dono === null ? '' : 'j' + (dono + 1);
+      const classeDe = dono => dono === null ? '' : CLASSES[dono];
 
       $('tabuleiro').setAttribute('class', fim ? 'fim' : classeDe(vez));
       tela.figuras.forEach(({ grupo, marca }, i) => {
@@ -723,7 +764,7 @@
         : placar[0] === placar[1] ? 'Empate!' : `Jogador ${ganhou + 1} venceu por ${placar[ganhou]} a ${placar[1 - ganhou]}!`;
 
       $('desfazer').disabled = !jogadas.length;
-      $('nova').disabled = !jogadas.length;
+      $('nova').disabled = !jogadas.length && !modo.riscado;
       $('nova').textContent = confirmando !== null ? 'Confirmar?' : 'Nova partida';
       $('nova').classList.toggle('destaque', fim || confirmando !== null);
       desenharPontos();
@@ -761,7 +802,7 @@
     // --------------------------------------------------------------------- Jogadas
     function atualizar() {
       partida = calcular();
-      salvar('partida.' + modo.id, JSON.stringify({ comeca, jogadas }));
+      salvar('partida.' + modo.id, JSON.stringify({ comeca, iniciais, jogadas }));
       desenhar();
     }
 
@@ -787,9 +828,10 @@
     }
 
     // No meio da partida, pede um segundo toque, para um esbarrão não apagar o jogo.
-    // Quando a partida termina, a próxima começa com o outro jogador.
+    // Quando a partida termina, a próxima começa com o outro jogador. No pré-riscado, também
+    // serve para sortear outras linhas antes de começar.
     function novaPartida() {
-      if (!partida.fim && confirmando === null) {
+      if (jogadas.length && !partida.fim && confirmando === null) {
         interromper();
         confirmando = setTimeout(() => {
           confirmando = null;
@@ -800,7 +842,7 @@
       }
       if (partida.fim) comeca = 1 - comeca;
       interromper();
-      jogadas = [];
+      limparTabuleiro();
       atualizar();
     }
 
@@ -982,10 +1024,10 @@
     const modoPorId = id => MODOS.find(m => m.id === id);
     $('modo').addEventListener('change', () => mudarModo(modoPorId($('modo').value)));
 
-    for (const forma in FORMAS) {
+    for (const nome of new Set(MODOS.map(m => m.grupo))) {
       const grupo = document.createElement('optgroup');
-      grupo.label = FORMAS[forma].nome;
-      for (const m of MODOS) if (m.forma === forma) grupo.append(new Option(m.nome, m.id));
+      grupo.label = nome;
+      for (const m of MODOS) if (m.grupo === nome) grupo.append(new Option(m.nome, m.id));
       $('modo').append(grupo);
     }
     document.querySelectorAll('.jogador .marca').forEach((marca, i) => marca.setAttribute('d', MARCAS[i]));
