@@ -52,7 +52,7 @@ const JOGOS = [
     arquivos: [
       'imagens/familiaPicnic.webp', 'imagens/cachorroFofo.webp', 'imagens/gatoFofo.webp',
       'imagens/praia.webp', 'imagens/elefante.webp', 'imagens/halloween.webp',
-      'imagens/selva.webp', 'imagens/savana.webp', 'imagens/passaro.webp',
+      'imagens/caminhada.webp', 'imagens/selva.webp', 'imagens/savana.webp', 'imagens/passaro.webp',
     ],
   },
   {
