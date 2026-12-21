@@ -850,6 +850,12 @@
       }
     }
 
+    function apagar(nome) {
+      try {
+        localStorage.removeItem('quebraCabeca.' + nome);
+      } catch (e) { }
+    }
+
     function salvarPartida() {
       const bandeja = [...$('bandeja').children].map(el => Number(el.dataset.id));
       const mesa = [...$('soltas').children].map(el => {
@@ -1394,7 +1400,11 @@
         usarFoto(dados);
         $('galeria').close();
         comecar(modo, { id: 'foto', nome: 'Sua foto', arquivo: fotoUrl });
-        if (!salvar('foto', dados)) avisar('A foto é grande demais para ficar salva depois que a página fechar.');
+        // Se a nova não couber, a antiga não pode ficar: a partida voltaria com a foto errada
+        if (!salvar('foto', dados)) {
+          apagar('foto');
+          avisar('A foto é grande demais para ficar salva depois que a página fechar.');
+        }
       } catch (e) {
         avisar('Não consegui abrir essa imagem.');
         $('galeria').close();
