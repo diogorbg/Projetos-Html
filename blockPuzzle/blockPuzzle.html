@@ -120,17 +120,19 @@
       opacity: 0.35;
     }
 
-    #camadaAlvo rect {
-      fill: rgba(255, 193, 7, 0.15);
-      stroke: #ffc107;
-      stroke-width: 2;
-      stroke-dasharray: 5 3;
+    /* As casas que já começam preenchidas */
+    .bloco {
+      fill: #5f5f5f;
+    }
+
+    .brilhoBloco {
+      fill: white;
+      opacity: 0.18;
     }
 
     #camadaTabuleiro,
     #camadaVagas,
-    #camadaSombra,
-    #camadaAlvo {
+    #camadaSombra {
       pointer-events: none;
     }
 
@@ -184,6 +186,20 @@
 
     .peca.dica {
       filter: drop-shadow(0 0 3px #ffc107) drop-shadow(0 0 3px #ffc107);
+    }
+
+    /* Peça fixada pela dica: um prego no meio de cada quadrado, e não se mexe */
+    .peca.fixa {
+      cursor: not-allowed;
+    }
+
+    .peca .prego {
+      display: none;
+      fill: rgba(0, 0, 0, 0.35);
+    }
+
+    .peca.fixa .prego {
+      display: inline;
     }
 
     .peca:focus-visible {
@@ -387,7 +403,6 @@
       <g id="camadaTabuleiro"></g>
       <g id="camadaVagas"></g>
       <g id="camadaSombra"></g>
-      <g id="camadaAlvo"></g>
       <g id="camadaPecas"></g>
     </svg>
   </div>
@@ -407,15 +422,19 @@
 
   <script>
     // ------------------------------------------------------------------ Regras
-    // O tabuleiro é um quadrado de lado n, e as peças cobrem exatamente as n × n casas.
+    // O tabuleiro é um quadrado de lado n. Algumas casas já começam preenchidas (os
+    // blocos), e as peças cobrem exatamente as casas que sobram.
     // Uma peça é uma lista de casas [linha, coluna], com a de cima à esquerda em [0, 0] do
     // retângulo da peça. Uma posição é um array com o lugar de cada peça: null, se ela
     // está na bandeja, ou [linha, coluna] do canto de cima à esquerda do retângulo dela no
-    // tabuleiro. As peças não giram. Vence quem cobrir o tabuleiro inteiro.
+    // tabuleiro. As peças não giram. Vence quem cobrir o tabuleiro inteiro, de qualquer
+    // jeito: o jogo não compara com a solução sorteada.
     const CORES = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#26c6da', '#1e88e5', '#8e24aa', '#f48fb1', '#8d6e63'];
 
     // menor e maior: quantos quadrados pode ter cada peça
     const MODOS = [
+      { lado: 4, menor: 3, maior: 4 },
+      { lado: 5, menor: 3, maior: 5 },
       { lado: 6, menor: 3, maior: 5 },
       { lado: 7, menor: 3, maior: 5 },
       { lado: 8, menor: 3, maior: 5 },
@@ -424,22 +443,27 @@
       { lado: 11, menor: 4, maior: 6 },
       { lado: 12, menor: 4, maior: 6 }
     ].map(m => ({ ...m, id: 'lado' + m.lado, nome: `Block Puzzle ${m.lado}×${m.lado}` }));
-    const MODO_INICIAL = 'lado6';
+    const MODO_INICIAL = 'lado4';
+
+    // Cerca de 1 casa em cada 10 já começa preenchida: menos espaço, menos combinações
+    const BLOCOS_POR_CASA = 0.1;
+    const BLOCO = 32000;      // na ocupação, a casa de um bloco
 
     let modo;
     let pecas = [];           // { celulas, altura, largura, chave, solucao, cor }
+    let blocos = [];          // as casas já preenchidas, como linha * n + coluna
     let ordemBandeja = [];    // em que ordem as peças aparecem na bandeja
 
     const sortear = lista => lista[Math.floor(Math.random() * lista.length)];
     const mesmoLugar = (a, b) => a === b || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
-    const chaveDe = estado => estado.map(lugar => lugar ? lugar.join(',') : '-').join('|');
     const colocadas = estado => estado.filter(Boolean).length;
     const completo = estado => colocadas(estado) === pecas.length;
 
-    // Qual peça ocupa cada casa (-1 se nenhuma), sem contar a peça ignorada
+    // Qual peça ocupa cada casa (-1 se nenhuma, BLOCO nos blocos), sem contar a ignorada
     function ocupacao(estado, ignorar = -1) {
       const n = modo.lado;
       const grade = new Int16Array(n * n).fill(-1);
+      for (const b of blocos) grade[b] = BLOCO;
       estado.forEach((lugar, i) => {
         if (!lugar || i === ignorar) return;
         for (const [r, c] of pecas[i].celulas) grade[(lugar[0] + r) * n + lugar[1] + c] = i;
@@ -455,19 +479,29 @@
     }
 
     // ----------------------------------------------------------------- Sorteio
-    // O tabuleiro é recortado em peças: cada peça nasce na casa livre mais apertada (a com
-    // menos vizinhas livres) e cresce para os lados, de preferência também pelas casas
-    // apertadas, para não deixar buracos isolados. Peças que ficaram pequenas demais são
-    // coladas a uma vizinha. O recorte é a solução que o jogo conhece, então toda partida
-    // tem solução.
+    // Primeiro os blocos são espalhados ao acaso. Depois o resto do tabuleiro é recortado
+    // em peças: cada peça nasce na casa livre mais apertada (a com menos vizinhas livres)
+    // e cresce para os lados, de preferência também pelas casas apertadas, para não deixar
+    // buracos isolados. Peças que ficaram pequenas demais são coladas a uma vizinha; se
+    // não houver como, o sorteio recomeça. O recorte é a solução que o jogo conhece, então
+    // toda partida tem solução.
+    const SEM_DONO = -1, DONO_BLOCO = -2;
+
     function recortar() {
       const { lado: n, menor, maior } = modo;
+      const quantosBlocos = Math.round(n * n * BLOCOS_POR_CASA);
       while (true) {
-        const dono = new Int16Array(n * n).fill(-1);
-        const livre = (r, c) => r >= 0 && r < n && c >= 0 && c < n && dono[r * n + c] < 0;
+        const dono = new Int16Array(n * n).fill(SEM_DONO);
+        const casas = [...dono.keys()];
+        for (let k = 0; k < quantosBlocos; k++) {
+          const j = k + Math.floor(Math.random() * (casas.length - k));
+          [casas[k], casas[j]] = [casas[j], casas[k]];
+          dono[casas[k]] = DONO_BLOCO;
+        }
+        const livre = (r, c) => r >= 0 && r < n && c >= 0 && c < n && dono[r * n + c] === SEM_DONO;
         const vizinhas = (r, c) => [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => livre(a, b));
         const grupos = [];
-        let restam = n * n;
+        let restam = n * n - quantosBlocos;
 
         while (restam) {
           let apertadas = [], menos = 5;
@@ -502,7 +536,7 @@
           if (!grupos[g] || grupos[g].length >= menor) continue;
           const vizinhos = new Set();
           for (const [r, c] of grupos[g]) for (const [a, b] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
-            if (a >= 0 && a < n && b >= 0 && b < n && dono[a * n + b] !== g) vizinhos.add(dono[a * n + b]);
+            if (a >= 0 && a < n && b >= 0 && b < n && dono[a * n + b] >= 0 && dono[a * n + b] !== g) vizinhos.add(dono[a * n + b]);
           }
           const destino = [...vizinhos].filter(v => grupos[v].length + grupos[g].length <= maior)
             .sort((a, b) => grupos[a].length - grupos[b].length)[0];
@@ -519,7 +553,11 @@
 
         const finais = grupos.filter(Boolean);
         const indice = new Map(grupos.map((g, i) => [i, finais.indexOf(g)]));
-        return { grupos: finais, dono: Array.from(dono, d => indice.get(d)) };
+        return {
+          grupos: finais,
+          dono: Array.from(dono, d => d === DONO_BLOCO ? d : indice.get(d)),
+          blocos: casas.slice(0, quantosBlocos)
+        };
       }
     }
 
@@ -540,10 +578,14 @@
     function pintar(dono) {
       const n = modo.lado;
       const vizinhos = pecas.map(() => new Set());
+      const ligar = (a, b) => {
+        if (a < 0 || b < 0 || a === b) return;
+        vizinhos[a].add(b);
+        vizinhos[b].add(a);
+      };
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-        const d = dono[r * n + c];
-        if (c + 1 < n && dono[r * n + c + 1] !== d) { vizinhos[d].add(dono[r * n + c + 1]); vizinhos[dono[r * n + c + 1]].add(d); }
-        if (r + 1 < n && dono[(r + 1) * n + c] !== d) { vizinhos[d].add(dono[(r + 1) * n + c]); vizinhos[dono[(r + 1) * n + c]].add(d); }
+        if (c + 1 < n) ligar(dono[r * n + c], dono[r * n + c + 1]);
+        if (r + 1 < n) ligar(dono[r * n + c], dono[(r + 1) * n + c]);
       }
       const usos = CORES.map(() => 0);
       for (const i of pecas.keys()) {
@@ -558,7 +600,10 @@
     }
 
     function gerarPartida() {
-      const { grupos, dono } = recortar();
+      const recorte = recortar();
+      const { grupos, dono } = recorte;
+      blocos = recorte.blocos;
+      fixas.clear();
       pecas = grupos.map(criarPeca);
       pintar(dono);
       // Na bandeja, as mais altas primeiro, para as fileiras ficarem certinhas
@@ -566,245 +611,34 @@
         .sort((a, b) => pecas[b].altura - pecas[a].altura || pecas[b].largura - pecas[a].largura);
     }
 
-    // ------------------------------------------------------------ Solucionador
-    // Busca em profundidade: escolhe a casa vazia com menos jeitos de ser coberta e tenta
-    // cada peça que a cobre. Peças iguais contam como uma só forma, e cada área vazia
-    // isolada precisa caber exatamente em algumas das peças que sobraram; isso corta
-    // quase todos os caminhos sem saída logo no começo.
-    // A busca tem prazo: se o tempo acabar, a resposta é "não sei".
-    const TEMPO_ESGOTADO = {};
-    const REINICIO = {};
-    const LIMITE_SOMAS = 24;
-
-    function resolver(estado, ms) {
-      const n = modo.lado, total = n * n;
-      const grade = new Uint8Array(total);
-      estado.forEach((lugar, i) => lugar && pecas[i].celulas.forEach(([r, c]) => grade[(lugar[0] + r) * n + lugar[1] + c] = 1));
-
-      const formas = new Map();
-      estado.forEach((lugar, i) => {
-        if (lugar) return;
-        const p = pecas[i];
-        if (!formas.has(p.chave)) {
-          formas.set(p.chave, { celulas: p.celulas, altura: p.altura, largura: p.largura, tamanho: p.celulas.length, indices: [] });
-        }
-        formas.get(p.chave).indices.push(i);
-      });
-      const lista = [...formas.values()];
-      for (const f of lista) f.todos = [...f.indices];
-      const solucao = estado.slice();
-      const pilha = new Int32Array(total);
-      const visto = new Int32Array(total);
-      let marca = 0, nos = 0;
-      const prazo = performance.now() + ms;
-
-      function podar() {
-        let minimo = Infinity, somas = 1;
-        for (const f of lista) for (let k = 0; k < f.indices.length; k++) {
-          minimo = Math.min(minimo, f.tamanho);
-          somas |= (somas << f.tamanho) & ((1 << (LIMITE_SOMAS + 1)) - 1);
-        }
-        marca++;
-        for (let i = 0; i < total; i++) {
-          if (grade[i] || visto[i] === marca) continue;
-          let topo = 0, tamanho = 0;
-          pilha[topo++] = i;
-          visto[i] = marca;
-          while (topo) {
-            const j = pilha[--topo];
-            tamanho++;
-            const r = (j / n) | 0, c = j - r * n;
-            for (const k of [r > 0 ? j - n : -1, r < n - 1 ? j + n : -1, c > 0 ? j - 1 : -1, c < n - 1 ? j + 1 : -1]) {
-              if (k >= 0 && !grade[k] && visto[k] !== marca) {
-                visto[k] = marca;
-                pilha[topo++] = k;
-              }
-            }
-          }
-          if (tamanho < minimo || (tamanho <= LIMITE_SOMAS && !((somas >> tamanho) & 1))) return false;
-        }
-        return true;
-      }
-
-      // A forma f cabe com o canto do retângulo em [lr, lc]?
-      function serve(f, lr, lc) {
-        if (lr < 0 || lc < 0 || lr + f.altura > n || lc + f.largura > n) return false;
-        for (const [a, b] of f.celulas) if (grade[(lr + a) * n + lc + b]) return false;
-        return true;
-      }
-
-      // Quantos encaixes cobrem a casa [r, c] (para de contar ao chegar no teto)
-      function contar(r, c, teto) {
-        let total = 0;
-        for (const f of lista) {
-          if (!f.indices.length) continue;
-          for (const [a, b] of f.celulas) {
-            if (serve(f, r - a, c - b) && ++total >= teto) return total;
-          }
-        }
-        return total;
-      }
-
-      const bloqueada = (r, c) => r < 0 || c < 0 || r >= n || c >= n || grade[r * n + c];
-
-      function busca(vazias) {
-        if (!vazias) return true;
-        if (++nos > limite) throw REINICIO;
-        if ((nos & 255) === 0 && performance.now() > prazo) throw TEMPO_ESGOTADO;
-        if (!podar()) return false;
-
-        // Entre as casas de canto (com duas ou mais vizinhas ocupadas ou fora do
-        // tabuleiro), a que tem menos encaixes
-        let melhor = -1, menos = Infinity;
-        for (let i = 0; i < total && menos > 1; i++) {
-          if (grade[i]) continue;
-          const r = (i / n) | 0, c = i - r * n;
-          if (bloqueada(r - 1, c) + bloqueada(r + 1, c) + bloqueada(r, c - 1) + bloqueada(r, c + 1) < 2) continue;
-          const conta = contar(r, c, menos);
-          if (conta === 0) return false;
-          if (conta < menos) [melhor, menos] = [i, conta];
-        }
-        if (melhor < 0) melhor = grade.indexOf(0);
-        const r = (melhor / n) | 0, c = melhor - r * n;
-
-        for (const f of lista) {
-          if (!f.indices.length) continue;
-          for (const [a, b] of f.celulas) {
-            const lr = r - a, lc = c - b;
-            if (!serve(f, lr, lc)) continue;
-            for (const [x, y] of f.celulas) grade[(lr + x) * n + lc + y] = 1;
-            const i = f.indices.pop();
-            solucao[i] = [lr, lc];
-            if (busca(vazias - f.tamanho)) return true;
-            solucao[i] = null;
-            f.indices.push(i);
-            for (const [x, y] of f.celulas) grade[(lr + x) * n + lc + y] = 0;
-          }
-        }
-        return false;
-      }
-
-      // Uma busca que entra num caminho ruim pode demorar muito para sair dele. Por isso
-      // ela recomeça de vez em quando, com as formas em outra ordem e um pouco mais de
-      // fôlego a cada vez. Só uma busca que termina sem recomeçar prova que não há solução.
-      const vazias = grade.reduce((t, v) => t + !v, 0);
-      let limite = 200;
-      while (true) {
-        nos = 0;
-        for (let i = lista.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [lista[i], lista[j]] = [lista[j], lista[i]];
-        }
-        try {
-          return busca(vazias) ? { solucao } : { impossivel: true };
-        } catch (e) {
-          if (e === TEMPO_ESGOTADO) return { tempo: true };
-          if (e !== REINICIO) throw e;
-          // Desfaz o que ficou pela metade
-          grade.fill(0);
-          estado.forEach((lugar, i) => {
-            solucao[i] = lugar;
-            if (lugar) pecas[i].celulas.forEach(([r, c]) => grade[(lugar[0] + r) * n + lugar[1] + c] = 1);
-          });
-          for (const f of lista) f.indices = [...f.todos];
-          limite = Math.ceil(limite * 1.5);
-        }
-      }
-    }
-
-    // As vagas da solução sorteada que ainda estão livres, por forma; null se alguma peça
-    // colocada está fora delas. Peças iguais podem trocar de vaga entre si.
-    function vagasConhecidas(estado) {
-      const livres = new Map();
-      for (const p of pecas) {
-        if (!livres.has(p.chave)) livres.set(p.chave, new Map());
-        livres.get(p.chave).set(p.solucao.join(','), p.solucao);
-      }
-      for (const [i, lugar] of estado.entries()) {
-        if (!lugar) continue;
-        const vagas = livres.get(pecas[i].chave);
-        if (!vagas.delete(lugar.join(','))) return null;
-      }
-      return livres;
-    }
-
-    // A primeira peça colocada que não bate com a solução sorteada
-    function pecaForaDoLugar(estado) {
-      const livres = new Map();
-      for (const p of pecas) {
-        if (!livres.has(p.chave)) livres.set(p.chave, new Set());
-        livres.get(p.chave).add(p.solucao.join(','));
-      }
-      for (const [i, lugar] of estado.entries()) {
-        if (lugar && !livres.get(pecas[i].chave).delete(lugar.join(','))) return i;
-      }
-      return -1;
-    }
-
-    // Tamanho das áreas vazias isoladas
-    function areasVazias(estado) {
-      const n = modo.lado;
-      const grade = ocupacao(estado);
-      const visto = new Uint8Array(n * n);
-      const areas = [];
-      for (let i = 0; i < n * n; i++) {
-        if (grade[i] >= 0 || visto[i]) continue;
-        const pilha = [i];
-        visto[i] = 1;
-        let tamanho = 0;
-        while (pilha.length) {
-          const j = pilha.pop();
-          tamanho++;
-          const r = Math.floor(j / n), c = j % n;
-          for (const [a, b] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
-            const k = a * n + b;
-            if (a >= 0 && a < n && b >= 0 && b < n && grade[k] < 0 && !visto[k]) {
-              visto[k] = 1;
-              pilha.push(k);
-            }
-          }
-        }
-        areas.push(tamanho);
-      }
-      return areas;
-    }
-
-    function temBuraco(estado) {
-      const menor = Math.min(...pecas.filter((_, i) => !estado[i]).map(p => p.celulas.length));
-      return areasVazias(estado).some(area => area < menor);
-    }
-
-    // 'ok' (dá para completar), 'impossivel' ou 'talvez' (o tempo acabou)
-    const analises = new Map();
-
-    function analisar(estado, ms = 60) {
-      const chave = chaveDe(estado);
-      if (analises.has(chave)) return analises.get(chave);
-      let resultado;
-      if (vagasConhecidas(estado)) {
-        resultado = 'ok';
-      } else {
-        const r = resolver(estado, ms);
-        resultado = r.solucao ? 'ok' : r.impossivel ? 'impossivel' : 'talvez';
-      }
-      if (resultado !== 'talvez') analises.set(chave, resultado);
-      return resultado;
-    }
-
     // ---------------------------------------------------------- Estado do jogo
     const VITORIAS_PARA_SUBIR = 3;   // a cada 3 vitórias, o jogo sugere o próximo tamanho
     const $ = id => document.getElementById(id);
 
-    let historico;            // todas as posições da partida
+    let historico;            // todas as posições da partida (só as jogadas do jogador)
     let posicao;              // qual posição está na tela
-    let passosDoErro = 0;     // quantas jogadas voltar para a partida ter solução de novo
+    const fixas = new Map();  // peças pregadas pela dica: índice → lugar
     let pegada = null;        // a peça sendo arrastada ou movida pelo teclado
-    let dicaAtual = null;     // { peca, lugar } ou { peca, tirar: true }
+    let dicaAtual = null;     // a última peça fixada, que brilha até a próxima jogada
     let teveAjuda;            // partida com dica não conta vitória
     let pontuou;              // cada partida só conta uma vitória
     let festa = null;         // relógio da animação de vitória
 
-    const atual = () => historico[posicao];
+    // A posição na tela: a do histórico, com as peças fixas por cima. Uma peça do jogador
+    // que esbarra numa fixa volta para a bandeja. Assim desfazer e refazer mexem só nas
+    // jogadas do jogador, e as peças fixas ficam onde estão.
+    function atual() {
+      const estado = historico[posicao];
+      if (!fixas.size) return estado;
+      const n = modo.lado;
+      const presas = new Set();
+      for (const [i, lugar] of fixas) for (const [r, c] of pecas[i].celulas) presas.add((lugar[0] + r) * n + lugar[1] + c);
+      return estado.map((lugar, i) => {
+        if (fixas.has(i)) return fixas.get(i);
+        if (lugar && pecas[i].celulas.some(([r, c]) => presas.has((lugar[0] + r) * n + lugar[1] + c))) return null;
+        return lugar;
+      });
+    }
 
     // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
     function ler(nome) {
@@ -865,6 +699,7 @@
         const celula = elemento('g', { class: 'celula' });
         celula.append(elemento('rect', { class: 'corpo', x: c + VAO, y: r + VAO, width: 1 - 2 * VAO, height: 1 - 2 * VAO, rx: CANTO }));
         if (comBrilho) celula.append(elemento('rect', { class: 'brilho', x: c + VAO + 0.12, y: r + VAO + 0.07, width: 1 - 2 * VAO - 0.24, height: 0.1, rx: 0.05 }));
+        celula.append(elemento('circle', { class: 'prego', cx: c + 0.5, cy: r + 0.5, r: 0.1 }));
         celula.dataset.r = r;
         celula.dataset.c = c;
         partes.push(celula);
@@ -992,10 +827,13 @@
         elemento('rect', { class: 'fundoBandeja', x: txb, y: tyb, width: bw, height: bh, rx: 8 })
       ];
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const x = layout.bx + (c + VAO) * C, y = layout.by + (r + VAO) * C;
+        const bloco = blocos.includes(r * n + c);
         fundo.push(elemento('rect', {
-          class: 'casa', x: layout.bx + (c + VAO) * C, y: layout.by + (r + VAO) * C,
+          class: bloco ? 'bloco' : 'casa', x, y,
           width: (1 - 2 * VAO) * C, height: (1 - 2 * VAO) * C, rx: CANTO * C
         }));
+        if (bloco) fundo.push(elemento('rect', { class: 'brilhoBloco', x: x + 0.12 * C, y: y + 0.07 * C, width: (0.76 - 2 * VAO) * C, height: 0.1 * C, rx: 0.05 * C }));
       }
       $('camadaTabuleiro').replaceChildren(...fundo);
 
@@ -1039,9 +877,11 @@
         const lugar = estado[i];
         const peca = pecas[i];
         el.classList.toggle('naBandeja', !lugar);
-        el.classList.toggle('dica', !!dicaAtual && dicaAtual.peca === i);
+        el.classList.toggle('dica', dicaAtual === i);
+        el.classList.toggle('fixa', fixas.has(i));
+        el.setAttribute('tabindex', fixas.has(i) ? -1 : 0);
         el.setAttribute('aria-label', `Peça de ${peca.celulas.length} quadrados, ${peca.largura} de largura por ${peca.altura} de altura, ` +
-          (lugar ? `no tabuleiro, linha ${lugar[0] + 1}, coluna ${lugar[1] + 1}` : 'na bandeja'));
+          (lugar ? `no tabuleiro, linha ${lugar[0] + 1}, coluna ${lugar[1] + 1}` : 'na bandeja') + (fixas.has(i) ? ' (fixada pela dica)' : ''));
         if (pegada && pegada.indice === i) return;
         el.classList.remove('erguida', 'arrastando', 'naoCabe');
         if (lugar) posicionar(el, ...noTabuleiro(lugar), C);
@@ -1056,15 +896,13 @@
       } else {
         sombra.replaceChildren();
       }
-      if (dicaAtual && dicaAtual.lugar) desenharCasas($('camadaAlvo'), dicaAtual.peca, dicaAtual.lugar);
-      else $('camadaAlvo').replaceChildren();
 
       $('pecas').textContent = `${colocadas(estado)} de ${pecas.length}`;
       $('vitorias').textContent = lerVitorias();
       $('desfazer').disabled = posicao === 0;
       $('refazer').disabled = posicao === historico.length - 1;
       $('reiniciar').disabled = posicao === 0;
-      $('dica').disabled = completo(estado);
+      $('dica').disabled = completo(estado) || fixas.size === pecas.length;
     }
 
     // ---------------------------------------------------------------- Avisos
@@ -1075,24 +913,13 @@
       $('acao').onclick = acao || null;
     }
 
-    const textoVoltar = passos => passos === 1 ? 'Voltar 1 jogada' : `Voltar ${passos} jogadas`;
-
-    function voltarAoAcerto(passos) {
-      irPara(posicao - passos);
-      avisar('Daqui ainda dá para completar!');
-    }
-
     function avisarSituacao() {
-      const passos = passosDoErro;
       if (completo(atual())) {
         avisarVitoria();
-      } else if (passos) {
-        avisar(temBuraco(atual()) ? 'Sobrou um buraco que nenhuma peça preenche.' : 'Daqui não dá mais para completar.',
-          textoVoltar(passos), () => voltarAoAcerto(passos));
       } else if (pegada && pegada.teclado) {
         avisar('Mova com as setas. Enter solta e Esc cancela.');
-      } else if (posicao === 0) {
-        avisar('Arraste as peças e preencha todo o tabuleiro.');
+      } else if (posicao === 0 && !fixas.size) {
+        avisar('Arraste as peças e preencha todas as casas vazias.');
       } else {
         avisar('');
       }
@@ -1133,20 +960,7 @@
       mostrarPosicao();
     }
 
-    // Se a posição não tem mais solução, procura quantas jogadas voltar
-    function calcularErro() {
-      passosDoErro = 0;
-      if (analisar(atual()) !== 'impossivel') return;
-      for (let k = posicao - 1; k >= 0; k--) {
-        if (analisar(historico[k]) !== 'impossivel') {
-          passosDoErro = posicao - k;
-          return;
-        }
-      }
-    }
-
     function mostrarPosicao() {
-      calcularErro();
       if (completo(atual())) comemorar();
       avisarSituacao();
       desenhar();
@@ -1166,18 +980,18 @@
       festa = setTimeout(() => $('jogo').classList.add('venceu'), 250);
     }
 
+    // Reiniciar devolve à bandeja as peças do jogador; as fixadas pela dica ficam
     function comecar() {
       interromper();
       cancelarPegada();
       historico = [pecas.map(() => null)];
       posicao = 0;
-      teveAjuda = false;
+      teveAjuda = fixas.size > 0;
       mostrarPosicao();
     }
 
     function novoJogo() {
       gerarPartida();
-      analises.clear();
       pontuou = false;
       criarPecasSvg();
       historico = [pecas.map(() => null)];
@@ -1231,6 +1045,7 @@
       }
       evento.preventDefault();
       const i = Number(el.dataset.indice);
+      if (fixas.has(i)) return avisar('Essa peça foi fixada pela dica.');
       const p = pontoNoSvg(evento);
       const { x, y, k } = el.lugar;
       pegada = {
@@ -1346,48 +1161,31 @@
     }
 
     // ------------------------------------------------------------------ Ajuda
-    // Se as peças colocadas batem com a solução sorteada, a dica sai dela na hora. Senão,
-    // o solucionador procura uma solução a partir de onde o jogador está.
+    // A dica sorteia um lugar qualquer da solução sorteada e prega nele uma peça daquela
+    // forma. Peças do jogador que estiverem no caminho voltam para a bandeja. Como as
+    // peças fixas estão sempre em lugares da solução, a partida continua tendo solução.
+    // Peças iguais podem trocar de lugar entre si, então o lugar vale para qualquer uma
+    // delas; se o jogador já pôs uma ali, é ela que fica pregada.
     function pedirDica() {
       interromper();
       cancelarPegada();
-      if (passosDoErro) return avisarSituacao();
-      teveAjuda = true;
       const estado = atual();
-      const n = modo.lado;
-      const grade = ocupacao(estado);
-      const primeira = grade.indexOf(-1);
-      const cobre = (i, lugar) => pecas[i].celulas.some(([r, c]) => (lugar[0] + r) * n + lugar[1] + c === primeira);
+      const ocupado = (chave, lugar) => [...fixas].some(([j, l]) => pecas[j].chave === chave && mesmoLugar(l, lugar));
+      const vagas = pecas.filter(p => !ocupado(p.chave, p.solucao));
+      if (!vagas.length) return;
+      // De preferência, um lugar que o jogador ainda não acertou
+      const certa = p => pecas.some((q, j) => !fixas.has(j) && q.chave === p.chave && mesmoLugar(estado[j], p.solucao));
+      const erradas = vagas.filter(p => !certa(p));
+      const { chave, solucao: lugar } = sortear(erradas.length ? erradas : vagas);
 
-      const vagas = vagasConhecidas(estado);
-      if (vagas) {
-        // A vaga livre que cobre a primeira casa vazia, e uma peça daquela forma
-        const soltas = [...pecas.keys()].filter(i => !estado[i]);
-        for (const i of soltas) {
-          const lugar = [...vagas.get(pecas[i].chave).values()].find(v => cobre(i, v));
-          if (lugar) {
-            const dona = soltas.find(j => pecas[j].chave === pecas[i].chave && mesmoLugar(pecas[j].solucao, lugar));
-            dicaAtual = { peca: dona === undefined ? i : dona, lugar };
-            break;
-          }
-        }
-      } else {
-        const r = resolver(estado, 800);
-        if (r.solucao) {
-          const i = [...pecas.keys()].find(j => !estado[j] && cobre(j, r.solucao[j]));
-          dicaAtual = { peca: i, lugar: r.solucao[i] };
-        } else if (r.impossivel) {
-          analises.set(chaveDe(estado), 'impossivel');
-          calcularErro();
-          avisarSituacao();
-          desenhar();
-          return;
-        } else {
-          dicaAtual = { peca: pecaForaDoLugar(estado), tirar: true };
-        }
-      }
-      avisar(dicaAtual.tirar ? 'Tente tirar do tabuleiro a peça em amarelo.' : 'Leve a peça em amarelo até o lugar marcado.');
-      desenhar();
+      const candidatas = [...pecas.keys()].filter(j => !fixas.has(j) && pecas[j].chave === chave);
+      const escolhida = candidatas.find(j => mesmoLugar(estado[j], lugar)) ??
+        candidatas.find(j => !estado[j]) ?? candidatas[0];
+      fixas.set(escolhida, lugar);
+      teveAjuda = true;
+      dicaAtual = escolhida;
+      mostrarPosicao();
+      if (!completo(atual())) avisar('Uma peça foi fixada no tabuleiro.');
     }
 
     // ------------------------------------------------------------- Tela cheia
@@ -1439,7 +1237,7 @@
         return;
       }
       const el = evento.target.closest && evento.target.closest('.peca');
-      if (!el || pegada || completo(atual())) return;
+      if (!el || pegada || completo(atual()) || fixas.has(Number(el.dataset.indice))) return;
       const i = Number(el.dataset.indice);
       if (evento.key === 'Enter' || evento.key === ' ') {
         evento.preventDefault();

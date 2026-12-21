@@ -32,5 +32,5 @@ A velha conhecida de passar a torre de um pino para outro, sem nunca pôr um dis
 ![Torre de Hanói](torreHanoi/torreHanoi.png)
 
 ## Block Puzzle - [blockPuzzle.html](https://diogorbg.github.io/Projetos-Html/blockPuzzle/blockPuzzle.html)
-Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma bandeja de peças e o desafio de encaixar todas até não sobrar nenhuma casa vazia. As peças não giram, então cada uma tem que entrar do jeito que veio. São sete tamanhos, de 6×6 a 12×12, com peças sorteadas a cada partida, e todas têm solução. Se você fizer um buraco que nada mais preenche, o jogo avisa e oferece voltar até antes do erro. Quer saber como funciona? Está tudo [explicado aqui](blockPuzzle/README.md).\
+Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma bandeja de peças e o desafio de encaixar todas até não sobrar nenhuma casa vazia. As peças não giram, então cada uma tem que entrar do jeito que veio, contornando os blocos que já começam no tabuleiro. São nove tamanhos, do 4×4 de treino até o 12×12, com peças sorteadas a cada partida. Todas têm solução, e qualquer arrumação que fechar o tabuleiro vale. Travou? A dica prega uma peça no lugar certo. Quer saber como funciona? Está tudo [explicado aqui](blockPuzzle/README.md).\
 ![Block Puzzle](blockPuzzle/blockPuzzle.png)
