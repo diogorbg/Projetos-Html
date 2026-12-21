@@ -4,293 +4,1506 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quebra-Cabeça de Imagem Dinâmico</title>
-
-  <link rel="manifest" href="./manifest.json">
-
-  <meta name="theme-color" content="#ecf0f1">
-  <link rel="apple-touch-icon" href="icon192.png">
+  <meta name="author" content="DiogoRBG">
+  <title>Quebra-Cabeça</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <style>
-    /* ------------------ */
-    /* CSS EMBUTIDO */
-    /* ------------------ */
-    body {
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      background-color: #f4f4f4;
+    * {
+      box-sizing: border-box;
     }
 
-    .controls {
-      margin-bottom: 20px;
-      padding: 15px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      background-color: #fff;
+    body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 8px;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.arrastando,
+    body.arrastando * {
+      cursor: grabbing !important;
+    }
+
+    header {
       display: flex;
       flex-wrap: wrap;
-      /* Permite quebras de linha em telas pequenas */
-      gap: 20px;
       align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
     }
 
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      max-width: 320px;
+    h1 {
+      margin: 0;
+      font-size: 1.3em;
     }
 
-    #puzzle-container {
-      width: 400px;
-      scale: 85%;
-      /* Largura base para o contêiner do puzzle */
-      height: 400px;
-      /* Altura base para o contêiner do puzzle */
-      border: 5px solid #333;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      display: grid;
-      gap: 0;
-      /* O gap é definido pelo grid do JS */
-      background-color: #eee;
-    }
-
-    .piece {
-      /* Estilos básicos para a peça */
-      border: 1px solid #000;
-      box-sizing: border-box;
-      cursor: pointer;
-      background-size: 400px 400px;
-      /* O tamanho de fundo é fixo, mas a posição muda */
-    }
-
-    .piece.selected {
-      border: 3px solid gold;
-      /* Peça selecionada para troca */
-      box-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
-    }
-
-    #message {
-      margin-top: 15px;
-      font-weight: bold;
-      color: green;
-    }
-
-    button {
-      padding: 10px 20px;
-      font-size: 16px;
+    /* O título é o seletor de modo */
+    #modo {
+      max-width: 100%;
+      min-height: 44px;
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
       cursor: pointer;
       border: none;
       border-radius: 5px;
-      background-color: #007bff;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #modo option {
       color: white;
-      transition: background-color 0.3s;
+      background-color: #282828;
     }
 
-    button:hover {
-      background-color: #0056b3;
+    #escolherImagem,
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
     }
 
-    /* Opcional: Estilo da imagem de pré-visualização */
-    #preview-img {
-      max-width: 100px;
-      max-height: 100px;
-      border: 1px solid #ccc;
-      margin-left: 20px;
+    #escolherImagem {
+      overflow: hidden;
+      padding: 3px;
+    }
+
+    #escolherImagem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* ------------------------------------------------------------- Quadro */
+    /* O palco fica com todo o espaço que sobra; o quadro é o maior que cabe nele,
+       e o resto do palco é mesa para as peças soltas */
+    #palco {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #jogo {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .vagas {
+      fill: #282828;
+    }
+
+    #fundoImagem {
+      opacity: 0.3;
+    }
+
+    .solta {
+      cursor: grab;
+    }
+
+    /* A sombra é uma cópia do formato, desfocada, um pouco abaixo da peça */
+    .sombra {
+      fill: rgba(0, 0, 0, 0.6);
+      filter: url(#desfoque);
+      pointer-events: none;
+    }
+
+    .solta image,
+    .miniatura image,
+    #imagemEncaixadas,
+    #linhasEncaixadas {
+      pointer-events: none;
+    }
+
+    .borda {
+      fill: none;
+      pointer-events: none;
+      stroke: rgba(255, 255, 255, 0.75);
+      stroke-width: 1.5px;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    /* A área de toque é o formato da peça, preenchido e invisível, por cima de tudo */
+    .toque {
+      fill: transparent;
+      stroke: none;
+    }
+
+    #flutuante .borda {
+      stroke: #22ff1e;
+      stroke-width: 2.5px;
+    }
+
+    #linhasEncaixadas {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 1px;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      transition: opacity 1.2s;
+    }
+
+    /* Montado: somem as linhas entre as peças e um brilho atravessa a imagem */
+    .montado #linhasEncaixadas {
+      opacity: 0;
+    }
+
+    #brilho {
+      opacity: 0;
+    }
+
+    .montado #brilho {
+      opacity: 1;
+      animation: brilho 1.4s ease-in-out 0.6s 2 both;
+    }
+
+    @keyframes brilho {
+      from {
+        transform: translateX(-260px);
+      }
+
+      to {
+        transform: translateX(620px);
+      }
+    }
+
+    /* A peça arrastada fica por cima de tudo e só muda de posição, sem redesenhar a página */
+    #flutuante {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      overflow: visible;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    #flutuante.escondido {
+      display: none;
+    }
+
+    /* Altura livre, para não empurrar o quadro quando o texto muda */
+    #aviso {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      z-index: 2;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 12px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 12px;
+      padding: 8px 14px;
+      text-align: center;
+      font-weight: bold;
+      color: white;
+      border-radius: 8px;
+      background-color: rgba(30, 30, 30, 0.9);
+      pointer-events: none;
+    }
+
+    #aviso[hidden] {
+      display: none;
+    }
+
+    /* ------------------------------------------------------------ Bandeja */
+    #bandeja {
+      flex: none;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border-radius: 8px;
+      background-color: #282828;
+      touch-action: pan-x;
+      scrollbar-width: thin;
+      scrollbar-color: #555 transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #bandeja.alvo {
+      outline: 2px dashed #22ff1e;
+      outline-offset: -2px;
+    }
+
+    #bandeja:empty::before {
+      content: attr(data-vazia);
+      margin: auto;
+      color: #8a8a8a;
+    }
+
+    .miniatura {
+      flex: none;
+      cursor: grab;
+      touch-action: pan-x;
+    }
+
+    .miniatura svg {
+      display: block;
+      overflow: visible;
+    }
+
+    /* ------------------------------------------------------------- Botões */
+    #botoes {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    #placar {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #placar b {
+      color: white;
+    }
+
+    #botoes button {
+      white-space: nowrap;
+    }
+
+    #botoes button,
+    #acao,
+    dialog button,
+    .opcao {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+      pointer-events: auto;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    #modo:focus-visible,
+    #escolherImagem:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible,
+    dialog button:focus-visible,
+    .opcao:focus-within {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    /* ------------------------------------------------------------ Galeria */
+    dialog {
+      width: min(440px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      padding: 16px;
+      color: inherit;
+      border: none;
+      border-radius: 10px;
+      background-color: #2e2e2e;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    #previa {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    dialog p {
+      margin: 14px 0 10px;
+    }
+
+    #opcoes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .opcao {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      padding: 0;
+      overflow: hidden;
+      text-align: center;
+      font-size: 0.85em;
+      background-color: #3d3d3d;
+      outline-offset: 2px;
+    }
+
+    .opcao img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .opcao.atual {
+      outline: 3px solid #22ff1e;
+    }
+
+    .opcao input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+    }
+
+    #fecharGaleria {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+    }
+
+    @media (hover: hover) {
+
+      #botoes button:not(:disabled):hover,
+      dialog button:hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+
+      .opcao:hover {
+        filter: brightness(1.15);
+      }
+    }
+
+    @media (max-width: 400px) {
+      #botoes button {
+        padding: 0 12px;
+      }
+    }
+
+    /* Tela deitada: quadro à esquerda; título, bandeja e botões à direita. Aqui o quadro é
+       limitado pela altura, então a coluna da direita pode ser larga sem diminuir o quadro. */
+    @media (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(280px, 40%, 420px);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 12px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #bandeja,
+      #botoes {
+        grid-column: 2;
+      }
+
+      h1 {
+        font-size: 1.1em;
+      }
+
+      #botoes {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+
+      #placar {
+        order: -1;
+        width: 100%;
+      }
+
+      #bandeja {
+        height: auto;
+        min-height: 0;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        justify-content: center;
+        overflow-x: hidden;
+        overflow-y: auto;
+        touch-action: pan-y;
+      }
+
+      #bandeja:empty {
+        align-content: center;
+      }
+
+      .miniatura {
+        touch-action: pan-y;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .montado #brilho {
+        animation: none;
+        opacity: 0;
+      }
     }
   </style>
 </head>
 
 <body>
 
-  <h1>Quebra-Cabeça</h1>
+  <header>
+    <h1><select id="modo" aria-label="Tipo de quebra-cabeça"></select></h1>
+    <button id="escolherImagem" title="Ver ou trocar a imagem" aria-label="Ver ou trocar a imagem">
+      <img id="miniImagem" alt="">
+    </button>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
 
-  <div class="controls">
-    <div class="control-group">
-      <label for="image-upload">1. Selecione a Imagem:</label>
-      <input type="file" id="image-upload" accept="image/*">
+  <div id="palco">
+    <svg id="jogo" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="corteEncaixadas">
+          <path id="caminhoEncaixadas" />
+        </clipPath>
+        <clipPath id="corteQuadro">
+          <path id="caminhoQuadro" />
+        </clipPath>
+        <radialGradient id="degradeFundo">
+          <stop offset="0.55" stop-color="white" />
+          <stop offset="1" stop-color="black" />
+        </radialGradient>
+        <mask id="esfumado" maskContentUnits="objectBoundingBox">
+          <rect width="1" height="1" fill="url(#degradeFundo)" />
+        </mask>
+        <linearGradient id="degradeBrilho" x1="0" x2="1">
+          <stop offset="0" stop-color="white" stop-opacity="0" />
+          <stop offset="0.5" stop-color="white" stop-opacity="0.45" />
+          <stop offset="1" stop-color="white" stop-opacity="0" />
+        </linearGradient>
+        <filter id="desfoque" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="2" />
+        </filter>
+        <g id="cortes"></g>
+      </defs>
+      <image id="fundoImagem" preserveAspectRatio="none" mask="url(#esfumado)" />
+      <path id="vagas" class="vagas" />
+      <image id="imagemEncaixadas" preserveAspectRatio="none" clip-path="url(#corteEncaixadas)" />
+      <path id="linhasEncaixadas" />
+      <g clip-path="url(#corteQuadro)">
+        <g transform="rotate(20)">
+          <rect id="brilho" x="0" y="-200" width="140" height="760" fill="url(#degradeBrilho)" />
+        </g>
+      </g>
+      <g id="soltas"></g>
+    </svg>
+    <div id="aviso" hidden>
+      <span id="mensagem" aria-live="polite"></span>
+      <button id="acao" hidden></button>
     </div>
-
-    <div class="control-group">
-      <label for="parts-count">2. Partes por Lado (Ex: 3 para 3x3):</label>
-      <input type="number" id="parts-count" value="3" min="2" max="10" style="width: 50px;">
-    </div>
-
-    <button id="start-button" disabled>3. Iniciar Quebra-Cabeça</button>
   </div>
 
-  <div id="puzzle-container">
+  <div id="bandeja" data-vazia="A bandeja está vazia."></div>
+
+  <div id="botoes">
+    <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
+    <div id="placar">Peças: <b id="contagem"></b></div>
+    <button id="novo">Novo jogo</button>
   </div>
 
-  <div id="message"></div>
+  <svg id="flutuante" class="escondido" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <dialog id="galeria" aria-label="Imagem do quebra-cabeça">
+    <img id="previa" alt="">
+    <p>Escolha outra imagem para começar de novo:</p>
+    <div id="opcoes"></div>
+    <button id="fecharGaleria">Voltar ao jogo</button>
+  </dialog>
 
   <script>
-    // ------------------
-    // JAVASCRIPT EMBUTIDO
-    // ------------------
-    const imageUpload = document.getElementById('image-upload');
-    const partsCountInput = document.getElementById('parts-count');
-    const startButton = document.getElementById('start-button');
-    const puzzleContainer = document.getElementById('puzzle-container');
-    const messageDiv = document.getElementById('message');
+    const $ = id => document.getElementById(id);
+    const SVG = 'http://www.w3.org/2000/svg';
 
-    let originalImage = null; // Armazenará o objeto de imagem carregado
-    let pieces = []; // Armazenará os objetos das peças (com seus IDs corretos)
-    let board = []; // Armazenará os IDs das peças na ordem atual do tabuleiro
-    let selectedPieceIndex = -1;
-    let partsPerSide = 3;
-    const CONTAINER_SIZE = 400; // Tamanho fixo do contêiner em pixels
+    // ------------------------------------------------------------- Ajustes
+    // Medidas em unidades do SVG. O quadro é um quadrado de LADO x LADO com o canto em (0, 0).
+    const LADO = 360;
+    const MARGEM = 8;            // espaço mínimo em volta do quadro
+    const ENCAIXE = 18;          // a peça encaixa se for solta a menos disso do lugar certo
+    const FOLGA = 3;             // folga em volta da peça, para o contorno não ser cortado
+    const ALTURA_MINIATURA = 76; // em px; a maior peça da bandeja tem esta altura ou largura
 
-    // 1. Lidar com o Upload da Imagem
-    imageUpload.addEventListener('change', function (event) {
-      const file = event.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-          const img = new Image();
-          img.onload = function () {
-            originalImage = img;
-            startButton.disabled = false;
-            messageDiv.textContent = "Imagem carregada. Clique em Iniciar.";
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      }
-    });
+    const MODOS = [
+      { id: 'e3', nome: '3×3 · 9 peças', tipo: 'encaixe', n: 3 },
+      { id: 'e4', nome: '4×4 · 16 peças', tipo: 'encaixe', n: 4 },
+      { id: 'e5', nome: '5×5 · 25 peças', tipo: 'encaixe', n: 5 },
+      { id: 'e6', nome: '6×6 · 36 peças', tipo: 'encaixe', n: 6 },
+      { id: 'm20', nome: 'Mosaico · 20 peças', tipo: 'mosaico', n: 20 },
+      { id: 'm40', nome: 'Mosaico · 40 peças', tipo: 'mosaico', n: 40 },
+      { id: 'c23', nome: 'Colmeia · 23 peças', tipo: 'colmeia' }
+    ];
+    const MODO_INICIAL = 'e3';
 
-    // 2. Lidar com o Início do Jogo
-    startButton.addEventListener('click', startGame);
-    partsCountInput.addEventListener('change', function () {
-      partsPerSide = parseInt(this.value);
-      if (originalImage) {
-        startButton.disabled = false;
-      }
-    });
+    const IMAGENS = [
+      { id: 'sonho', nome: 'Menino sonhando', arquivo: 'imagens/sonho.webp' },
+      { id: 'elefante', nome: 'Elefante', arquivo: 'imagens/elefante.webp' },
+      { id: 'halloween', nome: 'Halloween', arquivo: 'imagens/halloween.webp' },
+      { id: 'selva', nome: 'Caminho na selva', arquivo: 'imagens/selva.webp' },
+      { id: 'savana', nome: 'Elefante na savana', arquivo: 'imagens/savana.webp' },
+      { id: 'passaro', nome: 'Pássaro em vitral', arquivo: 'imagens/passaro.webp' }
+    ];
+    const IMAGEM_INICIAL = 'sonho';
+    const LADO_DA_FOTO = 1024;   // a foto do aparelho é recortada em quadrado e reduzida a isso
 
-    function startGame() {
-      if (!originalImage) {
-        alert("Por favor, carregue uma imagem primeiro.");
-        return;
-      }
-
-      partsPerSide = parseInt(partsCountInput.value);
-      if (partsPerSide < 2 || partsPerSide > 10 || isNaN(partsPerSide)) {
-        alert("O número de partes por lado deve estar entre 2 e 10.");
-        return;
-      }
-
-      messageDiv.textContent = "Jogo iniciado! Monte o quebra-cabeça.";
-      createPieces();
-      shuffleBoard();
-      drawBoard();
+    // ------------------------------------------------------------ Sorteio
+    // Gerador com semente: a mesma semente dá sempre as mesmas peças, e assim a partida
+    // salva guarda só a semente, e não o desenho de cada peça.
+    function sorteador(semente) {
+      let a = semente >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
     }
 
-    // 3. Cortar a Imagem em Peças e Criar as Peças
-    function createPieces() {
-      pieces = [];
-      board = [];
-      const pieceSize = CONTAINER_SIZE / partsPerSide;
-      const imgWidth = originalImage.width;
-      const imgHeight = originalImage.height;
-      const pieceWidth = imgWidth / partsPerSide;
-      const pieceHeight = imgHeight / partsPerSide;
+    function embaralhar(lista, sorte = Math.random) {
+      for (let i = lista.length - 1; i > 0; i--) {
+        const j = Math.floor(sorte() * (i + 1));
+        [lista[i], lista[j]] = [lista[j], lista[i]];
+      }
+      return lista;
+    }
 
-      // Limpar o contêiner
-      puzzleContainer.innerHTML = '';
-      puzzleContainer.style.gridTemplateColumns = `repeat(${partsPerSide}, 1fr)`;
-      puzzleContainer.style.gridTemplateRows = `repeat(${partsPerSide}, 1fr)`;
-      puzzleContainer.style.width = `${CONTAINER_SIZE}px`;
-      puzzleContainer.style.height = `${CONTAINER_SIZE}px`;
+    // -------------------------------------------------------------- Peças
+    // Cada peça é uma lista de trechos que formam o contorno: [p0, p1] é uma reta e
+    // [p0, c1, c2, p3] é uma curva de Bézier. Um ponto é [x, y].
+    const numero = v => Math.round(v * 100) / 100;
+    const ponto = ([x, y]) => `${numero(x)} ${numero(y)}`;
 
-      for (let i = 0; i < partsPerSide * partsPerSide; i++) {
-        const row = Math.floor(i / partsPerSide);
-        const col = i % partsPerSide;
+    function caminhoDe(trechos) {
+      let d = 'M' + ponto(trechos[0][0]);
+      for (const t of trechos) {
+        d += t.length === 2 ? ' L' + ponto(t[1]) : ` C${ponto(t[1])} ${ponto(t[2])} ${ponto(t[3])}`;
+      }
+      return d + 'Z';
+    }
 
-        const pieceElement = document.createElement('div');
-        pieceElement.classList.add('piece');
-        pieceElement.dataset.correctId = i; // Armazena a posição correta
-        pieceElement.id = `piece-${i}`;
+    // A caixa das curvas sai de pontos tirados ao longo delas
+    function caixaDe(trechos) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      const incluir = ([x, y]) => {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      };
+      for (const t of trechos) {
+        if (t.length === 2) {
+          incluir(t[0]);
+          incluir(t[1]);
+          continue;
+        }
+        for (let i = 0; i <= 24; i++) {
+          const s = i / 24, r = 1 - s;
+          incluir([0, 1].map(e => r * r * r * t[0][e] + 3 * r * r * s * t[1][e] + 3 * r * s * s * t[2][e] + s * s * s * t[3][e]));
+        }
+      }
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
 
-        // Configurar o fundo para mostrar a parte correta da imagem
-        const backgroundX = -col * pieceSize;
-        const backgroundY = -row * pieceSize;
+    // Encaixe clássico: a grade n x n com um dente em cada lado interno, para um lado ou
+    // para o outro. O desenho do dente, com pequenas variações sorteadas, segue o gerador
+    // de quebra-cabeças de Draradech (draradech.github.io/jigsaw).
+    function gerarEncaixe(n, sorte) {
+      const lado = LADO / n;
+      const DENTE = 0.1, VARIACAO = 0.04;
+      const variar = () => (sorte() * 2 - 1) * VARIACAO;
 
-        pieceElement.style.background = `url(${originalImage.src})`;
-        pieceElement.style.backgroundSize = `${CONTAINER_SIZE}px ${CONTAINER_SIZE}px`;
-        pieceElement.style.backgroundPosition = `${backgroundX}px ${backgroundY}px`;
+      // Uma linha de corte inteira, de borda a borda, com n lados seguidos
+      function linha(inicio, passo, normal) {
+        const lados = [];
+        let lado = sorte() < 0.5 ? 1 : -1;
+        let e = variar();
+        for (let i = 0; i < n; i++) {
+          const anterior = lado;
+          lado = sorte() < 0.5 ? 1 : -1;
+          // Continua a curva do lado anterior sem quebra na emenda
+          const a = i === 0 ? variar() : (lado === anterior ? -e : e);
+          const b = variar(), c = variar(), d = variar();
+          e = variar();
+          const comprimento = Math.hypot(...passo);
+          const p = (l, w) => [0, 1].map(k =>
+            inicio[k] + passo[k] * (i + l) + normal[k] * w * comprimento * lado);
+          lados.push([
+            p(0, 0), p(0.2, a), p(0.5 + b + d, -DENTE + c), p(0.5 - DENTE + b, DENTE + c),
+            p(0.5 - 2 * DENTE + b - d, 3 * DENTE + c), p(0.5 + 2 * DENTE + b - d, 3 * DENTE + c),
+            p(0.5 + DENTE + b, DENTE + c), p(0.5 + b + d, -DENTE + c), p(0.8, e), p(1, 0)
+          ]);
+        }
+        return lados;
+      }
 
-        pieces.push(pieceElement);
-        board.push(i); // Inicialmente, o board está na ordem correta
+      const horizontais = [], verticais = [];
+      for (let i = 1; i < n; i++) {
+        horizontais[i] = linha([0, i * lado], [lado, 0], [0, 1]);
+        verticais[i] = linha([i * lado, 0], [0, lado], [1, 0]);
+      }
+      const curva = p => [p.slice(0, 4), p.slice(3, 7), p.slice(6, 10)];
+
+      const pecas = [];
+      for (let l = 0; l < n; l++) {
+        for (let c = 0; c < n; c++) {
+          const x0 = c * lado, x1 = x0 + lado, y0 = l * lado, y1 = y0 + lado;
+          const trechos = [
+            ...(l === 0 ? [[[x0, y0], [x1, y0]]] : curva(horizontais[l][c])),
+            ...(c === n - 1 ? [[[x1, y0], [x1, y1]]] : curva(verticais[c + 1][l])),
+            ...(l === n - 1 ? [[[x1, y1], [x0, y1]]] : curva([...horizontais[l + 1][c]].reverse())),
+            ...(c === 0 ? [[[x0, y1], [x0, y0]]] : curva([...verticais[c][l]].reverse()))
+          ];
+          pecas.push(trechos);
+        }
+      }
+      return pecas;
+    }
+
+    // Mosaico: as células de um diagrama de Voronoi. Os centros são espalhados por igual
+    // (de vários candidatos, fica o mais longe dos outros) e depois puxados duas vezes para
+    // o centro da própria célula, o que deixa as peças de tamanhos parecidos.
+    function gerarMosaico(n, sorte) {
+      const quadrado = [[0, 0], [LADO, 0], [LADO, LADO], [0, LADO]];
+
+      // Fica com a parte do polígono em que nx*x + ny*y <= limite
+      function cortar(poligono, nx, ny, limite) {
+        const resultado = [];
+        poligono.forEach((a, i) => {
+          const b = poligono[(i + 1) % poligono.length];
+          const da = nx * a[0] + ny * a[1] - limite;
+          const db = nx * b[0] + ny * b[1] - limite;
+          if (da <= 0) resultado.push(a);
+          if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+            const t = da / (da - db);
+            resultado.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+          }
+        });
+        return resultado;
+      }
+
+      const celula = (p, centros) => centros.reduce((poligono, q) => q === p ? poligono
+        : cortar(poligono, q[0] - p[0], q[1] - p[1],
+          ((q[0] - p[0]) * (p[0] + q[0]) + (q[1] - p[1]) * (p[1] + q[1])) / 2), quadrado);
+
+      function centroDe(poligono) {
+        let area = 0, cx = 0, cy = 0;
+        poligono.forEach((a, i) => {
+          const b = poligono[(i + 1) % poligono.length];
+          const cruz = a[0] * b[1] - b[0] * a[1];
+          area += cruz;
+          cx += (a[0] + b[0]) * cruz;
+          cy += (a[1] + b[1]) * cruz;
+        });
+        return [cx / (3 * area), cy / (3 * area)];
+      }
+
+      let centros = [];
+      for (let i = 0; i < n; i++) {
+        let melhor = null, distancia = -1;
+        for (let k = 0; k < 12; k++) {
+          const p = [sorte() * LADO, sorte() * LADO];
+          const d = Math.min(...centros.map(q => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2));
+          if (d > distancia) {
+            distancia = d;
+            melhor = p;
+          }
+        }
+        centros.push(melhor);
+      }
+      let celulas;
+      for (let rodada = 0; rodada < 3; rodada++) {
+        celulas = centros.map(p => celula(p, centros));
+        centros = celulas.map(centroDe);
+      }
+      return celulas.map(poligono => poligono.map((a, i) => [a, poligono[(i + 1) % poligono.length]]));
+    }
+
+    // Colmeia: 23 hexágonos em fileiras de 5, 4, 5, 4 e 5, no meio de uma imagem maior
+    function gerarColmeia() {
+      const largura = LADO / 5;
+      const raio = largura / Math.sqrt(3);
+      const topo = (LADO - 8 * raio) / 2 + raio;
+      const pecas = [];
+      for (let fileira = 0; fileira < 5; fileira++) {
+        const par = fileira % 2 === 0;
+        for (let c = 0; c < (par ? 5 : 4); c++) {
+          const cx = largura * (par ? 0.5 + c : 1 + c);
+          const cy = topo + fileira * 1.5 * raio;
+          const cantos = [0, 1, 2, 3, 4, 5].map(k => {
+            const angulo = (Math.PI / 3) * k - Math.PI / 2;
+            return [cx + raio * Math.cos(angulo), cy + raio * Math.sin(angulo)];
+          });
+          pecas.push(cantos.map((a, i) => [a, cantos[(i + 1) % 6]]));
+        }
+      }
+      return pecas;
+    }
+
+    function gerarPecas(modo, semente) {
+      const sorte = sorteador(semente);
+      const trechos = modo.tipo === 'encaixe' ? gerarEncaixe(modo.n, sorte)
+        : modo.tipo === 'mosaico' ? gerarMosaico(modo.n, sorte)
+          : gerarColmeia();
+      return trechos.map((t, id) => ({ id, d: caminhoDe(t), caixa: caixaDe(t) }));
+    }
+
+    // Onde a imagem fica, em unidades do quadro. Na colmeia ela passa das bordas do quadro
+    // e aparece esmaecida em volta, e só o miolo vira peças.
+    const areaDaImagem = modo => modo.tipo === 'colmeia'
+      ? { x: -140, y: -140, w: 640, h: 640 }
+      : { x: 0, y: 0, w: LADO, h: LADO };
+
+    // -------------------------------------------------------------- Estado
+    let modo;
+    let imagem;               // um item de IMAGENS, ou { id: 'foto', nome, arquivo }
+    let semente;
+    let pecas = [];           // { id, d, caixa }
+    let posicoes = [];        // por peça: { onde: 'bandeja' | 'mesa' | 'quadro', dx, dy }
+    let encaixadas = [];      // ids, na ordem em que foram encaixadas
+    let terminado = false;
+    let tempoAcumulado = 0;   // ms jogados até a última pausa
+    let retomadoEm = null;    // quando o relógio voltou a contar (null = parado)
+    let vista = { x: 0, y: 0, w: LADO, h: LADO, k: 1 }; // o pedaço do SVG que aparece, e px por unidade
+    let escalaMiniatura = 1;
+    let fotoUrl = null;       // a foto do aparelho, como endereço blob:
+
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function ler(nome) {
+      try {
+        return localStorage.getItem('quebraCabeca.' + nome);
+      } catch (e) {
+        return null;
       }
     }
 
-    // 4. Embaralhar o Tabuleiro
-    function shuffleBoard() {
-      for (let i = board.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [board[i], board[j]] = [board[j], board[i]]; // Troca
+    function salvar(nome, valor) {
+      try {
+        localStorage.setItem('quebraCabeca.' + nome, valor);
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
-    // 5. Desenhar o Tabuleiro
-    function drawBoard() {
-      puzzleContainer.innerHTML = '';
-      board.forEach((pieceId, index) => {
-        const pieceElement = pieces[pieceId]; // Obtém a peça correta pelo ID na posição 'index'
-        // Remove a classe 'selected' de todas as peças antes de redesenhar
-        pieceElement.classList.remove('selected');
-        // Adiciona o listener de clique
-        pieceElement.onclick = () => selectPiece(index);
-        puzzleContainer.appendChild(pieceElement);
+    function salvarPartida() {
+      const bandeja = [...$('bandeja').children].map(el => Number(el.dataset.id));
+      const mesa = [...$('soltas').children].map(el => {
+        const { dx, dy } = posicoes[el.dataset.id];
+        return [Number(el.dataset.id), numero(dx), numero(dy)];
       });
-      selectedPieceIndex = -1; // Reseta a seleção
+      salvar('partida', JSON.stringify({
+        modo: modo.id, imagem: imagem.id, semente, bandeja, mesa, encaixadas, terminado,
+        tempo: Math.round(tempoAtual())
+      }));
     }
 
-    // 6. Lidar com a Seleção e Troca de Peças
-    function selectPiece(clickedIndex) {
-      const pieceElement = puzzleContainer.children[clickedIndex];
+    // ------------------------------------------------------------- Relógio
+    const tempoAtual = () => tempoAcumulado + (retomadoEm === null ? 0 : performance.now() - retomadoEm);
 
-      if (selectedPieceIndex === -1) {
-        // Primeira peça selecionada
-        selectedPieceIndex = clickedIndex;
-        pieceElement.classList.add('selected');
-      } else if (selectedPieceIndex === clickedIndex) {
-        // Deselecionar
-        selectedPieceIndex = -1;
-        pieceElement.classList.remove('selected');
+    function ligarRelogio() {
+      if (retomadoEm === null && !terminado) retomadoEm = performance.now();
+    }
+
+    function pararRelogio() {
+      if (retomadoEm === null) return;
+      tempoAcumulado += performance.now() - retomadoEm;
+      retomadoEm = null;
+    }
+
+    function formatarTempo(ms) {
+      const s = Math.round(ms / 1000);
+      const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, seg = String(s % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${seg}` : `${m}:${seg}`;
+    }
+
+    // ------------------------------------------------------------- Desenho
+    function elemento(nome, atributos = {}) {
+      const el = document.createElementNS(SVG, nome);
+      for (const [chave, valor] of Object.entries(atributos)) el.setAttribute(chave, valor);
+      return el;
+    }
+
+    // A imagem inteira, recortada no formato da peça, mais o contorno
+    function desenhoDaPeca(peca) {
+      const area = areaDaImagem(modo);
+      return [
+        elemento('image', {
+          href: imagem.arquivo, x: area.x, y: area.y, width: area.w, height: area.h,
+          preserveAspectRatio: 'none', 'clip-path': `url(#corte${peca.id})`
+        }),
+        elemento('path', { class: 'borda', d: peca.d })
+      ];
+    }
+
+    const caixaComFolga = ({ caixa }) =>
+      [caixa.x - FOLGA, caixa.y - FOLGA, caixa.w + 2 * FOLGA, caixa.h + 2 * FOLGA];
+
+    function criarMiniatura(peca) {
+      const [x, y, w, h] = caixaComFolga(peca);
+      const svg = elemento('svg', {
+        viewBox: `${x} ${y} ${w} ${h}`,
+        width: numero(w * escalaMiniatura), height: numero(h * escalaMiniatura)
+      });
+      svg.append(...desenhoDaPeca(peca));
+      const div = document.createElement('div');
+      div.className = 'miniatura';
+      div.dataset.id = peca.id;
+      div.append(svg);
+      return div;
+    }
+
+    function criarSolta(peca) {
+      const g = elemento('g', { class: 'solta', 'data-id': peca.id });
+      g.append(
+        elemento('path', { class: 'sombra', d: peca.d, transform: 'translate(0 2)' }),
+        ...desenhoDaPeca(peca),
+        elemento('path', { class: 'toque', d: peca.d }));
+      return g;
+    }
+
+    function moverSolta(g, id) {
+      const { dx, dy } = posicoes[id];
+      g.setAttribute('transform', `translate(${numero(dx)} ${numero(dy)})`);
+    }
+
+    const soltaDe = id => $('soltas').querySelector(`[data-id="${id}"]`);
+    const miniaturaDe = id => $('bandeja').querySelector(`[data-id="${id}"]`);
+
+    function porNaBandeja(id, antesDe = null) {
+      posicoes[id] = { onde: 'bandeja', dx: 0, dy: 0 };
+      $('bandeja').insertBefore(criarMiniatura(pecas[id]), antesDe);
+    }
+
+    function porNaMesa(id, dx, dy) {
+      posicoes[id] = { onde: 'mesa', dx, dy };
+      const g = criarSolta(pecas[id]);
+      moverSolta(g, id);
+      $('soltas').append(g); // a última peça solta fica por cima
+    }
+
+    // Todas as peças encaixadas são uma imagem só, recortada por um caminho só. Assim não
+    // aparece fresta entre duas peças vizinhas.
+    function desenharEncaixadas() {
+      const d = encaixadas.map(id => pecas[id].d).join(' ');
+      $('caminhoEncaixadas').setAttribute('d', d);
+      $('linhasEncaixadas').setAttribute('d', d);
+      $('contagem').textContent = `${encaixadas.length}/${pecas.length}`;
+    }
+
+    function atualizarBotoes() {
+      $('recolher').disabled = $('soltas').children.length === 0;
+    }
+
+    function montarQuadro() {
+      const area = areaDaImagem(modo);
+      const tudo = pecas.map(p => p.d).join(' ');
+      $('cortes').replaceChildren(...pecas.map(p => {
+        const corte = elemento('clipPath', { id: 'corte' + p.id });
+        corte.append(elemento('path', { d: p.d }));
+        return corte;
+      }));
+      $('vagas').setAttribute('d', tudo);
+      $('caminhoQuadro').setAttribute('d', tudo);
+      for (const el of [$('imagemEncaixadas'), $('fundoImagem')]) {
+        el.setAttribute('href', imagem.arquivo);
+        el.setAttribute('x', area.x);
+        el.setAttribute('y', area.y);
+        el.setAttribute('width', area.w);
+        el.setAttribute('height', area.h);
+      }
+      $('fundoImagem').style.display = modo.tipo === 'colmeia' ? '' : 'none';
+      $('miniImagem').src = imagem.arquivo;
+      $('jogo').classList.remove('montado');
+
+      const maior = Math.max(...pecas.map(p => Math.max(...caixaComFolga(p).slice(2))));
+      escalaMiniatura = ALTURA_MINIATURA / maior;
+      $('bandeja').replaceChildren();
+      $('soltas').replaceChildren();
+    }
+
+    // ------------------------------------------------------------- Layout
+    // O quadro fica no meio do palco, o maior que couber; o que sobra em volta é mesa
+    function calcularLayout() {
+      const { width, height } = $('palco').getBoundingClientRect();
+      if (!width || !height) return;
+      const k = Math.min(width, height) / (LADO + 2 * MARGEM);
+      const w = width / k, h = height / k;
+      vista = { x: (LADO - w) / 2, y: (LADO - h) / 2, w, h, k };
+      $('jogo').setAttribute('viewBox', [vista.x, vista.y, w, h].map(numero).join(' '));
+      // Uma peça solta não pode ficar fora da tela quando ela muda de tamanho
+      let mudou = false;
+      for (const el of $('soltas').children) {
+        const id = Number(el.dataset.id);
+        const [dx, dy] = dentroDaMesa(pecas[id], posicoes[id].dx, posicoes[id].dy);
+        if (dx !== posicoes[id].dx || dy !== posicoes[id].dy) {
+          posicoes[id] = { onde: 'mesa', dx, dy };
+          moverSolta(el, id);
+          mudou = true;
+        }
+      }
+      if (mudou) salvarPartida();
+    }
+
+    // Garante que a peça inteira fique dentro da mesa
+    function dentroDaMesa(peca, dx, dy) {
+      const { x, y, w, h } = peca.caixa;
+      const limitar = (v, min, max) => Math.max(min, Math.min(v, max));
+      return [
+        limitar(x + dx, vista.x + 2, vista.x + vista.w - w - 2) - x,
+        limitar(y + dy, vista.y + 2, vista.y + vista.h - h - 2) - y
+      ];
+    }
+
+    // Conversões entre a tela (px) e o quadro (unidades)
+    function paraQuadro(px, py) {
+      const r = $('jogo').getBoundingClientRect();
+      return [vista.x + (px - r.left) / vista.k, vista.y + (py - r.top) / vista.k];
+    }
+
+    function paraTela(x, y) {
+      const r = $('jogo').getBoundingClientRect();
+      return [r.left + (x - vista.x) * vista.k, r.top + (y - vista.y) * vista.k];
+    }
+
+    // -------------------------------------------------------------- Avisos
+    function avisar(texto, textoAcao, acao) {
+      $('mensagem').textContent = texto;
+      $('aviso').hidden = !texto;
+      $('acao').hidden = !acao;
+      $('acao').textContent = textoAcao || '';
+      $('acao').onclick = acao || null;
+    }
+
+    // ------------------------------------------------------------ Arrastar
+    // Um gesto começa numa miniatura da bandeja ou numa peça solta na mesa. Na bandeja,
+    // o dedo que corre ao longo dela rola a bandeja (o mouse também); a peça só sai quando
+    // o ponteiro deixa a bandeja. Na mesa, a peça sai na hora.
+    let gesto = null;
+    let inercia = null;
+
+    const flutuante = $('flutuante');
+
+    function dentroDe(el, e, folga = 0) {
+      const r = el.getBoundingClientRect();
+      return e.clientX >= r.left - folga && e.clientX <= r.right + folga &&
+        e.clientY >= r.top - folga && e.clientY <= r.bottom + folga;
+    }
+
+    function comecarNaBandeja(e) {
+      if (gesto || e.button > 0) return;
+      pararInercia();
+      const mini = e.target.closest('.miniatura');
+      // O ponto da miniatura em que o dedo tocou é o ponto em que a peça fica presa a ele
+      const r = mini && mini.firstChild.getBoundingClientRect();
+      gesto = {
+        fracX: mini ? (e.clientX - r.left) / r.width : 0,
+        fracY: mini ? (e.clientY - r.top) / r.height : 0,
+        ponteiro: e.pointerId, origem: 'bandeja', mouse: e.pointerType === 'mouse',
+        id: mini ? Number(mini.dataset.id) : null, mini,
+        ultimoX: e.clientX, ultimoY: e.clientY, ultimoT: e.timeStamp, vx: 0, vy: 0
+      };
+      $('bandeja').setPointerCapture(e.pointerId);
+      if (gesto.mouse) e.preventDefault();
+    }
+
+    function comecarNaMesa(e) {
+      if (gesto || e.button > 0) return;
+      const g = e.target.closest('.solta');
+      if (!g) return;
+      e.preventDefault();
+      gesto = { ponteiro: e.pointerId, origem: 'mesa', id: Number(g.dataset.id) };
+      $('jogo').setPointerCapture(e.pointerId);
+      erguer(e);
+    }
+
+    // A peça sai da bandeja ou da mesa e passa a seguir o ponteiro, no tamanho real.
+    // O ponto em que ela foi pega continua embaixo do ponteiro.
+    function erguer(e) {
+      const peca = pecas[gesto.id];
+      const [x, y, w, h] = caixaComFolga(peca);
+      let fracX, fracY;
+      if (gesto.origem === 'bandeja') {
+        fracX = gesto.fracX;
+        fracY = gesto.fracY;
+        gesto.antesDe = gesto.mini.nextSibling;
+        gesto.mini.remove();
       } else {
-        // Segunda peça selecionada: Trocar as posições no array 'board'
-        const firstPieceId = board[selectedPieceIndex];
-        const secondPieceId = board[clickedIndex];
+        const { dx, dy } = posicoes[gesto.id];
+        const [left, top] = paraTela(x + dx, y + dy);
+        fracX = (e.clientX - left) / (w * vista.k);
+        fracY = (e.clientY - top) / (h * vista.k);
+        gesto.antes = { dx, dy };
+        soltaDe(gesto.id).remove();
+      }
+      gesto.erguida = true;
+      gesto.pegaX = Math.min(Math.max(fracX, 0), 1) * w * vista.k;
+      gesto.pegaY = Math.min(Math.max(fracY, 0), 1) * h * vista.k;
 
-        board[selectedPieceIndex] = secondPieceId;
-        board[clickedIndex] = firstPieceId;
+      flutuante.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+      flutuante.setAttribute('width', w * vista.k);
+      flutuante.setAttribute('height', h * vista.k);
+      flutuante.replaceChildren(...desenhoDaPeca(peca));
+      flutuante.classList.remove('escondido');
+      moverFlutuante(e.clientX, e.clientY);
 
-        // Redesenhar o tabuleiro com a nova ordem
-        drawBoard();
-        checkWin();
+      document.body.classList.add('arrastando');
+      if (!terminado) avisar('');
+      ligarRelogio();
+      atualizarBotoes();
+    }
+
+    function moverFlutuante(px, py) {
+      gesto.left = px - gesto.pegaX;
+      gesto.top = py - gesto.pegaY;
+      flutuante.style.transform = `translate(${gesto.left}px, ${gesto.top}px)`;
+    }
+
+    function aoMover(e) {
+      if (!gesto || e.pointerId !== gesto.ponteiro) return;
+      if (gesto.erguida) {
+        moverFlutuante(e.clientX, e.clientY);
+        $('bandeja').classList.toggle('alvo', dentroDe($('bandeja'), e));
+        return;
+      }
+      if (gesto.id !== null && !dentroDe($('bandeja'), e)) {
+        pararInercia();
+        erguer(e);
+        return;
+      }
+      // Com o mouse, arrastar dentro da bandeja rola a bandeja (no toque, quem rola é o navegador)
+      if (gesto.mouse) {
+        const dx = e.clientX - gesto.ultimoX, dy = e.clientY - gesto.ultimoY;
+        const dt = Math.max(e.timeStamp - gesto.ultimoT, 1);
+        $('bandeja').scrollLeft -= dx;
+        $('bandeja').scrollTop -= dy;
+        gesto.vx = 0.8 * (dx / dt) + 0.2 * gesto.vx;
+        gesto.vy = 0.8 * (dy / dt) + 0.2 * gesto.vy;
+        gesto.ultimoX = e.clientX;
+        gesto.ultimoY = e.clientY;
+        gesto.ultimoT = e.timeStamp;
       }
     }
 
-    // 7. Checar a Condição de Vitória
-    function checkWin() {
-      const isSolved = board.every((pieceId, index) => {
-        // O ID correto (pieceId) deve ser igual à posição atual (index)
-        return pieceId === index;
+    function aoSoltar(e) {
+      if (!gesto || e.pointerId !== gesto.ponteiro) return;
+      const g = gesto;
+      if (!g.erguida) {
+        gesto = null;
+        if (g.mouse && e.timeStamp - g.ultimoT < 80) deslizar(g.vx, g.vy);
+        return;
+      }
+      $('bandeja').classList.remove('alvo');
+      document.body.classList.remove('arrastando');
+
+      // Solta sobre a bandeja: a peça volta para ela, perto de onde foi solta
+      if (dentroDe($('bandeja'), e)) {
+        terminarGesto();
+        porNaBandeja(g.id, vizinhaNaBandeja(e));
+        atualizarBotoes();
+        salvarPartida();
+        return;
+      }
+
+      const peca = pecas[g.id];
+      const [x, y] = paraQuadro(g.left, g.top);
+      const dx = x + FOLGA - peca.caixa.x, dy = y + FOLGA - peca.caixa.y;
+      if (Math.hypot(dx, dy) < ENCAIXE) {
+        encaixar(g.id);
+      } else {
+        terminarGesto();
+        porNaMesa(g.id, ...dentroDaMesa(peca, dx, dy));
+        atualizarBotoes();
+        salvarPartida();
+      }
+    }
+
+    // O ponteiro foi tomado pelo navegador (ou a tecla Esc foi usada): tudo volta para onde estava
+    function cancelarGesto(e) {
+      if (!gesto || (e && e.pointerId !== gesto.ponteiro)) return;
+      const g = gesto;
+      if (g.erguida) {
+        terminarGesto();
+        if (g.origem === 'bandeja') porNaBandeja(g.id, g.antesDe && g.antesDe.isConnected ? g.antesDe : null);
+        else porNaMesa(g.id, g.antes.dx, g.antes.dy);
+        atualizarBotoes();
+      }
+      gesto = null;
+    }
+
+    function terminarGesto() {
+      gesto = null;
+      flutuante.classList.add('escondido');
+      flutuante.replaceChildren();
+      $('bandeja').classList.remove('alvo');
+      document.body.classList.remove('arrastando');
+    }
+
+    // Na bandeja, a peça entra antes ou depois da miniatura mais próxima do ponteiro
+    function vizinhaNaBandeja(e) {
+      let melhor = null, distancia = Infinity;
+      for (const el of $('bandeja').children) {
+        const r = el.getBoundingClientRect();
+        const d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
+        if (d < distancia) {
+          distancia = d;
+          melhor = el;
+        }
+      }
+      if (!melhor) return null;
+      const r = melhor.getBoundingClientRect();
+      return e.clientX < r.left + r.width / 2 ? melhor : melhor.nextSibling;
+    }
+
+    // A peça desliza até o lugar certo e passa a fazer parte da imagem montada
+    function encaixar(id) {
+      const [x, y] = caixaComFolga(pecas[id]);
+      const [left, top] = paraTela(x, y);
+      const animacao = flutuante.animate([
+        { transform: `translate(${gesto.left}px, ${gesto.top}px)` },
+        { transform: `translate(${left}px, ${top}px)` }
+      ], {
+        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 120,
+        easing: 'ease-out', fill: 'forwards'
       });
+      const esta = gesto;
+      gesto.ponteiro = null; // nenhum outro gesto começa enquanto ela desliza
+      animacao.onfinish = () => {
+        animacao.cancel();
+        if (gesto !== esta) return; // a partida mudou no meio do caminho
+        terminarGesto();
+        posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
+        encaixadas.push(id);
+        desenharEncaixadas();
+        atualizarBotoes();
+        if (encaixadas.length === pecas.length) comemorar();
+        salvarPartida();
+      };
+    }
 
-      if (isSolved) {
-        messageDiv.textContent = "PARABÉNS! Quebra-Cabeça Resolvido!";
-        // Opcional: Desabilitar cliques após a vitória
-        Array.from(puzzleContainer.children).forEach(piece => piece.onclick = null);
-        startButton.disabled = false; // Permite iniciar um novo jogo
+    // Inércia da bandeja depois de arrastar com o mouse
+    function deslizar(vx, vy) {
+      let anterior = performance.now();
+      const passo = agora => {
+        const dt = agora - anterior;
+        anterior = agora;
+        $('bandeja').scrollLeft -= vx * dt;
+        $('bandeja').scrollTop -= vy * dt;
+        const atrito = Math.pow(0.94, dt / 16);
+        vx *= atrito;
+        vy *= atrito;
+        inercia = Math.abs(vx) + Math.abs(vy) > 0.02 ? requestAnimationFrame(passo) : null;
+      };
+      if (Math.abs(vx) + Math.abs(vy) > 0.1) inercia = requestAnimationFrame(passo);
+    }
+
+    function pararInercia() {
+      if (inercia) cancelAnimationFrame(inercia);
+      inercia = null;
+    }
+
+    // ------------------------------------------------------------ Partida
+    function comemorar() {
+      terminado = true;
+      pararRelogio();
+      const tempo = tempoAtual();
+      const chave = 'recorde.' + modo.id;
+      const recorde = Number(ler(chave)) || 0;
+      const novoRecorde = !recorde || tempo < recorde;
+      if (novoRecorde) salvar(chave, Math.round(tempo));
+      // Reinicia a animação, caso ela já tenha rodado
+      $('jogo').classList.remove('montado');
+      void $('jogo').getBoundingClientRect();
+      $('jogo').classList.add('montado');
+      avisar(`Parabéns! Montado em ${formatarTempo(tempo)}${novoRecorde && recorde ? ', novo recorde!' : '.'}`,
+        'Novo jogo', comecarNovo);
+    }
+
+    function comecar(novoModo, novaImagem, partida = null) {
+      cancelarGesto();
+      modo = novoModo;
+      imagem = novaImagem;
+      $('modo').value = modo.id;
+      semente = partida ? partida.semente : Math.floor(Math.random() * 2 ** 32);
+      pecas = gerarPecas(modo, semente);
+      posicoes = pecas.map(() => ({ onde: 'bandeja', dx: 0, dy: 0 }));
+      montarQuadro();
+      calcularLayout();
+
+      if (partida) {
+        encaixadas = partida.encaixadas.slice();
+        for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
+        for (const id of partida.bandeja) porNaBandeja(id);
+        for (const [id, dx, dy] of partida.mesa) porNaMesa(id, ...dentroDaMesa(pecas[id], dx, dy));
+        terminado = partida.terminado;
+        tempoAcumulado = partida.tempo || 0;
+      } else {
+        encaixadas = [];
+        for (const id of embaralhar(pecas.map(p => p.id))) porNaBandeja(id);
+        terminado = false;
+        tempoAcumulado = 0;
+      }
+      retomadoEm = null;
+      desenharEncaixadas();
+      atualizarBotoes();
+      $('bandeja').scrollTo(0, 0);
+
+      if (terminado) {
+        $('jogo').classList.add('montado');
+        avisar('Montado! Que tal outro?', 'Novo jogo', comecarNovo);
+      } else if (encaixadas.length || $('soltas').children.length) {
+        avisar('');
+        ligarRelogio();
+      } else {
+        avisar('Arraste as peças da bandeja até o lugar certo.');
+      }
+      salvar('modo', modo.id);
+      salvar('imagem', imagem.id);
+      salvarPartida();
+    }
+
+    const comecarNovo = () => comecar(modo, imagem);
+
+    function novoJogo() {
+      if (terminado || (!encaixadas.length && !$('soltas').children.length)) {
+        comecarNovo();
+      } else {
+        avisar('Desmanchar este e começar outro?', 'Sim, começar outro', comecarNovo);
       }
     }
 
-  </script>
+    function recolher() {
+      cancelarGesto();
+      const ids = [...$('soltas').children].map(el => Number(el.dataset.id));
+      $('soltas').replaceChildren();
+      const primeira = $('bandeja').firstChild;
+      for (const id of ids) porNaBandeja(id, primeira);
+      $('bandeja').scrollTo(0, 0);
+      atualizarBotoes();
+      salvarPartida();
+    }
 
+    // ------------------------------------------------------------ Galeria
+    function montarGaleria() {
+      const opcoes = [...IMAGENS];
+      if (fotoUrl) opcoes.push({ id: 'foto', nome: 'Sua foto', arquivo: fotoUrl });
+      const botoes = opcoes.map(img => {
+        const b = document.createElement('button');
+        b.className = 'opcao' + (img.id === imagem.id ? ' atual' : '');
+        b.title = img.nome;
+        b.setAttribute('aria-label', img.nome);
+        b.innerHTML = `<img alt="" loading="lazy">`;
+        b.firstChild.src = img.arquivo;
+        b.addEventListener('click', () => {
+          $('galeria').close();
+          comecar(modo, img);
+        });
+        return b;
+      });
+      const doAparelho = document.createElement('label');
+      doAparelho.className = 'opcao';
+      doAparelho.innerHTML = '<span>Do<br>aparelho</span><input type="file" accept="image/*">';
+      doAparelho.querySelector('input').addEventListener('change', e => abrirFoto(e.target.files[0]));
+      $('opcoes').replaceChildren(...botoes, doAparelho);
+      $('previa').src = imagem.arquivo;
+      $('previa').alt = imagem.nome;
+    }
+
+    function abrirGaleria() {
+      cancelarGesto();
+      montarGaleria();
+      $('galeria').showModal();
+    }
+
+    // A foto é recortada no quadrado do meio e guardada, para continuar depois
+    async function abrirFoto(arquivo) {
+      if (!arquivo) return;
+      try {
+        const bitmap = await createImageBitmap(arquivo);
+        const lado = Math.min(bitmap.width, bitmap.height);
+        const saida = Math.min(lado, LADO_DA_FOTO);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = saida;
+        canvas.getContext('2d').drawImage(bitmap,
+          (bitmap.width - lado) / 2, (bitmap.height - lado) / 2, lado, lado, 0, 0, saida, saida);
+        const dados = canvas.toDataURL('image/jpeg', 0.85);
+        usarFoto(dados);
+        $('galeria').close();
+        comecar(modo, { id: 'foto', nome: 'Sua foto', arquivo: fotoUrl });
+        if (!salvar('foto', dados)) avisar('A foto é grande demais para ficar salva depois que a página fechar.');
+      } catch (e) {
+        avisar('Não consegui abrir essa imagem.');
+        $('galeria').close();
+      }
+    }
+
+    // Muitas cópias da foto no SVG pesariam; um endereço blob: curto aponta para ela
+    function usarFoto(dados) {
+      const [cabecalho, base64] = dados.split(',');
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      if (fotoUrl) URL.revokeObjectURL(fotoUrl);
+      fotoUrl = URL.createObjectURL(new Blob([bytes], { type: cabecalho.slice(5, -7) }));
+    }
+
+    // ------------------------------------------------------------- Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+
+    // ----------------------------------------------------------------- Início
+    $('bandeja').addEventListener('pointerdown', comecarNaBandeja);
+    $('jogo').addEventListener('pointerdown', comecarNaMesa);
+    window.addEventListener('pointermove', aoMover);
+    window.addEventListener('pointerup', aoSoltar);
+    window.addEventListener('pointercancel', cancelarGesto);
+    $('bandeja').addEventListener('dragstart', e => e.preventDefault());
+
+    // A roda do mouse rola a bandeja deitada também
+    $('bandeja').addEventListener('wheel', e => {
+      const b = $('bandeja');
+      if (b.scrollWidth > b.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        b.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    $('recolher').addEventListener('click', recolher);
+    $('novo').addEventListener('click', novoJogo);
+    $('escolherImagem').addEventListener('click', abrirGaleria);
+    $('fecharGaleria').addEventListener('click', () => $('galeria').close());
+    $('galeria').addEventListener('click', e => {
+      if (e.target === $('galeria') && !dentroDe($('galeria'), e)) $('galeria').close(); // clique fora da caixa
+    });
+    $('modo').addEventListener('change', () => comecar(MODOS.find(m => m.id === $('modo').value), imagem));
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && gesto) cancelarGesto();
+    });
+
+    // O relógio para quando a página sai da tela
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pararRelogio();
+        salvarPartida();
+      } else if (!terminado && (encaixadas.length || $('soltas').children.length)) {
+        ligarRelogio();
+      }
+    });
+    window.addEventListener('pagehide', salvarPartida);
+
+    new ResizeObserver(calcularLayout).observe($('palco'));
+
+    for (const m of MODOS) $('modo').append(new Option(m.nome, m.id));
+
+    // Continua a partida salva, se houver uma que ainda faça sentido
+    (function iniciar() {
+      const foto = ler('foto');
+      if (foto) {
+        try {
+          usarFoto(foto);
+        } catch (e) { }
+      }
+      const acharImagem = id => id === 'foto' && fotoUrl
+        ? { id: 'foto', nome: 'Sua foto', arquivo: fotoUrl }
+        : IMAGENS.find(i => i.id === id);
+      let partida = null;
+      try {
+        partida = JSON.parse(ler('partida'));
+      } catch (e) { }
+      const modoSalvo = partida && MODOS.find(m => m.id === partida.modo);
+      const imagemSalva = partida && acharImagem(partida.imagem);
+      if (modoSalvo && imagemSalva) {
+        const total = gerarPecas(modoSalvo, partida.semente).length;
+        const ids = [...partida.bandeja, ...partida.mesa.map(m => m[0]), ...partida.encaixadas];
+        if (ids.length === total && new Set(ids).size === total && ids.every(id => id >= 0 && id < total)) {
+          comecar(modoSalvo, imagemSalva, partida);
+          return;
+        }
+      }
+      comecar(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL),
+        acharImagem(ler('imagem')) || IMAGENS.find(i => i.id === IMAGEM_INICIAL));
+    })();
+  </script>
 </body>
 
 </html>
