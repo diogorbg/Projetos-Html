@@ -609,7 +609,7 @@
       { id: 'savana', nome: 'Elefante na savana', arquivo: 'imagens/savana.webp' },
       { id: 'passaro', nome: 'Pássaro em vitral', arquivo: 'imagens/passaro.webp' }
     ];
-    const IMAGEM_INICIAL = 'sonho';
+    const IMAGEM_INICIAL = 'familiaPicnic';
     const LADO_DA_FOTO = 1024;   // a foto do aparelho é recortada em quadrado e reduzida a isso
 
     // ------------------------------------------------------------ Sorteio
@@ -1507,7 +1507,7 @@
         }
       }
       comecar(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL),
-        acharImagem(ler('imagem')) || IMAGENS.find(i => i.id === IMAGEM_INICIAL));
+        acharImagem(ler('imagem')) || IMAGENS.find(i => i.id === IMAGEM_INICIAL) || IMAGENS[0]);
     })();
   </script>
 </body>
