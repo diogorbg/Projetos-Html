@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <meta name="description" content="Jogos simples em HTML, sem propagandas, que funcionam offline.">
+  <meta name="theme-color" content="#363636">
+  <title>Play</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 24px 16px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin-bottom: 24px;
+    }
+
+    header img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2em;
+      color: #ecf0f1;
+    }
+
+    #instalar {
+      margin-left: auto;
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: bold;
+      color: #ecf0f1;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #00897b;
+    }
+
+    #instalar:hover {
+      background-color: #00a08f;
+    }
+
+    #dica {
+      flex-basis: 100%;
+      margin: 0;
+      font-size: 0.9em;
+    }
+
+    #jogos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #jogos a {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 100%;
+      padding: 12px;
+      color: inherit;
+      text-decoration: none;
+      border-radius: 10px;
+      background-color: #282828;
+      transition: background-color 0.15s, transform 0.15s;
+    }
+
+    #jogos a:hover,
+    #jogos a:focus-visible {
+      background-color: #202020;
+      transform: translateY(-2px);
+    }
+
+    #jogos a:focus-visible {
+      outline: 2px solid #00897b;
+    }
+
+    #jogos img {
+      flex-shrink: 0;
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+    }
+
+    #jogos h2 {
+      margin: 0 0 4px;
+      font-size: 1.1em;
+      color: #ecf0f1;
+    }
+
+    #jogos p {
+      margin: 0;
+      font-size: 0.9em;
+      line-height: 1.3;
+    }
+
+    footer {
+      margin-top: 24px;
+      font-size: 0.85em;
+      text-align: center;
+    }
+
+    #offline::before {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 6px;
+      content: '';
+      border-radius: 50%;
+      background-color: #757575;
+    }
+
+    #offline.pronto::before {
+      background-color: #76ff03;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <img src="icon.svg" alt="">
+      <h1>Play</h1>
+      <button id="instalar" hidden>Instalar</button>
+      <p id="dica" hidden>No iPhone ou iPad, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
+    </header>
+
+    <ul id="jogos"></ul>
+
+    <footer>
+      <span id="offline">Verificando o modo offline…</span>
+    </footer>
+  </main>
+
+  <script src="jogos.js"></script>
+  <script>
+    // Cartões dos jogos
+    const lista = document.getElementById('jogos');
+    for (const jogo of JOGOS) {
+      const pasta = jogo.pagina.slice(0, jogo.pagina.lastIndexOf('/') + 1);
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = jogo.pagina;
+      const icone = document.createElement('img');
+      icone.src = pasta + 'icon.svg';
+      icone.alt = '';
+      const texto = document.createElement('div');
+      const nome = document.createElement('h2');
+      nome.textContent = jogo.nome;
+      const descricao = document.createElement('p');
+      descricao.textContent = jogo.descricao;
+      texto.append(nome, descricao);
+      link.append(icone, texto);
+      item.append(link);
+      lista.append(item);
+    }
+
+    // Instalação: o Chrome e o Edge oferecem o próprio botão; no iPhone só dá pelo menu Compartilhar
+    const botaoInstalar = document.getElementById('instalar');
+    const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    let pedidoDeInstalacao = null;
+
+    addEventListener('beforeinstallprompt', evento => {
+      evento.preventDefault();
+      pedidoDeInstalacao = evento;
+      botaoInstalar.hidden = false;
+    });
+
+    botaoInstalar.addEventListener('click', async () => {
+      if (!pedidoDeInstalacao) return;
+      pedidoDeInstalacao.prompt();
+      await pedidoDeInstalacao.userChoice;
+      pedidoDeInstalacao = null;
+      botaoInstalar.hidden = true;
+    });
+
+    addEventListener('appinstalled', () => botaoInstalar.hidden = true);
+
+    const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ehIOS && !instalado) document.getElementById('dica').hidden = false;
+
+    // Modo offline
+    const avisoOffline = document.getElementById('offline');
+
+    async function conferirOffline() {
+      const urls = JOGOS.flatMap(arquivosDoJogo);
+      const guardados = await Promise.all(urls.map(url => caches.match(url)));
+      const faltam = guardados.filter(guardado => !guardado).length;
+      if (faltam === 0) {
+        avisoOffline.textContent = 'Todos os jogos funcionam offline';
+        avisoOffline.classList.add('pronto');
+      } else {
+        avisoOffline.textContent = `Modo offline incompleto: faltam ${faltam} de ${urls.length} arquivos`;
+      }
+    }
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      const raiz = new URL('./', location.href).href;
+
+      // Remove service workers antigos de jogos individuais deste projeto, que teriam prioridade nas suas pastas.
+      // Só mexe nos que ficam dentro desta pasta: no github.io outros projetos dividem o mesmo endereço.
+      navigator.serviceWorker.getRegistrations().then(registros => {
+        for (const registro of registros) {
+          if (registro.scope.startsWith(raiz) && registro.scope !== raiz) registro.unregister();
+        }
+      });
+
+      navigator.serviceWorker.register('sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(conferirOffline)
+        .catch(erro => {
+          avisoOffline.textContent = 'Modo offline indisponível';
+          console.warn('Play: falha ao registrar o service worker', erro);
+        });
+    } else {
+      avisoOffline.textContent = location.protocol === 'file:'
+        ? 'Aberto direto do arquivo: o modo offline só funciona pelo site'
+        : 'Este navegador não tem modo offline';
+    }
+  </script>
+</body>
+
+</html>

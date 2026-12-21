@@ -1,0 +1,75 @@
+// Lista de jogos do Play. É lida pela página inicial (index.html) e pelo service worker (sw.js).
+//
+// Para adicionar um jogo: inclua uma entrada aqui. O service worker guarda para uso offline
+// a página, o icon.svg da pasta e os arquivos listados em "arquivos" (caminhos relativos à pasta do jogo).
+//
+// Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
+// Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
+
+const VERSAO = '2026-12-21';
+
+const JOGOS = [
+  {
+    nome: 'Bingo',
+    pagina: 'bingo/bingo.html',
+    descricao: 'Sorteio para exibir no telão, em tela cheia.',
+    arquivos: [],
+  },
+  {
+    nome: 'Resta Um',
+    pagina: 'restaUm/restaUm.html',
+    descricao: 'Coma as peças até sobrar só uma. Tem tabuleiro triangular também.',
+    arquivos: [],
+  },
+  {
+    nome: 'Jogo do Pontinho',
+    pagina: 'dotsAndBoxes/dotsAndBoxes.html',
+    descricao: 'Ligue os pontos e feche quadrados. A dois, em dois celulares ou contra o computador.',
+    arquivos: ['qrCode.js', 'doisCelulares.js'],
+  },
+  {
+    nome: 'Adedonha',
+    pagina: 'adedonha/adedonha.html',
+    descricao: 'Ficha do apresentador: sorteie o tema e controle o tempo de cada um.',
+    arquivos: ['dados_paises.js', 'dados_animais.js', 'dados_animais_novo.js'],
+  },
+  {
+    nome: 'Velha Come-Come',
+    pagina: 'velha/index.html',
+    descricao: 'Jogo da velha em que as peças maiores comem as menores.',
+    arquivos: ['style.css', 'game.js', 'imgs/p1.svg', 'imgs/p2.svg', 'imgs/m1.svg', 'imgs/m2.svg', 'imgs/g1.svg', 'imgs/g2.svg'],
+  },
+  {
+    nome: 'Ball Sort',
+    pagina: 'ballSort/ballSort.html',
+    descricao: 'Separe as bolinhas coloridas, uma cor por tubo.',
+    arquivos: [],
+  },
+  {
+    nome: 'Quebra-Cabeça',
+    pagina: 'quebraCabeca/quebraCabeca.html',
+    descricao: 'Arraste as peças até encaixar. Com dentes, mosaico ou colmeia.',
+    arquivos: [
+      'imagens/sonho.webp', 'imagens/elefante.webp', 'imagens/halloween.webp',
+      'imagens/selva.webp', 'imagens/savana.webp', 'imagens/passaro.webp',
+    ],
+  },
+  {
+    nome: 'Torre de Hanói',
+    pagina: 'torreHanoi/torreHanoi.html',
+    descricao: 'Passe a torre de pino em pino, nunca um disco sobre um menor.',
+    arquivos: [],
+  },
+  {
+    nome: 'Block Puzzle',
+    pagina: 'blockPuzzle/blockPuzzle.html',
+    descricao: 'Encaixe todas as peças até não sobrar nenhuma casa vazia.',
+    arquivos: [],
+  },
+];
+
+// Todos os arquivos de um jogo, com o caminho a partir da raiz do Play
+function arquivosDoJogo(jogo) {
+  const pasta = jogo.pagina.slice(0, jogo.pagina.lastIndexOf('/') + 1);
+  return [jogo.pagina, pasta + 'icon.svg', ...jogo.arquivos.map(arquivo => pasta + arquivo)];
+}
