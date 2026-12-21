@@ -22,3 +22,7 @@ Esta é a ficha oficial do apresentador para uma dinâmica estilo Adedonha em ri
 ## Ball Sort - [ballSort.html](https://diogorbg.github.io/Projetos-Html/ballSort/ballSort.html)
 Aquele quebra-cabeça de separar bolinhas coloridas em tubos de ensaio, ótimo para relaxar (ou nem tanto, com 10 cores!). Toque em um tubo, escolha o destino e só pare quando cada tubo tiver uma cor só. Uma bola só entra em um tubo vazio ou sobre outra da mesma cor. Todo jogo sorteado tem solução, e se você se enrolar, o jogo avisa e oferece voltar até antes do erro. Também tem dica, para quando a paciência acabar. Quer saber como funciona? Está tudo [explicado aqui](ballSort/README.md).\
 ![Ball Sort](ballSort/ballSort.png)
+
+## Quebra-Cabeça - [quebraCabeca.html](https://diogorbg.github.io/Projetos-Html/quebraCabeca/quebraCabeca.html)
+Um quebra-cabeça de verdade, de arrastar as peças, só que sem perder nenhuma embaixo do sofá. Puxe as peças da bandeja e solte perto do lugar certo para elas encaixarem sozinhas, ou deixe-as espalhadas pela mesa enquanto procura onde vão. São três formatos: as peças clássicas com dentes (de 9 a 36), um mosaico que parece vitral e uma colmeia de hexágonos, em que só a imagem diz onde cada peça entra. As peças são desenhadas na hora, então nenhuma partida se repete, e dá para montar até uma foto do seu celular. Quer saber como funciona? Está tudo [explicado aqui](quebraCabeca/README.md).\
+![Quebra-Cabeça](quebraCabeca/quebraCabeca.png)
