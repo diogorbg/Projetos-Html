@@ -19,6 +19,10 @@ Lembra daquele jogo de ligar pontinhos no caderno durante a aula? Ele está de v
 Esta é a ficha oficial do apresentador para uma dinâmica estilo Adedonha em ritmo acelerado! Organize os participantes em uma fila e sorteie o desafio da rodada. Um de cada vez, os jogadores devem dar uma resposta válida antes que o cronômetro zere. Conforme as palavras fáceis se esgotam, a pressão aumenta! Quem acertar, volta para o fim da fila; quem errar ou repetir o que já foi dito, está fora. A pergunta não para até restar apenas um sobrevivente. Você está no controle do tempo e das respostas!\
 ![Adedonha (Gestor)](adedonha/adedonha.png)
 
+## Velha Come-Come - [index.html](https://diogorbg.github.io/Projetos-Html/velha/index.html)
+O jogo da velha de sempre, só que agora as peças se comem! Cada jogador tem oito peças: três pequenas, três médias e duas grandes. Na sua vez, coloque uma delas numa casa vazia ou em cima de uma peça menor do adversário, que some debaixo da sua. Só não vale cobrir peça sua, e o que entrou no tabuleiro não sai mais. Vence quem fizer três em linha com as peças que estão por cima. É para jogar a dois no mesmo aparelho, cada um de um lado da tela, e gastar as grandes cedo demais pode custar caro.\
+![Velha Come-Come](velha/velha.png)
+
 ## Ball Sort - [ballSort.html](https://diogorbg.github.io/Projetos-Html/ballSort/ballSort.html)
 Aquele quebra-cabeça de separar bolinhas coloridas em tubos de ensaio, ótimo para relaxar (ou nem tanto, com 10 cores!). Toque em um tubo, escolha o destino e só pare quando cada tubo tiver uma cor só. Uma bola só entra em um tubo vazio ou sobre outra da mesma cor. Todo jogo sorteado tem solução, e se você se enrolar, o jogo avisa e oferece voltar até antes do erro. Também tem dica, para quando a paciência acabar. Quer saber como funciona? Está tudo [explicado aqui](ballSort/README.md).\
 ![Ball Sort](ballSort/ballSort.png)
