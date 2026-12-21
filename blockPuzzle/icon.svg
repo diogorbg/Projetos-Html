@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#ecf0f1" />
+  <rect x="8" y="8" width="84" height="84" rx="6" fill="#bdc3c7" />
+  <!-- Tabuleiro 4×4 com um buraco em L, e a peça que falta entrando nele -->
+  <g stroke="#00000033" stroke-width="0.8">
+    <rect x="12" y="12" width="18" height="18" rx="3" fill="#e53935" />
+    <rect x="31" y="12" width="18" height="18" rx="3" fill="#e53935" />
+    <rect x="12" y="31" width="18" height="18" rx="3" fill="#e53935" />
+    <rect x="50" y="12" width="18" height="18" rx="3" fill="#1e88e5" />
+    <rect x="69" y="12" width="18" height="18" rx="3" fill="#1e88e5" />
+    <rect x="69" y="31" width="18" height="18" rx="3" fill="#1e88e5" />
+    <rect x="69" y="50" width="18" height="18" rx="3" fill="#1e88e5" />
+    <rect x="12" y="50" width="18" height="18" rx="3" fill="#fdd835" />
+    <rect x="12" y="69" width="18" height="18" rx="3" fill="#fdd835" />
+    <rect x="31" y="69" width="18" height="18" rx="3" fill="#fdd835" />
+    <rect x="50" y="69" width="18" height="18" rx="3" fill="#fdd835" />
+    <rect x="69" y="69" width="18" height="18" rx="3" fill="#fdd835" />
+  </g>
+  <g stroke="#00000033" stroke-width="0.8" transform="translate(5 -5)">
+    <rect x="31" y="31" width="18" height="18" rx="3" fill="#43a047" />
+    <rect x="50" y="31" width="18" height="18" rx="3" fill="#43a047" />
+    <rect x="31" y="50" width="18" height="18" rx="3" fill="#43a047" />
+    <rect x="50" y="50" width="18" height="18" rx="3" fill="#43a047" />
+  </g>
+</svg>

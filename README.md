@@ -30,3 +30,7 @@ Um quebra-cabeça de verdade, de arrastar as peças, só que sem perder nenhuma 
 ## Torre de Hanói - [torreHanoi.html](https://diogorbg.github.io/Projetos-Html/torreHanoi/torreHanoi.html)
 A velha conhecida de passar a torre de um pino para outro, sem nunca pôr um disco sobre um menor. Além do modo normal, tem um modo com cores: os discos vêm em pares (ou trios) do mesmo tamanho, misturados numa torre só, e você precisa dar a cada cor a sua própria torre. O placar mostra o mínimo de jogadas de cada partida, e a dica sempre aponta o caminho mais curto, mesmo depois de você se perder. Quer saber como funciona? Está tudo [explicado aqui](torreHanoi/README.md).\
 ![Torre de Hanói](torreHanoi/torreHanoi.png)
+
+## Block Puzzle - [blockPuzzle.html](https://diogorbg.github.io/Projetos-Html/blockPuzzle/blockPuzzle.html)
+Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma bandeja de peças e o desafio de encaixar todas até não sobrar nenhuma casa vazia. As peças não giram, então cada uma tem que entrar do jeito que veio. São sete tamanhos, de 6×6 a 12×12, com peças sorteadas a cada partida, e todas têm solução. Se você fizer um buraco que nada mais preenche, o jogo avisa e oferece voltar até antes do erro. Quer saber como funciona? Está tudo [explicado aqui](blockPuzzle/README.md).\
+![Block Puzzle](blockPuzzle/blockPuzzle.png)
