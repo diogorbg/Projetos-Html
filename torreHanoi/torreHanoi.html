@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Torre de Hanói</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6em;
+    }
+
+    /* O título é o seletor de modo */
+    #modo {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #modo optgroup,
+    #modo option {
+      color: white;
+      background-color: #282828;
+    }
+
+    #placar b {
+      color: white;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* O palco fica com todo o espaço que sobra; o jogo é o maior que cabe nele */
+    #palco {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    #jogo {
+      display: block;
+      overflow: visible;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ------------------------------------------------------------------ Pinos */
+    .pino {
+      --borda: #8a8a8a;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    .area {
+      fill: transparent;
+    }
+
+    .haste,
+    .base {
+      fill: var(--borda);
+      transition: fill 0.15s;
+    }
+
+    .pino.completo {
+      --borda: var(--cor);
+    }
+
+    .pino.selecionado {
+      --borda: #22ff1e;
+    }
+
+    .pino.dica {
+      --borda: #ffc107;
+    }
+
+    .pino.selecionado .haste,
+    .pino.selecionado .base,
+    .pino.dica .haste,
+    .pino.dica .base,
+    .pino.completo .base {
+      filter: drop-shadow(0 0 5px var(--borda));
+    }
+
+    .pino:focus-visible .area {
+      stroke: white;
+      stroke-width: 2;
+      stroke-dasharray: 6 4;
+    }
+
+    /* ----------------------------------------------------------------- Discos */
+    .disco {
+      pointer-events: none;
+    }
+
+    .disco .corpo {
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 1;
+    }
+
+    .disco .brilho {
+      fill: white;
+      opacity: 0.3;
+    }
+
+    /* Na vitória, os discos pulam em onda, pino por pino */
+    .venceu .pulo {
+      animation: pulo 0.5s ease-in-out calc(var(--onda) * 70ms) 2;
+    }
+
+    @keyframes pulo {
+      50% {
+        transform: translateY(-18px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .venceu .pulo {
+        animation: none;
+      }
+    }
+
+    /* Altura fixa, para o jogo não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes button,
+    #acao {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #modo:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+
+      .pino:not(.selecionado, .dica, .completo):hover {
+        --borda: #bdbdbd;
+      }
+    }
+
+    /* Celular em pé: três botões em cima e dois embaixo */
+    @media (max-width: 640px) {
+      #botoes {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      #botoes button {
+        grid-column: span 2;
+        padding: 0 4px;
+      }
+
+      #botoes button:nth-child(n + 4) {
+        grid-column: span 3;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #acao {
+        max-width: 50%;
+        padding: 0 12px;
+      }
+    }
+
+    /* Celular deitado: jogo à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      header {
+        column-gap: 12px;
+      }
+
+      #telaCheia {
+        height: 36px;
+        margin: -4px 0;
+        background: none;
+      }
+
+      #aviso {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button,
+      #botoes button:nth-child(n + 4) {
+        grid-column: auto;
+        padding: 0 4px;
+      }
+
+      #botoes #novo {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
+    <div id="placar">Jogadas: <b id="jogadas"></b> &nbsp; Mínimo: <b id="minimo"></b> &nbsp; Vitórias: <b id="vitorias"></b></div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="palco">
+    <svg id="jogo" xmlns="http://www.w3.org/2000/svg">
+      <defs id="gradientes"></defs>
+      <g id="camadaPinos"></g>
+      <g id="camadaDiscos"></g>
+    </svg>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="desfazer">Desfazer</button>
+    <button id="refazer">Refazer</button>
+    <button id="reiniciar">Reiniciar</button>
+    <button id="dica">Dica</button>
+    <button id="novo">Novo jogo</button>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------ Regras
+    // Uma posição é um array de pinos; cada pino é um array de discos, de baixo para cima.
+    // Um disco é um número: disco = cor * tamanhos + tamanho, com o tamanho 0 sendo o menor.
+    // Só o disco de cima se move, e ele nunca fica sobre um disco menor (sobre um do mesmo
+    // tamanho, pode). No modo normal há uma cor só e a torre começa no primeiro pino; no
+    // modo de cores, os discos começam misturados e cada cor precisa da sua própria torre.
+    const PINOS = 3;
+
+    const CORES = [
+      { nome: 'vermelho', hex: '#e53935' },
+      { nome: 'laranja', hex: '#fb8c00' },
+      { nome: 'amarelo', hex: '#fdd835' },
+      { nome: 'verde', hex: '#43a047' },
+      { nome: 'ciano', hex: '#26c6da' },
+      { nome: 'azul', hex: '#1e88e5' },
+      { nome: 'roxo', hex: '#8e24aa' },
+      { nome: 'rosa', hex: '#f48fb1' }
+    ];
+    const CORES_DO_MODO_CORES = [0, 5, 2];   // vermelho, azul e amarelo
+
+    const MODOS = [
+      ...[3, 4, 5, 6, 7, 8].map(n => ({ id: 'normal' + n, grupo: 'Normal', nome: `Normal: ${n} discos`, cores: 1, tamanhos: n })),
+      ...[[2, 3], [3, 2], [2, 4], [3, 3], [2, 5]].map(([cores, tamanhos]) => ({
+        id: `${cores}x${tamanhos}`, grupo: 'Cores', nome: `${cores} cores: ${cores * tamanhos} discos`, cores, tamanhos
+      }))
+    ];
+    const MODO_INICIAL = '2x3';
+
+    const topo = pino => pino[pino.length - 1];
+
+    let modo;
+    const tamanhoDe = disco => disco % modo.tamanhos;
+    const corDe = disco => Math.floor(disco / modo.tamanhos);
+    const totalDeDiscos = () => modo.cores * modo.tamanhos;
+
+    function vale(pinos, de, para) {
+      return de !== para && pinos[de].length > 0 &&
+        (!pinos[para].length || tamanhoDe(topo(pinos[para])) >= tamanhoDe(topo(pinos[de])));
+    }
+
+    function aplicar(pinos, de, para) {
+      const novo = pinos.map(pino => pino.slice());
+      novo[para].push(novo[de].pop());
+      return novo;
+    }
+
+    // Um pino com todos os discos de uma cor, e só eles
+    const completo = pino => pino.length === modo.tamanhos && modo.cores > 1 && pino.every(d => corDe(d) === corDe(pino[0]));
+
+    // ---------------------------------------------------------- Solucionador
+    // Os discos de tamanhos diferentes nunca se atrapalham na ordem: num pino, os maiores
+    // estão sempre embaixo. Então, para cada tamanho, basta saber em que pino está cada cor
+    // e em que ordem (quando há discos iguais no mesmo pino). Isso é uma "configuração", e
+    // a posição inteira vira um número: um dígito por tamanho, na base do total de
+    // configurações. Com isso dá para visitar todas as posições possíveis (no máximo umas
+    // 250 mil) a partir das posições finais e guardar quantas jogadas faltam em cada uma.
+    // Assim o jogo sabe o mínimo de jogadas e a melhor dica de qualquer posição.
+    const SEM_DISTANCIA = 0xffff;
+    const motores = new Map();
+
+    function criarMotor({ cores, tamanhos, grupo }) {
+      const normal = grupo === 'Normal';
+      // Todas as configurações de um tamanho: as cores em listas, uma por pino
+      const configs = [];
+      const indice = new Map();
+      (function gerar(listas, cor) {
+        if (cor === cores) {
+          indice.set(JSON.stringify(listas), configs.length);
+          configs.push(listas.map(lista => lista.slice()));
+          return;
+        }
+        for (const lista of listas) {
+          for (let pos = 0; pos <= lista.length; pos++) {
+            lista.splice(pos, 0, cor);
+            gerar(listas, cor + 1);
+            lista.splice(pos, 1);
+          }
+        }
+      })(Array.from({ length: PINOS }, () => []), 0);
+
+      const m = configs.length;
+      const pot = [];
+      for (let s = 0, v = 1; s <= tamanhos; s++, v *= m) pot.push(v);
+      const total = pot[tamanhos];
+
+      // troca[(config * PINOS + de) * PINOS + para]: a configuração depois de levar o
+      // disco de cima desse tamanho de um pino para o outro
+      const troca = new Int32Array(m * PINOS * PINOS).fill(-1);
+      configs.forEach((config, d) => {
+        for (let de = 0; de < PINOS; de++) for (let para = 0; para < PINOS; para++) {
+          if (de === para || !config[de].length) continue;
+          const nova = config.map(lista => lista.slice());
+          nova[para].push(nova[de].pop());
+          troca[(d * PINOS + de) * PINOS + para] = indice.get(JSON.stringify(nova));
+        }
+      });
+      const vazio = configs.map(config => config.map(lista => !lista.length));
+
+      // Busca em largura a partir de todas as posições finais: cada cor sozinha num pino
+      // (no modo normal, a torre em qualquer pino que não seja o primeiro)
+      const dist = new Uint16Array(total).fill(SEM_DISTANCIA);
+      const fila = new Int32Array(total);
+      let inicio = 0, fim = 0;
+      configs.forEach((config, d) => {
+        if (!config.every(lista => lista.length <= 1) || (normal && config[0].length)) return;
+        let codigo = 0;
+        for (let s = 0; s < tamanhos; s++) codigo += d * pot[s];
+        dist[codigo] = 0;
+        fila[fim++] = codigo;
+      });
+      const menor = new Int32Array(PINOS);
+      const digitos = new Int32Array(tamanhos);
+      while (inicio < fim) {
+        const codigo = fila[inicio++];
+        const proxima = dist[codigo] + 1;
+        // O disco de cima de cada pino é o de menor tamanho que está nele
+        menor.fill(tamanhos);
+        let resto = codigo;
+        for (let s = 0; s < tamanhos; s++) {
+          const d = resto % m;
+          resto = (resto - d) / m;
+          digitos[s] = d;
+          for (let p = 0; p < PINOS; p++) if (!vazio[d][p] && menor[p] === tamanhos) menor[p] = s;
+        }
+        for (let de = 0; de < PINOS; de++) {
+          const s = menor[de];
+          if (s === tamanhos) continue;
+          for (let para = 0; para < PINOS; para++) {
+            if (para === de || menor[para] < s) continue;
+            const vizinho = codigo + (troca[(digitos[s] * PINOS + de) * PINOS + para] - digitos[s]) * pot[s];
+            if (dist[vizinho] === SEM_DISTANCIA) {
+              dist[vizinho] = proxima;
+              fila[fim++] = vizinho;
+            }
+          }
+        }
+      }
+      return { indice, pot, dist };
+    }
+
+    function motor() {
+      if (!motores.has(modo.id)) motores.set(modo.id, criarMotor(modo));
+      return motores.get(modo.id);
+    }
+
+    function codigoDe(pinos) {
+      const { indice, pot } = motor();
+      const listas = Array.from({ length: modo.tamanhos }, () => pinos.map(() => []));
+      pinos.forEach((pino, p) => pino.forEach(disco => listas[tamanhoDe(disco)][p].push(corDe(disco))));
+      return listas.reduce((codigo, config, s) => codigo + indice.get(JSON.stringify(config)) * pot[s], 0);
+    }
+
+    // Quantas jogadas faltam, no mínimo
+    const faltam = pinos => motor().dist[codigoDe(pinos)];
+    const resolvido = pinos => faltam(pinos) === 0;
+
+    // Uma jogada que deixa a posição mais perto do fim
+    function melhorJogada(pinos) {
+      const agora = faltam(pinos);
+      for (let de = 0; de < PINOS; de++) for (let para = 0; para < PINOS; para++) {
+        if (vale(pinos, de, para) && faltam(aplicar(pinos, de, para)) < agora) return [de, para];
+      }
+      return null;
+    }
+
+    // Todos os discos no primeiro pino, do maior para o menor; os do mesmo tamanho, com as
+    // cores em ordem sorteada
+    function sortear() {
+      const torre = [];
+      for (let s = modo.tamanhos - 1; s >= 0; s--) {
+        const cores = [...Array(modo.cores).keys()];
+        for (let i = cores.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cores[i], cores[j]] = [cores[j], cores[i]];
+        }
+        for (const cor of cores) torre.push(cor * modo.tamanhos + s);
+      }
+      return [torre, ...Array.from({ length: PINOS - 1 }, () => [])];
+    }
+
+    // ---------------------------------------------------------- Estado do jogo
+    const VITORIAS_PARA_SUBIR = 3;   // a cada 3 vitórias, o jogo sugere o próximo modo
+    const $ = id => document.getElementById(id);
+
+    let desafio;              // posição inicial da partida
+    let minimo;               // menor número de jogadas para resolver o desafio
+    let historico;            // todas as posições da partida
+    let movimentos;           // movimentos[k] leva de historico[k] a historico[k + 1]: [de, para]
+    let posicao;              // qual posição está na tela
+    let selecionado = null;   // pino de onde o disco vai sair
+    let dicaAtual = null;     // [de, para] sugerido, destacado em amarelo
+    let teveAjuda;            // partida com dica não conta vitória
+    let pontuou;              // cada partida só conta uma vitória
+    let festa = null;         // relógio da animação de vitória
+
+    const atual = () => historico[posicao];
+
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function ler(nome) {
+      try {
+        return localStorage.getItem('torreHanoi.' + nome);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nome, valor) {
+      try {
+        localStorage.setItem('torreHanoi.' + nome, valor);
+      } catch (e) { }
+    }
+
+    const lerVitorias = () => Number(ler('vitorias.' + modo.id)) || 0;
+
+    // ------------------------------------------------------------- Geometria
+    // Medidas em unidades do SVG. A altura dos discos e a largura das colunas se ajustam
+    // ao formato da tela: no celular em pé, os discos ficam mais altos e as colunas mais
+    // estreitas, para o jogo aproveitar o espaço.
+    const COLUNA_MINIMA = 150;
+    const COLUNA_MAXIMA = 220;
+    const MARGEM = 8;
+    const DISCO_MINIMO = 18;        // altura do disco
+    const DISCO_MAXIMO = 40;
+    const ACIMA = 12;               // distância entre o topo do pino e o disco erguido
+    const FOLGA = 14;               // quanto o pino passa da torre mais alta possível
+    const BASE = 14;
+    // Altura total = (discos + 1) * altura do disco + FIXO
+    const FIXO = 6 + ACIMA + FOLGA + BASE + 4;
+    const ESCALA_MAXIMA = 1.6;
+    const SVG = 'http://www.w3.org/2000/svg';
+
+    let layout = null;     // { pinos: [x], disco, topoDoPino, base, erguido }
+    let pinosSvg = [];     // um <g> para cada pino
+    let discosSvg = [];    // um <g> para cada disco, pelo número do disco
+    let especial = null;   // { disco, de, para } da última jogada, que faz o caminho por cima
+
+    function elemento(nome, atributos = {}) {
+      const el = document.createElementNS(SVG, nome);
+      for (const [chave, valor] of Object.entries(atributos)) el.setAttribute(chave, valor);
+      return el;
+    }
+
+    function atributos(el, valores) {
+      for (const [chave, valor] of Object.entries(valores)) el.setAttribute(chave, valor);
+    }
+
+    function misturar(hex, alvo, t) {
+      const de = hex.match(/\w\w/g).map(h => parseInt(h, 16));
+      const para = alvo.match(/\w\w/g).map(h => parseInt(h, 16));
+      return '#' + de.map((v, i) => Math.round(v + (para[i] - v) * t).toString(16).padStart(2, '0')).join('');
+    }
+
+    // Discos com luz vindo de cima
+    function criarGradientes() {
+      $('gradientes').replaceChildren(...CORES.map(({ hex }, cor) => {
+        const gradiente = elemento('linearGradient', { id: 'cor' + cor, x1: 0, y1: 0, x2: 0, y2: 1 });
+        gradiente.append(
+          elemento('stop', { offset: 0, 'stop-color': misturar(hex, '#ffffff', 0.35) }),
+          elemento('stop', { offset: 0.45, 'stop-color': hex }),
+          elemento('stop', { offset: 1, 'stop-color': misturar(hex, '#000000', 0.4) })
+        );
+        return gradiente;
+      }));
+    }
+
+    // Índice em CORES: no modo normal, cada tamanho tem uma cor, como no brinquedo
+    const paletaDe = disco => modo.cores === 1 ? tamanhoDe(disco) : CORES_DO_MODO_CORES[corDe(disco)];
+    const nomeDoDisco = disco => modo.cores === 1
+      ? `disco ${tamanhoDe(disco) + 1}`
+      : `${CORES[paletaDe(disco)].nome} ${tamanhoDe(disco) + 1}`;
+
+    function criarPinos() {
+      pinosSvg = [];
+      for (let i = 0; i < PINOS; i++) {
+        const pino = elemento('g', { class: 'pino', tabindex: 0, role: 'button' });
+        pino.append(
+          elemento('rect', { class: 'area', rx: 10 }),
+          elemento('rect', { class: 'haste', rx: 5 }),
+          elemento('rect', { class: 'base', rx: 5 })
+        );
+        pino.addEventListener('click', () => clicarPino(i));
+        pino.addEventListener('keydown', evento => {
+          if (evento.key === 'Enter' || evento.key === ' ') {
+            evento.preventDefault();
+            clicarPino(i);
+          }
+        });
+        pinosSvg.push(pino);
+      }
+      $('camadaPinos').replaceChildren(...pinosSvg);
+    }
+
+    function criarDiscos() {
+      discosSvg = [];
+      for (let disco = 0; disco < totalDeDiscos(); disco++) {
+        const el = elemento('g', { class: 'disco' });
+        const pulo = elemento('g', { class: 'pulo' });
+        pulo.append(
+          elemento('rect', { class: 'corpo', fill: `url(#cor${paletaDe(disco)})` }),
+          elemento('rect', { class: 'brilho' })
+        );
+        el.append(pulo);
+        discosSvg.push(el);
+      }
+      $('camadaDiscos').replaceChildren(...discosSvg);
+    }
+
+    // Escolhe a altura dos discos e a escala para o jogo ficar o maior possível na tela
+    function calcularLayout() {
+      const { width, height } = $('palco').getBoundingClientRect();
+      if (!modo || !width || !height) return;
+      const n = totalDeDiscos();
+      const limitar = (valor, minimo, maximo) => Math.max(minimo, Math.min(maximo, valor));
+      // Primeiro os discos crescem; se ainda sobrar altura, as colunas estreitam
+      const proporcao = height / width;
+      const disco = limitar((proporcao * (PINOS * COLUNA_MAXIMA + 2 * MARGEM) - FIXO) / (n + 1), DISCO_MINIMO, DISCO_MAXIMO);
+      const altura = (n + 1) * disco + FIXO;
+      const coluna = limitar((altura / proporcao - 2 * MARGEM) / PINOS, COLUNA_MINIMA, COLUNA_MAXIMA);
+      const largura = PINOS * coluna + 2 * MARGEM;
+      const escala = Math.min(width / largura, height / altura, ESCALA_MAXIMA);
+
+      const erguido = 6 + disco / 2;
+      const topoDoPino = 6 + disco + ACIMA;
+      const base = topoDoPino + FOLGA + n * disco;
+      const pinos = Array.from({ length: PINOS }, (_, i) => MARGEM + (i + 0.5) * coluna);
+      layout = { pinos, disco, erguido, topoDoPino, base };
+
+      const svg = $('jogo');
+      svg.setAttribute('viewBox', `0 0 ${largura} ${altura}`);
+      svg.setAttribute('width', Math.floor(largura * escala));
+      svg.setAttribute('height', Math.floor(altura * escala));
+
+      pinosSvg.forEach((pino, i) => {
+        pino.setAttribute('transform', `translate(${pinos[i]} 0)`);
+        const [area, haste, placa] = pino.children;
+        atributos(area, { x: -coluna / 2 + 2, y: 2, width: coluna - 4, height: altura - 4 });
+        atributos(haste, { x: -5, y: topoDoPino, width: 10, height: base - topoDoPino + 2 });
+        atributos(placa, { x: -coluna / 2 + 10, y: base, width: coluna - 20, height: BASE });
+      });
+
+      // Do menor ao maior disco, a largura cresce em passos iguais
+      const alturaDoDisco = disco - 3;
+      const larguraMaxima = coluna - 20;
+      const larguraMinima = Math.max(0.3 * coluna, alturaDoDisco + 12);
+      const passo = (larguraMaxima - larguraMinima) / (modo.tamanhos - 1);
+      discosSvg.forEach((el, d) => {
+        const w = larguraMinima + tamanhoDe(d) * passo;
+        const [corpo, brilho] = el.firstChild.children;
+        const rx = Math.min(alturaDoDisco / 2, 9);
+        atributos(corpo, { x: -w / 2, y: -alturaDoDisco / 2, width: w, height: alturaDoDisco, rx });
+        atributos(brilho, {
+          x: -w / 2 + rx, y: -alturaDoDisco / 2 + 3, width: w - 2 * rx,
+          height: Math.max(2, alturaDoDisco * 0.16), rx: 2
+        });
+        delete el.posicao;
+      });
+      desenharDiscos(false);
+    }
+
+    // Onde fica cada disco: no pino ou, se for o de cima do pino escolhido, erguido acima dele
+    function lugarDoDisco(pino, indice, quantos) {
+      const x = layout.pinos[pino];
+      if (pino === selecionado && indice === quantos - 1) return [x, layout.erguido];
+      return [x, layout.base - (indice + 0.5) * layout.disco];
+    }
+
+    const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const translate = ([x, y]) => `translate(${x}px, ${y}px)`;
+
+    // Põe cada disco no seu lugar. O da última jogada sobe, atravessa por cima e desce no
+    // pino de destino; os demais só deslizam (ao erguer ou baixar).
+    // É só visual: a jogada já foi feita, então o jogador não precisa esperar.
+    function desenharDiscos(animar = true) {
+      if (!layout) return;
+      animar = animar && !semAnimacao();
+      atual().forEach((pino, p) => pino.forEach((disco, indice) => {
+        const el = discosSvg[disco];
+        const destino = lugarDoDisco(p, indice, pino.length);
+        const origem = el.posicao;
+        el.posicao = destino;
+        el.style.setProperty('--onda', p);
+        el.style.transform = translate(destino);
+        if (el.animacao) el.animacao.cancel();
+        if (!animar || !origem) return;
+
+        if (especial && especial.disco === disco) {
+          const pontos = [origem, [origem[0], layout.erguido], [destino[0], layout.erguido], destino];
+          const tempos = [0.5, 0.3, 0.5].map((porUnidade, i) =>
+            40 + porUnidade * Math.hypot(pontos[i + 1][0] - pontos[i][0], pontos[i + 1][1] - pontos[i][1]));
+          const total = tempos[0] + tempos[1] + tempos[2];
+          const suaves = ['ease-out', 'ease-in-out', 'ease-in'];
+          let decorrido = 0;
+          const quadros = pontos.map((ponto, i) => {
+            const quadro = { transform: translate(ponto), offset: decorrido / total };
+            if (i < 3) {
+              quadro.easing = suaves[i];
+              decorrido += tempos[i];
+            }
+            return quadro;
+          });
+          el.animacao = el.animate(quadros, { duration: total });
+        } else if (origem[0] !== destino[0] || origem[1] !== destino[1]) {
+          el.animacao = el.animate(
+            [{ transform: translate(origem) }, { transform: translate(destino) }],
+            { duration: 140, easing: 'ease-out' });
+        }
+      }));
+      especial = null;
+    }
+
+    function desenhar() {
+      const pinos = atual();
+      pinosSvg.forEach((el, i) => {
+        const pino = pinos[i];
+        const pronto = completo(pino);
+        el.classList.toggle('completo', pronto);
+        el.classList.toggle('selecionado', i === selecionado);
+        el.classList.toggle('dica', !!dicaAtual && dicaAtual.includes(i));
+        el.style.setProperty('--cor', pronto ? CORES[paletaDe(pino[0])].hex : '');
+        const descricao = pino.length ? pino.map(nomeDoDisco).join(', ') : 'vazio';
+        el.setAttribute('aria-label', `Pino ${i + 1}, de baixo para cima: ${descricao}` +
+          (pronto ? ' (completo)' : '') + (i === selecionado ? ' (selecionado)' : ''));
+      });
+      desenharDiscos();
+
+      $('jogadas').textContent = posicao;
+      $('minimo').textContent = minimo;
+      $('vitorias').textContent = lerVitorias();
+      $('desfazer').disabled = posicao === 0;
+      $('refazer').disabled = posicao === historico.length - 1;
+      $('reiniciar').disabled = posicao === 0;
+      $('dica').disabled = resolvido(pinos);
+    }
+
+    // ---------------------------------------------------------------- Avisos
+    function avisar(texto, textoAcao, acao) {
+      $('mensagem').textContent = texto;
+      $('acao').hidden = !acao;
+      $('acao').textContent = textoAcao || '';
+      $('acao').onclick = acao || null;
+    }
+
+    function avisarSituacao() {
+      if (resolvido(atual())) {
+        avisarVitoria();
+      } else if (posicao === 0 && selecionado === null) {
+        avisar(modo.cores === 1
+          ? 'Leve a torre inteira para outro pino. Um disco nunca fica sobre um menor.'
+          : 'Separe as cores, uma torre para cada. Um disco nunca fica sobre um menor.');
+      } else if (posicao === 0) {
+        avisar('Agora escolha para onde levar.');
+      } else {
+        avisar('');
+      }
+    }
+
+    function avisarVitoria() {
+      const texto = posicao === minimo
+        ? `Perfeito! Resolvido no mínimo de ${minimo} jogadas!`
+        : `Parabéns! Resolvido em ${posicao} jogadas (o mínimo é ${minimo}).`;
+      const proximo = MODOS[MODOS.indexOf(modo) + 1];
+      if (proximo && !teveAjuda && lerVitorias() % VITORIAS_PARA_SUBIR === 0) {
+        avisar(texto, `Ir para ${proximo.nome}`, () => mudarModo(proximo));
+      } else {
+        avisar(texto, 'Novo jogo', novoJogo);
+      }
+    }
+
+    // ---------------------------------------------------------------- Jogadas
+    // Cancela o que estiver em andamento antes de qualquer ação do jogador
+    function interromper() {
+      clearTimeout(festa);
+      $('jogo').classList.remove('venceu');
+      selecionado = null;
+      dicaAtual = null;
+    }
+
+    function clicarPino(pino) {
+      const pinos = atual();
+      if (resolvido(pinos)) return;
+      const anterior = selecionado;
+      interromper();
+
+      if (anterior === null) {
+        if (!pinos[pino].length) {
+          avisar('Esse pino está vazio. Escolha um com discos.');
+        } else {
+          selecionado = pino;
+          avisarSituacao();
+        }
+      } else if (anterior === pino) {
+        avisarSituacao();
+      } else if (vale(pinos, anterior, pino)) {
+        jogar(anterior, pino);
+        return;
+      } else {
+        // Não dá para levar até lá: o pino clicado passa a ser o escolhido
+        selecionado = pino;
+        avisar('Um disco não pode ficar sobre um menor.');
+      }
+      desenhar();
+    }
+
+    function jogar(de, para) {
+      especial = { disco: topo(atual()[de]), de, para };
+      historico = historico.slice(0, posicao + 1);
+      movimentos = movimentos.slice(0, posicao);
+      historico.push(aplicar(atual(), de, para));
+      movimentos.push([de, para]);
+      posicao++;
+      mostrarPosicao();
+    }
+
+    // Uma jogada para trás ou para a frente é animada; saltos maiores, não
+    function irPara(nova) {
+      interromper();
+      if (nova === posicao + 1) {
+        const [de, para] = movimentos[posicao];
+        especial = { disco: topo(atual()[de]), de, para };
+      } else if (nova === posicao - 1) {
+        const [de, para] = movimentos[nova];
+        especial = { disco: topo(atual()[para]), de: para, para: de };
+      } else {
+        for (const el of discosSvg) delete el.posicao;
+      }
+      posicao = nova;
+      mostrarPosicao();
+    }
+
+    function mostrarPosicao() {
+      if (resolvido(atual())) comemorar();
+      avisarSituacao();
+      desenhar();
+    }
+
+    function comemorar() {
+      if (!teveAjuda && !pontuou) {
+        pontuou = true;
+        salvar('vitorias.' + modo.id, lerVitorias() + 1);
+      }
+      // Espera o último disco pousar
+      festa = setTimeout(() => $('jogo').classList.add('venceu'), 700);
+    }
+
+    function comecar() {
+      interromper();
+      historico = [desafio];
+      movimentos = [];
+      posicao = 0;
+      teveAjuda = false;
+      for (const el of discosSvg) delete el.posicao;
+      mostrarPosicao();
+    }
+
+    function novoJogo() {
+      desafio = sortear();
+      minimo = faltam(desafio);
+      pontuou = false;
+      comecar();
+    }
+
+    function mudarModo(novo) {
+      modo = novo;
+      salvar('modo', modo.id);
+      $('modo').value = modo.id;
+      interromper();
+      criarPinos();
+      criarDiscos();
+      historico = [Array.from({ length: PINOS }, () => [])];
+      posicao = 0;
+      calcularLayout();
+      novoJogo();
+    }
+
+    // ------------------------------------------------------------------ Ajuda
+    function pedirDica() {
+      interromper();
+      teveAjuda = true;
+      dicaAtual = melhorJogada(atual());
+      if (dicaAtual) {
+        selecionado = dicaAtual[0];
+        avisar('Leve o disco erguido para o pino em amarelo.');
+      }
+      desenhar();
+    }
+
+    // ------------------------------------------------------------- Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+
+    // ----------------------------------------------------------------- Início
+    $('desfazer').addEventListener('click', () => irPara(posicao - 1));
+    $('refazer').addEventListener('click', () => irPara(posicao + 1));
+    $('reiniciar').addEventListener('click', comecar);
+    $('dica').addEventListener('click', pedirDica);
+    $('novo').addEventListener('click', novoJogo);
+    $('modo').addEventListener('change', () => mudarModo(MODOS.find(m => m.id === $('modo').value)));
+
+    // Ctrl+Z desfaz, Ctrl+Y (ou Ctrl+Shift+Z) refaz, Esc solta o pino escolhido e as teclas
+    // 1, 2 e 3 escolhem os pinos
+    document.addEventListener('keydown', evento => {
+      const tecla = evento.key.toLowerCase();
+      if ((evento.ctrlKey || evento.metaKey) && (tecla === 'z' || tecla === 'y')) {
+        evento.preventDefault();
+        const refazer = tecla === 'y' || evento.shiftKey;
+        if (!$(refazer ? 'refazer' : 'desfazer').disabled) irPara(posicao + (refazer ? 1 : -1));
+      } else if (evento.key === 'Escape' && selecionado !== null) {
+        interromper();
+        avisarSituacao();
+        desenhar();
+      } else if (/^[1-9]$/.test(evento.key) && Number(evento.key) <= PINOS &&
+        !evento.ctrlKey && !evento.metaKey && !evento.altKey && evento.target.tagName !== 'SELECT') {
+        clicarPino(Number(evento.key) - 1);
+      }
+    });
+
+    new ResizeObserver(calcularLayout).observe($('palco'));
+
+    for (const grupo of ['Normal', 'Cores']) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = grupo;
+      for (const m of MODOS.filter(m => m.grupo === grupo)) optgroup.append(new Option(m.nome, m.id));
+      $('modo').append(optgroup);
+    }
+    criarGradientes();
+    mudarModo(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL));
+  </script>
+</body>
+
+</html>

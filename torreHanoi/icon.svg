@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#ecf0f1" />
+  <g fill="#bdc3c7">
+    <rect x="18.5" y="30" width="5" height="54" rx="2.5" />
+    <rect x="47.5" y="30" width="5" height="54" rx="2.5" />
+    <rect x="76.5" y="30" width="5" height="54" rx="2.5" />
+    <rect x="4" y="82" width="92" height="7" rx="3.5" />
+  </g>
+  <!-- A torre vermelha recebe o último disco; a azul já está pronta -->
+  <g stroke="#00000033" stroke-width="0.8">
+    <rect x="34" y="70" width="32" height="12" rx="6" fill="#e53935" />
+    <rect x="39" y="58" width="22" height="12" rx="6" fill="#e53935" />
+    <rect x="44" y="12" width="12" height="12" rx="6" fill="#e53935" />
+    <rect x="63" y="70" width="32" height="12" rx="6" fill="#1e88e5" />
+    <rect x="68" y="58" width="22" height="12" rx="6" fill="#1e88e5" />
+    <rect x="73" y="46" width="12" height="12" rx="6" fill="#1e88e5" />
+  </g>
+</svg>

@@ -26,3 +26,7 @@ Aquele quebra-cabeça de separar bolinhas coloridas em tubos de ensaio, ótimo p
 ## Quebra-Cabeça - [quebraCabeca.html](https://diogorbg.github.io/Projetos-Html/quebraCabeca/quebraCabeca.html)
 Um quebra-cabeça de verdade, de arrastar as peças, só que sem perder nenhuma embaixo do sofá. Puxe as peças da bandeja e solte perto do lugar certo para elas encaixarem sozinhas, ou deixe-as espalhadas pela mesa enquanto procura onde vão. São três formatos: as peças clássicas com dentes (de 9 a 36), um mosaico que parece vitral e uma colmeia de hexágonos, em que só a imagem diz onde cada peça entra. As peças são desenhadas na hora, então nenhuma partida se repete, e dá para montar até uma foto do seu celular. Quer saber como funciona? Está tudo [explicado aqui](quebraCabeca/README.md).\
 ![Quebra-Cabeça](quebraCabeca/quebraCabeca.png)
+
+## Torre de Hanói - [torreHanoi.html](https://diogorbg.github.io/Projetos-Html/torreHanoi/torreHanoi.html)
+A velha conhecida de passar a torre de um pino para outro, sem nunca pôr um disco sobre um menor. Além do modo normal, tem um modo com cores: os discos vêm em pares (ou trios) do mesmo tamanho, misturados numa torre só, e você precisa dar a cada cor a sua própria torre. O placar mostra o mínimo de jogadas de cada partida, e a dica sempre aponta o caminho mais curto, mesmo depois de você se perder. Quer saber como funciona? Está tudo [explicado aqui](torreHanoi/README.md).\
+![Torre de Hanói](torreHanoi/torreHanoi.png)
