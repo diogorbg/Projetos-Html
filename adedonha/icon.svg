@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#ecf0f1" />
+  <!-- Cronômetro com a letra sorteada -->
+  <g fill="#6366f1">
+    <rect x="42" y="4" width="16" height="8" rx="3" />
+    <rect x="46.5" y="10" width="7" height="8" />
+    <rect x="78" y="20" width="8" height="12" rx="3" transform="rotate(45 82 26)" />
+  </g>
+  <circle cx="50" cy="56" r="34" fill="#ffffff" stroke="#c7d2fe" stroke-width="7" />
+  <!-- Tempo que ainda resta -->
+  <circle cx="50" cy="56" r="34" fill="none" stroke="#6366f1" stroke-width="7" stroke-linecap="round" stroke-dasharray="149.54 213.63" transform="rotate(-90 50 56)" />
+  <path d="M36 74 L50 38 L64 74 M41.5 62 H58.5" fill="none" stroke="#1f2937" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

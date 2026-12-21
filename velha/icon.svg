@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#ecf0f1" />
+  <rect x="5.5" y="5.5" width="89" height="89" rx="6" fill="#bdc3c7" />
+  <g fill="#95a5a6">
+    <rect x="9" y="9" width="25" height="25" rx="4" />
+    <rect x="37.5" y="9" width="25" height="25" rx="4" />
+    <rect x="66" y="9" width="25" height="25" rx="4" />
+    <rect x="9" y="37.5" width="25" height="25" rx="4" />
+    <rect x="37.5" y="37.5" width="25" height="25" rx="4" />
+    <rect x="66" y="37.5" width="25" height="25" rx="4" />
+    <rect x="9" y="66" width="25" height="25" rx="4" />
+    <rect x="37.5" y="66" width="25" height="25" rx="4" />
+    <rect x="66" y="66" width="25" height="25" rx="4" />
+  </g>
+  <g>
+    <circle cx="21.5" cy="21.5" r="10.5" fill="#b3ff80" stroke="#338000" stroke-width="2.94" />
+    <path d="M21.5 14.99 L23.11 19.29 L27.69 19.49 L24.1 22.34 L25.33 26.77 L21.5 24.23 L17.67 26.77 L18.9 22.34 L15.31 19.49 L19.89 19.29 Z" fill="#338000" />
+    <circle cx="78.5" cy="78.5" r="8" fill="#b3ff80" stroke="#338000" stroke-width="2.24" />
+    <path d="M78.5 73.54 L79.72 76.81 L83.22 76.97 L80.48 79.14 L81.42 82.51 L78.5 80.58 L75.58 82.51 L76.52 79.14 L73.78 76.97 L77.28 76.81 Z" fill="#338000" />
+    <circle cx="78.5" cy="21.5" r="8" fill="#ffb380" stroke="#803300" stroke-width="2.24" />
+    <path d="M78.5 16.54 L79.72 19.81 L83.22 19.97 L80.48 22.14 L81.42 25.51 L78.5 23.58 L75.58 25.51 L76.52 22.14 L73.78 19.97 L77.28 19.81 Z" fill="#803300" />
+    <circle cx="21.5" cy="78.5" r="5.5" fill="#ffb380" stroke="#803300" stroke-width="1.54" />
+    <path d="M21.5 75.09 L22.34 77.34 L24.74 77.45 L22.86 78.94 L23.5 81.26 L21.5 79.93 L19.5 81.26 L20.14 78.94 L18.26 77.45 L20.66 77.34 Z" fill="#803300" />
+    <circle cx="78.5" cy="50" r="10.5" fill="#ffb380" stroke="#803300" stroke-width="2.94" />
+    <path d="M78.5 43.49 L80.11 47.79 L84.69 47.99 L81.1 50.84 L82.33 55.27 L78.5 52.73 L74.67 55.27 L75.9 50.84 L72.31 47.99 L76.89 47.79 Z" fill="#803300" />
+    <circle cx="50" cy="50" r="5.5" fill="#ffb380" stroke="#803300" stroke-width="1.54" />
+    <path d="M50 46.59 L50.84 48.84 L53.24 48.95 L51.36 50.44 L52 52.76 L50 51.43 L48 52.76 L48.64 50.44 L46.76 48.95 L49.16 48.84 Z" fill="#803300" />
+  </g>
+  <!-- A peça grande verde vai comer a pequena laranja e fechar a diagonal -->
+  <circle cx="56" cy="47" r="10.5" fill="#00000026" />
+  <circle cx="58" cy="40" r="10.5" fill="#b3ff80" stroke="#338000" stroke-width="2.94" />
+  <path d="M58 33.49 L59.61 37.79 L64.19 37.99 L60.6 40.84 L61.83 45.27 L58 42.73 L54.17 45.27 L55.4 40.84 L51.81 37.99 L56.39 37.79 Z" fill="#338000" />
+</svg>
