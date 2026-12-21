@@ -12,13 +12,18 @@
       box-sizing: border-box;
     }
 
-    /* Em pé: um jogador em cada ponta da tela, com o tabuleiro no meio */
+    /* Em pé: um jogador em cada ponta da tela, com o tabuleiro no meio.
+       O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da
+       janela e só corrige ao entrar e sair da tela cheia. Pelo mesmo motivo, as medidas
+       que dependem da janela usam --alturaJanela e --larguraJanela, medidas no próprio
+       corpo (veja medirJanela) */
     body {
+      position: fixed;
+      inset: 0;
       display: grid;
       grid-template: "j2" auto "palco" 1fr "j1" auto "barra" auto / 100%;
       gap: 12px;
-      height: 100vh;
-      height: 100dvh;
       margin: 0;
       padding: 12px;
       font-family: Arial, sans-serif;
@@ -130,8 +135,8 @@
     /* ---------------------------------------------------------------- Janelas */
     /* Sem espaço interno, para um clique no próprio dialog ser sempre fora da janela */
     dialog {
-      width: min(380px, 100vw - 24px);
-      max-height: calc(100dvh - 16px);
+      width: min(380px, var(--larguraJanela, 100vw) - 24px);
+      max-height: calc(var(--alturaJanela, 100dvh) - 16px);
       padding: 0;
       overflow: auto;
       color: #bdbdbd;
@@ -623,7 +628,7 @@
     /* Tela deitada: um jogador de cada lado do tabuleiro */
     @media (orientation: landscape) {
       body {
-        --largura: min((100dvh - 80px) * var(--proporcao), 60vw);
+        --largura: min((var(--alturaJanela, 100dvh) - 80px) * var(--proporcao), var(--larguraJanela, 100vw) * 0.6);
         grid-template: "barra barra barra" auto "j1 palco j2" 1fr / 1fr var(--largura) 1fr;
       }
 
@@ -651,7 +656,7 @@
     /* Celular deitado: a barra vai para baixo do jogador 1 */
     @media (orientation: landscape) and (max-height: 500px) {
       body {
-        --largura: min((100dvh - 24px) * var(--proporcao), 52vw);
+        --largura: min((var(--alturaJanela, 100dvh) - 24px) * var(--proporcao), var(--larguraJanela, 100vw) * 0.52);
         grid-template: "j1 palco j2" 1fr "barra palco ." auto / 1fr var(--largura) 1fr;
       }
 
@@ -706,7 +711,7 @@
       }
 
       dialog {
-        width: min(560px, 100vw - 24px);
+        width: min(560px, var(--larguraJanela, 100vw) - 24px);
       }
 
       dialog form {
@@ -777,7 +782,7 @@
 
       #qr {
         grid-area: qr;
-        width: min(220px, 100dvh - 100px);
+        width: min(220px, var(--alturaJanela, 100dvh) - 100px);
       }
     }
   </style>
@@ -1204,6 +1209,14 @@
     }
 
     // ------------------------------------------------------------------------ Tela
+    // O tamanho da janela para o CSS, medido no corpo, que fica preso às bordas dela
+    function medirJanela() {
+      const { width, height } = document.body.getBoundingClientRect();
+      document.body.style.setProperty('--larguraJanela', width + 'px');
+      document.body.style.setProperty('--alturaJanela', height + 'px');
+    }
+    new ResizeObserver(medirJanela).observe(document.body);
+
     function criarSvg(nome, atributos, pai) {
       const elemento = document.createElementNS('http://www.w3.org/2000/svg', nome);
       for (const a in atributos) elemento.setAttribute(a, atributos[a]);

@@ -12,12 +12,15 @@
       box-sizing: border-box;
     }
 
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da
+       janela e só corrige ao entrar e sair da tela cheia */
     body {
+      position: fixed;
+      inset: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      height: 100vh;
-      height: 100dvh;
       margin: 0;
       padding: 8px;
       overflow: hidden;
