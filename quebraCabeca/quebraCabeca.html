@@ -215,6 +215,22 @@
       cursor: grab;
     }
 
+    /* Enquanto o dedo arrasta a mesa ou faz pinça, o viewBox fica parado e o SVG só é
+       deslocado e escalado pelo CSS, numa camada própria, sem redesenhar as peças. Ele desenha
+       também o que está fora da tela, para não aparecer um vão ao arrastar; o palco corta. */
+    body.livre #palco {
+      overflow: hidden;
+    }
+
+    body.livre #jogo {
+      will-change: transform;
+      transform-origin: 0 0;
+    }
+
+    #jogo.movendo {
+      overflow: visible;
+    }
+
     .grupo image {
       pointer-events: none;
     }
@@ -1050,6 +1066,7 @@
     let fotoUrl = null;       // a foto do aparelho, como endereço blob:
     let grupos = [];          // na montagem livre: { pecas, tx, ty, r, el } das peças unidas
     let camera = null;        // na montagem livre: { cx, cy, k }, o centro da vista e px por unidade
+    let cameraNoSvg = null;   // durante um gesto na mesa: a câmera que ficou no viewBox
     let geracao = 0;          // muda a cada partida, e as animações da anterior param
     let animandoMesa = 0;     // animações que tomam a mesa inteira, e enquanto isso nada se pega
     let animacaoCamera = 0;   // muda quando a câmera passa a obedecer outra coisa
@@ -1348,14 +1365,16 @@
       ];
     }
 
-    // Conversões entre a tela (px) e o quadro (unidades)
+    // Conversões entre a tela (px) e o quadro (unidades). Mede o palco, e não o #jogo, porque
+    // o #jogo pode estar deslocado pelo CSS durante um gesto de câmera (os dois têm o mesmo
+    // tamanho e lugar fora disso)
     function paraQuadro(px, py) {
-      const r = $('jogo').getBoundingClientRect();
+      const r = $('palco').getBoundingClientRect();
       return [vista.x + (px - r.left) / vista.k, vista.y + (py - r.top) / vista.k];
     }
 
     function paraTela(x, y) {
-      const r = $('jogo').getBoundingClientRect();
+      const r = $('palco').getBoundingClientRect();
       return [r.left + (x - vista.x) * vista.k, r.top + (y - vista.y) * vista.k];
     }
 
@@ -1494,7 +1513,10 @@
     }
 
     function aoSoltar(e) {
-      if (toques.delete(e.pointerId)) return;
+      if (toques.delete(e.pointerId)) {
+        terminarGestoCamera();
+        return;
+      }
       if (!gesto || e.pointerId !== gesto.ponteiro) return;
       if (gesto.livre) {
         soltarLivre(e);
@@ -1542,7 +1564,10 @@
 
     // O ponteiro foi tomado pelo navegador (ou a tecla Esc foi usada): tudo volta para onde estava
     function cancelarGesto(e) {
-      if (e && toques.delete(e.pointerId)) return;
+      if (e && toques.delete(e.pointerId)) {
+        terminarGestoCamera();
+        return;
+      }
       if (!gesto || (e && e.pointerId !== gesto.ponteiro)) return;
       if (gesto.livre) {
         cancelarLivre();
@@ -1794,13 +1819,43 @@
     const limitarZoom = k => Math.min(Math.max(k, zoomBase() * ZOOM_MIN), zoomBase() * ZOOM_MAX);
     const cameraDoQuadro = () => ({ cx: LADO / 2, cy: LADO / 2, k: zoomBase() });
 
+    // A vista sempre segue a câmera. Fora de um gesto, o viewBox também; durante um gesto, o
+    // viewBox continua o do começo (cameraNoSvg) e o CSS leva o desenho até onde a câmera está:
+    // o ponto que no viewBox aparece em s vai para s·a + b, com a = k / k0.
     function aplicarCamera() {
       const { width, height } = $('palco').getBoundingClientRect();
       if (!width || !height) return;
       if (!(camera.k > 0) || !isFinite(camera.k)) camera.k = zoomBase();
       const k = camera.k, w = width / k, h = height / k;
       vista = { x: camera.cx - w / 2, y: camera.cy - h / 2, w, h, k };
+      if (cameraNoSvg) {
+        const c0 = cameraNoSvg, a = k / c0.k;
+        const bx = (c0.cx - camera.cx) * k + width / 2 * (1 - a);
+        const by = (c0.cy - camera.cy) * k + height / 2 * (1 - a);
+        $('jogo').style.transform = `translate(${numero(bx)}px, ${numero(by)}px) scale(${a})`;
+        return;
+      }
       $('jogo').setAttribute('viewBox', [vista.x, vista.y, w, h].map(numero).join(' '));
+    }
+
+    function comecarGestoCamera() {
+      if (cameraNoSvg) return;
+      cameraNoSvg = { ...camera };
+      $('jogo').classList.add('movendo');
+    }
+
+    // Sem aplicar a câmera: quem chama decide (no fim do gesto aplica; num jogo novo, não)
+    function soltarCamera() {
+      cameraNoSvg = null;
+      $('jogo').classList.remove('movendo');
+      $('jogo').style.transform = '';
+    }
+
+    // O último dedo saiu: o viewBox vai para a câmera atual e o CSS volta ao normal
+    function terminarGestoCamera() {
+      if (toques.size || !cameraNoSvg) return;
+      soltarCamera();
+      aplicarCamera();
     }
 
     // A câmera que mostra a caixa inteira, com folga, sem aproximar demais
@@ -1829,7 +1884,7 @@
 
     // Aproxima ou afasta sem tirar do lugar o ponto da mesa que está em (sx, sy) no palco
     function zoomEm(sx, sy, fator) {
-      const { width, height } = $('jogo').getBoundingClientRect();
+      const { width, height } = $('palco').getBoundingClientRect();
       const px = camera.cx + (sx - width / 2) / camera.k;
       const py = camera.cy + (sy - height / 2) / camera.k;
       camera.k = limitarZoom(camera.k * fator);
@@ -1864,7 +1919,7 @@
       const distancia = Math.hypot(agora.x - outro.x, agora.y - outro.y);
       camera.cx -= (meio[0] - meioAntes[0]) / camera.k;
       camera.cy -= (meio[1] - meioAntes[1]) / camera.k;
-      const r = $('jogo').getBoundingClientRect();
+      const r = $('palco').getBoundingClientRect();
       zoomEm(meio[0] - r.left, meio[1] - r.top, distanciaAntes > 0 ? distancia / distanciaAntes : 1);
     }
 
@@ -1938,6 +1993,7 @@
       } else {
         animacaoCamera++;
         toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        comecarGestoCamera();
       }
       $('jogo').setPointerCapture(e.pointerId);
     }
@@ -2309,6 +2365,7 @@
     function comecar(novoModo, novaImagem, partida = null) {
       cancelarGesto();
       toques.clear();
+      soltarCamera();
       geracao++; // as animações da partida anterior param aqui
       animandoMesa = 0;
       $('jogo').classList.remove('animando');
@@ -2534,7 +2591,7 @@
       if (!camera || animandoMesa) return;
       e.preventDefault();
       animacaoCamera++;
-      const r = $('jogo').getBoundingClientRect();
+      const r = $('palco').getBoundingClientRect();
       const linha = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       zoomEm(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * linha * 0.0015));
     }, { passive: false });
