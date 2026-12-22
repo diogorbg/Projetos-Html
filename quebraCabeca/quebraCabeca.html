@@ -144,6 +144,16 @@
       opacity: 0.3;
     }
 
+    /* Colmeia: em volta da grade, uma moldura com a imagem nas cores de verdade. Só o fundo
+       esmaecido confundia as cores na hora de comparar com as peças */
+    #contornoMoldura {
+      fill: none;
+      pointer-events: none;
+      stroke: rgba(255, 255, 255, 0.35);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+    }
+
     .solta {
       cursor: grab;
     }
@@ -210,7 +220,8 @@
       display: none;
     }
 
-    body.livre #jogo,
+    /* O espaço vazio não arrasta a mesa (só dois dedos ou o botão direito), então só as peças
+       mostram a mãozinha */
     .grupo {
       cursor: grab;
     }
@@ -716,9 +727,14 @@
           <stop offset="0.5" stop-color="white" stop-opacity="0.45" />
           <stop offset="1" stop-color="white" stop-opacity="0" />
         </linearGradient>
+        <clipPath id="corteMoldura">
+          <rect id="retanguloMoldura" rx="6" />
+        </clipPath>
         <g id="cortes"></g>
       </defs>
       <image id="fundoImagem" preserveAspectRatio="none" mask="url(#esfumado)" />
+      <image id="molduraImagem" preserveAspectRatio="none" clip-path="url(#corteMoldura)" />
+      <rect id="contornoMoldura" rx="6" />
       <path id="vagas" class="vagas" />
       <path id="linhasVagas" class="oculto" />
       <image id="imagemEncaixadas" preserveAspectRatio="none" clip-path="url(#corteEncaixadas)" />
@@ -781,6 +797,8 @@
     const ESPERA_PLACAR = 30000;
     // As linhas das vagas aparecem só no início de um jogo novo, por este tempo (ms)
     const TEMPO_LINHAS = 3000;
+    // Na colmeia, a largura da moldura em volta da grade, que mostra a imagem nas cores reais
+    const MOLDURA = 16;
 
     const MODOS = [
       { id: 'e3', nome: '3×3 · 9 peças', tipo: 'encaixe', n: 3 },
@@ -994,9 +1012,10 @@
     }
 
     // Colmeia: hexágonos em fileiras alternadas de `colunas` e `colunas - 1`, no meio de uma
-    // imagem maior. A grade é a maior que cabe no quadro, centrada nele.
+    // imagem maior. A grade é a maior que cabe no quadro com a moldura em volta, centrada nele.
     function gerarColmeia(colunas, fileiras) {
-      const raio = Math.min(LADO / (colunas * Math.sqrt(3)), LADO / (2 + 1.5 * (fileiras - 1)));
+      const util = LADO - 2 * MOLDURA;
+      const raio = Math.min(util / (colunas * Math.sqrt(3)), util / (2 + 1.5 * (fileiras - 1)));
       const largura = raio * Math.sqrt(3);
       const esquerda = (LADO - colunas * largura) / 2;
       const topo = (LADO - raio * (2 + 1.5 * (fileiras - 1))) / 2 + raio;
@@ -1310,14 +1329,28 @@
       $('vagas').setAttribute('d', tudo);
       $('linhasVagas').setAttribute('d', tudo);
       $('caminhoQuadro').setAttribute('d', tudo);
-      for (const el of [$('imagemEncaixadas'), $('fundoImagem')]) {
+      for (const el of [$('imagemEncaixadas'), $('fundoImagem'), $('molduraImagem')]) {
         el.setAttribute('href', imagem.arquivo);
         el.setAttribute('x', area.x);
         el.setAttribute('y', area.y);
         el.setAttribute('width', area.w);
         el.setAttribute('height', area.h);
       }
-      $('fundoImagem').style.display = modo.tipo === 'colmeia' ? '' : 'none';
+      const colmeia = modo.tipo === 'colmeia';
+      for (const id of ['fundoImagem', 'molduraImagem', 'contornoMoldura']) {
+        $(id).style.display = colmeia ? '' : 'none';
+      }
+      // A moldura vai da caixa da grade até MOLDURA além dela; por baixo das peças fica coberta,
+      // e aparece nos vãos da borda da grade e em volta dela
+      if (colmeia) {
+        const c = uniaoDeCaixas(pecas.map(p => p.caixa));
+        for (const el of [$('retanguloMoldura'), $('contornoMoldura')]) {
+          el.setAttribute('x', numero(c.x - MOLDURA));
+          el.setAttribute('y', numero(c.y - MOLDURA));
+          el.setAttribute('width', numero(c.w + 2 * MOLDURA));
+          el.setAttribute('height', numero(c.h + 2 * MOLDURA));
+        }
+      }
       $('miniImagem').src = imagem.arquivo;
       $('jogo').classList.remove('montado');
 
@@ -1750,7 +1783,9 @@
     // giradas r quartos de volta em torno de (0, 0) e deslocadas de (tx, ty). Assim, duas
     // partes se encaixam quando têm o mesmo giro e o mesmo deslocamento: juntas, elas são
     // um pedaço do quadro montado de novo.
-    const DICA_LIVRE = 'Toque numa peça para girar e arraste para unir.';
+    const dicaLivre = () => matchMedia('(pointer: coarse)').matches
+      ? 'Toque numa peça para girar e arraste para unir. Dois dedos movem a mesa.'
+      : 'Clique numa peça para girar e arraste para unir. O botão direito move a mesa.';
     const CENTRO_QUADRO = [LADO / 2, LADO / 2];
     let contadorCortes = 0;
 
@@ -1842,6 +1877,7 @@
       if (cameraNoSvg) return;
       cameraNoSvg = { ...camera };
       $('jogo').classList.add('movendo');
+      document.body.classList.add('arrastando');
     }
 
     // Sem aplicar a câmera: quem chama decide (no fim do gesto aplica; num jogo novo, não)
@@ -1849,6 +1885,7 @@
       cameraNoSvg = null;
       $('jogo').classList.remove('movendo');
       $('jogo').style.transform = '';
+      document.body.classList.remove('arrastando');
     }
 
     // O último dedo saiu: o viewBox vai para a câmera atual e o CSS volta ao normal
@@ -1902,11 +1939,32 @@
       if (camera && !animandoMesa) animarCamera(cameraPara(caixaDaMesa()), 350);
     }
 
-    // Um dedo (ou o mouse) no espaço vazio arrasta a mesa; dois dedos fazem pinça
+    // Dois dedos arrastam a mesa e fazem pinça; com o mouse, o botão direito arrasta. Um dedo
+    // sozinho não mexe na mesa: quase sempre a intenção era pegar uma peça e o dedo errou
+    // por pouco. Ele fica guardado esperando o segundo, e só arrasta (arrasta: true) depois
+    // que os dois dedos começaram juntos, para o gesto seguir se um deles sair antes.
+    function comecarArrasteMesa(e, arrasta) {
+      animacaoCamera++;
+      if (toques.size) arrasta = true;
+      toques.set(e.pointerId, { x: e.clientX, y: e.clientY, arrasta });
+      if (arrasta) for (const t of toques.values()) t.arrasta = true;
+      comecarGestoCamera();
+      $('jogo').setPointerCapture(e.pointerId);
+    }
+
+    // O segundo dedo chegou quando o primeiro estava numa peça: a peça volta e vira pinça
+    function virarPinca(e) {
+      const primeiro = gesto.ponteiro, [x, y] = gesto.ultimo;
+      cancelarLivre();
+      toques.set(primeiro, { x, y, arrasta: true });
+      comecarArrasteMesa(e, true);
+    }
+
     function moverCamera(e) {
-      const antes = toques.get(e.pointerId), agora = { x: e.clientX, y: e.clientY };
+      const antes = toques.get(e.pointerId), agora = { x: e.clientX, y: e.clientY, arrasta: antes.arrasta };
       toques.set(e.pointerId, agora);
       if (toques.size === 1) {
+        if (!agora.arrasta) return;
         camera.cx -= (agora.x - antes.x) / camera.k;
         camera.cy -= (agora.y - antes.y) / camera.k;
         aplicarCamera();
@@ -1977,7 +2035,25 @@
 
     // ------------------------------------------------------- Gestos na mesa
     function comecarLivre(e) {
-      if (gesto || animandoMesa || e.button > 0) return;
+      if (animandoMesa) return;
+      const mouse = e.pointerType === 'mouse';
+      // O botão direito (ou o do meio) arrasta a mesa, mesmo começando sobre uma peça
+      if (mouse && (e.button === 1 || e.button === 2)) {
+        if (gesto) return;
+        e.preventDefault();
+        comecarArrasteMesa(e, true);
+        return;
+      }
+      if (e.button > 0) return;
+      // O segundo dedo vira pinça mesmo se o primeiro caiu numa peça. Os dois dedos nunca
+      // tocam juntos; então, se a peça já saiu do lugar, só vira pinça logo no começo
+      if (gesto) {
+        if (gesto.livre && !mouse && !gesto.mouse && (!gesto.erguida || e.timeStamp - gesto.inicio < 250)) {
+          e.preventDefault();
+          virarPinca(e);
+        }
+        return;
+      }
       e.preventDefault();
       const el = e.target.closest('.grupo');
       const grupo = el && !toques.size ? grupos.find(g => g.el === el) : null;
@@ -1985,17 +2061,15 @@
         if (grupo.girando) return;
         const peca = Number(e.target.dataset.peca);
         gesto = {
-          livre: true, ponteiro: e.pointerId, grupo,
+          livre: true, ponteiro: e.pointerId, grupo, mouse, inicio: e.timeStamp,
           peca: Number.isInteger(peca) ? peca : grupo.pecas[0],
           x0: e.clientX, y0: e.clientY, ultimo: [e.clientX, e.clientY],
           p0: paraQuadro(e.clientX, e.clientY), t0: [grupo.tx, grupo.ty], erguida: false
         };
-      } else {
-        animacaoCamera++;
-        toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        comecarGestoCamera();
+        $('jogo').setPointerCapture(e.pointerId);
+      } else if (!mouse) {
+        comecarArrasteMesa(e, false);
       }
-      $('jogo').setPointerCapture(e.pointerId);
     }
 
     // A peça só é levantada depois que o ponteiro anda um pouco; antes disso, é um toque
@@ -2301,7 +2375,7 @@
         animandoMesa--;
         $('jogo').classList.remove('animando');
         for (const v of voos) aplicarGrupo(v.g);
-        avisar(DICA_LIVRE);
+        avisar(dicaLivre());
       });
     }
 
@@ -2446,7 +2520,7 @@
         ligarRelogio();
       } else {
         avisar(ehTroca() ? 'Arraste uma peça sobre outra para trocar as duas de lugar.'
-          : ehLivre() ? DICA_LIVRE : 'Arraste as peças da bandeja até o lugar certo.');
+          : ehLivre() ? dicaLivre() : 'Arraste as peças da bandeja até o lugar certo.');
       }
       salvar('modo', modo.id);
       salvar('imagem', imagem.id);

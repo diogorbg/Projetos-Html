@@ -29,7 +29,7 @@ O modo é escolhido no título do jogo.
 | **Colmeia** | 23 | Hexágonos iguais; só a imagem diz onde cada um entra |
 | **Livre** | 16, 36 ou 64 | As peças clássicas, sem quadro e com rotação |
 
-Na colmeia, a imagem é maior que o quadro e aparece esmaecida em volta dele, como uma pista do que falta montar.
+Na colmeia, a imagem é maior que o quadro. Logo em volta da grade, uma moldura mostra a imagem nas cores reais, para comparar com as peças; mais para fora, ela continua esmaecida, como uma pista do que falta montar.
 
 ### Montagem livre
 
@@ -38,7 +38,7 @@ Na colmeia, a imagem é maior que o quadro e aparece esmaecida em volta dele, co
 - O jogo começa **montado e explode**: as peças voam girando e caem espalhadas pela mesa.
 - **Toque** numa peça para girá-la um quarto de volta. **Arraste** para levá-la até a vizinha: se estiver no mesmo giro e perto do lugar certo, as duas se unem e passam a andar e girar juntas.
 - **Organizar** afasta as peças só o bastante para nenhuma ficar sobre outra e traz para perto as que ficaram muito longe. A arrumação do jogador fica como estava: as peças não trocam de lugar entre si, e os montes que ele separou continuam separados, só que mais próximos. Os grupos já montados ganham mais espaço em volta.
-- A mesa não tem fim. Arraste o espaço vazio para andar, use a roda do mouse ou dois dedos para aproximar e afastar, ou os botões no canto: **+**, **−** e o que mostra todas as peças.
+- A mesa não tem fim. Para andar, arraste com **dois dedos** (no computador, com o **botão direito** do mouse). Um dedo sozinho não move a mesa: quase sempre a intenção era pegar uma peça. Para aproximar e afastar, faça pinça com os dois dedos, use a roda do mouse ou os botões no canto: **+**, **−** e o que mostra todas as peças.
 
 Quando tudo se une, o quebra-cabeça desvira sozinho e vira a imagem inteira.
 
