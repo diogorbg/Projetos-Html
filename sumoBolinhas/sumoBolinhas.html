@@ -77,7 +77,7 @@
     }
 
     .lado.vez {
-      border-color: #ffd54f;
+      border-color: #bdbdbd;
     }
 
     .lado .nome {
@@ -99,11 +99,11 @@
     }
 
     .vaga.j1 {
-      background: radial-gradient(circle at 35% 35%, #ff8a80, #e53935 55%, #8e1b18);
+      background: radial-gradient(circle at 35% 35%, #80cbc4, #00897b 55%, #00403a);
     }
 
     .vaga.j2 {
-      background: radial-gradient(circle at 35% 35%, #90caf9, #1e88e5 55%, #0d3f78);
+      background: radial-gradient(circle at 35% 35%, #ffffff, #e0e0e0 55%, #8a8a8a);
     }
 
     #telaCheia {
@@ -140,6 +140,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
     }
 
     .bola {
@@ -244,7 +245,7 @@
       border: none;
       border-radius: 5px;
       color: white;
-      background-color: #7b3b26;
+      background-color: #00564d;
       touch-action: manipulation;
     }
 
@@ -274,7 +275,7 @@
 
     @media (hover: hover) {
       #botoes button:not(:disabled):hover {
-        background-color: #9a4c31;
+        background-color: #00796b;
       }
 
       #telaCheia:hover {
@@ -306,7 +307,7 @@
 
     dialog h3 {
       margin: 16px 0 4px;
-      color: #ffd54f;
+      color: #4db6ac;
       font-size: 1em;
     }
 
@@ -428,26 +429,25 @@
   <div id="palco">
     <svg id="tabuleiro" viewBox="-5.3 -4.6 10.6 9.2" role="img" aria-label="Arena hexagonal">
       <defs>
-        <radialGradient id="areia" cx="50%" cy="45%" r="60%">
-          <stop offset="0%" stop-color="#e8cf9a" />
-          <stop offset="100%" stop-color="#c9a466" />
+        <!-- O furo: claro no meio e escuro na borda, como uma sombra interna -->
+        <radialGradient id="furo">
+          <stop offset="0%" stop-color="#383838" />
+          <stop offset="70%" stop-color="#353535" />
+          <stop offset="100%" stop-color="#242424" />
         </radialGradient>
         <radialGradient id="cor1" cx="35%" cy="32%" r="70%">
-          <stop offset="0%" stop-color="#ffab91" />
-          <stop offset="35%" stop-color="#e53935" />
-          <stop offset="100%" stop-color="#7f1714" />
+          <stop offset="0%" stop-color="#80cbc4" />
+          <stop offset="35%" stop-color="#00897b" />
+          <stop offset="100%" stop-color="#00332e" />
         </radialGradient>
         <radialGradient id="cor2" cx="35%" cy="32%" r="70%">
-          <stop offset="0%" stop-color="#bbdefb" />
-          <stop offset="35%" stop-color="#1e88e5" />
-          <stop offset="100%" stop-color="#0b3566" />
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="35%" stop-color="#e0e0e0" />
+          <stop offset="100%" stop-color="#757575" />
         </radialGradient>
       </defs>
-      <polygon id="plataforma" fill="#6d4c33" />
-      <polygon id="arena" fill="url(#areia)" />
-      <!-- A corda de palha que marca a borda da arena -->
-      <polygon id="corda" fill="none" stroke="#a5813f" stroke-width="0.26" stroke-linejoin="round" />
-      <polygon id="cordaTrama" fill="none" stroke="#7a5c26" stroke-width="0.26" stroke-dasharray="0.05 0.17" stroke-linejoin="round" />
+      <!-- O traço da mesma cor arredonda os cantos -->
+      <polygon id="arena" fill="#282828" stroke="#282828" stroke-width="0.5" stroke-linejoin="round" />
       <g id="buracos"></g>
       <g id="bolas"></g>
       <g id="alvos"></g>
@@ -502,7 +502,7 @@
     // O tabuleiro é um hexágono com 5 casas em cada lado (61 casas). Cada casa tem
     // coordenadas axiais (q, r): r é a linha, de -4 (no alto) a 4, e q anda para a direita.
     // As casas são numeradas a partir de 0, da esquerda para a direita e de cima para baixo.
-    // Uma posição é um array com um número por casa: 0 = vazia, 1 = vermelho, 2 = azul.
+    // Uma posição é um array com um número por casa: 0 = vazia, 1 = verde, 2 = branco.
     const RAIO = 4;
     const DIRECOES = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // L, NE, NO, O, SO, SE
     const VITORIA = 6;                       // bolinhas derrubadas para vencer
@@ -780,7 +780,7 @@
     const SVG = 'http://www.w3.org/2000/svg';
 
     let modo;            // um dos itens de MODOS
-    let estado;          // { tab, ids, vez, derrubadas: [_, do vermelho, do azul] }
+    let estado;          // { tab, ids, vez, derrubadas: [_, do verde, do branco] }
     let historico;       // estados anteriores, para desfazer
     let selecao = [];    // casas escolhidas pelo jogador da vez
     let alvos = new Map(); // casa tocável -> movimento
@@ -794,7 +794,7 @@
     const contraComputador = () => modo.nivel !== null;
     const vezDoComputador = () => contraComputador() && estado.vez === 2;
     const vencedor = () => estado.derrubadas[1] >= VITORIA ? 1 : estado.derrubadas[2] >= VITORIA ? 2 : 0;
-    const nome = jogador => contraComputador() ? (jogador === 1 ? 'Você' : 'Computador') : (jogador === 1 ? 'Vermelho' : 'Azul');
+    const nome = jogador => contraComputador() ? (jogador === 1 ? 'Você' : 'Computador') : (jogador === 1 ? 'Verde' : 'Branco');
 
     function posicao(casa) {
       const [q, r] = CASAS[casa];
@@ -830,10 +830,7 @@
       // Os cantos do hexágono são os centros das 6 casas dos cantos, afastados para fora
       const cantos = [[4, 0], [4, -4], [0, -4], [-4, 0], [-4, 4], [0, 4]].map(([q, r]) => posicao(casaEm(q, r)));
       const hexagono = escala => cantos.map(({ x, y }) => `${x * escala},${y * escala}`).join(' ');
-      $('plataforma').setAttribute('points', hexagono(1.27));
-      $('arena').setAttribute('points', hexagono(1.2));
-      $('corda').setAttribute('points', hexagono(1.2));
-      $('cordaTrama').setAttribute('points', hexagono(1.2));
+      $('arena').setAttribute('points', hexagono(1.18));
 
       const buracos = $('buracos');
       CASAS.forEach((_, i) => {
@@ -842,7 +839,7 @@
         c.setAttribute('cx', x);
         c.setAttribute('cy', y);
         c.setAttribute('r', 0.36);
-        c.setAttribute('fill', 'rgba(110, 72, 30, 0.28)');
+        c.setAttribute('fill', 'url(#furo)');
         buracos.appendChild(c);
       });
     }
@@ -864,7 +861,7 @@
     }
 
     // Cada bolinha tem um id, para a tela saber qual elemento deslizar.
-    // O dono é fixo: de 1 a 14 são vermelhas; de 15 a 28, azuis.
+    // O dono é fixo: de 1 a 14 são verdes; de 15 a 28, brancas.
     const TOTAL_BOLAS = 28;
     const dono = id => id <= TOTAL_BOLAS / 2 ? 1 : 2;
 

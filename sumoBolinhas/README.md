@@ -4,11 +4,11 @@ Um jogo de empurrar numa arena hexagonal: vence quem tirar 6 bolinhas do advers�
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/sumoBolinhas/sumoBolinhas.html)**
 
-![Sumô de Bolinhas: três vermelhas prestes a derrubar uma azul](sumoBolinhas.png)
+![Sumô de Bolinhas: três verdes prestes a derrubar uma branca](sumoBolinhas.png)
 
 ## Como jogar
 
-A arena tem 5 casas em cada lado (61 no total), e cada jogador começa com 14 bolinhas. O vermelho começa.
+A arena tem 5 casas em cada lado (61 no total), e cada jogador começa com 14 bolinhas. O verde começa.
 
 Na sua vez, mova **1, 2 ou 3 bolinhas suas** em linha reta, sempre uma casa:
 
@@ -54,7 +54,7 @@ Em cada uma, dá para jogar **a dois** no mesmo aparelho ou contra o computador:
 | **Médio** | Olha a jogada dele e a sua resposta |
 | **Difícil** | Olha 4 jogadas à frente |
 
-Contra o computador, você joga com as vermelhas.
+Contra o computador, você joga com as verdes.
 
 ## Ajuda
 
@@ -70,7 +70,7 @@ Tudo está em um único arquivo, [sumoBolinhas.html](sumoBolinhas.html), sem dep
 
 As casas usam coordenadas axiais `(q, r)`: `r` é a linha (de -4, no alto, a 4) e `q` anda para a direita. Uma casa existe quando `|q|`, `|r|` e `|q + r|` são no máximo 4. As 6 direções são `L, NE, NO, O, SO, SE`, e a direção oposta de `d` é `(d + 3) % 6`.
 
-A posição é um array com um número por casa: `0` vazia, `1` vermelho, `2` azul. A tabela `VIZINHA` guarda a casa ao lado em cada direção (ou `-1` fora da arena).
+A posição é um array com um número por casa: `0` vazia, `1` verde, `2` branco. A tabela `VIZINHA` guarda a casa ao lado em cada direção (ou `-1` fora da arena).
 
 ### Movimentos
 
