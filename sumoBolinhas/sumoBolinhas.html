@@ -103,7 +103,7 @@
     }
 
     .vaga.j2 {
-      background: radial-gradient(circle at 35% 35%, #ffffff, #e0e0e0 55%, #8a8a8a);
+      background: radial-gradient(circle at 35% 35%, #ffcc80, #ff9800 55%, #8a4500);
     }
 
     #telaCheia {
@@ -153,7 +153,7 @@
     }
 
     .bola.selecionada circle {
-      stroke: #ffeb3b;
+      stroke: white;
       stroke-width: 0.08;
     }
 
@@ -186,30 +186,24 @@
       stroke-linejoin: round;
     }
 
+    /* Sobre uma bolinha do adversário, o fundo escuro destaca a seta branca */
     .alvo.empurra circle {
-      fill: rgba(255, 193, 7, 0.3);
-      stroke: #ffc107;
+      fill: rgba(0, 0, 0, 0.4);
     }
 
-    .alvo.empurra path {
-      stroke: #ffc107;
+    /* Quando a bolinha vai cair, um anel tracejado em volta dela */
+    .alvo .anel {
+      fill: none;
+      stroke-width: 0.06;
+      stroke-dasharray: 0.12 0.08;
     }
 
-    .alvo.derruba circle {
-      fill: rgba(255, 82, 82, 0.35);
-      stroke: #ff5252;
-    }
-
-    .alvo.derruba path {
-      stroke: #ff5252;
-    }
-
-    .alvo.destaque circle {
+    .alvo.destaque circle:not(.anel) {
       stroke-width: 0.1;
       fill: rgba(255, 255, 255, 0.4);
     }
 
-    .alvo.dica circle {
+    .alvo.dica circle:not(.anel) {
       stroke: #76ff03;
       stroke-width: 0.1;
     }
@@ -441,9 +435,9 @@
           <stop offset="100%" stop-color="#00332e" />
         </radialGradient>
         <radialGradient id="cor2" cx="35%" cy="32%" r="70%">
-          <stop offset="0%" stop-color="#ffffff" />
-          <stop offset="35%" stop-color="#e0e0e0" />
-          <stop offset="100%" stop-color="#757575" />
+          <stop offset="0%" stop-color="#ffcc80" />
+          <stop offset="35%" stop-color="#ff9800" />
+          <stop offset="100%" stop-color="#7a3d00" />
         </radialGradient>
       </defs>
       <!-- O traço da mesma cor arredonda os cantos -->
@@ -486,7 +480,7 @@
     <ul>
       <li><b>Tocar:</b> toque nas bolinhas para escolher (até 3 em linha) e depois numa das setas.</li>
       <li><b>Arrastar:</b> arraste uma bolinha numa direção. As que estiverem na frente dela vão junto.</li>
-      <li>Setas amarelas empurram o adversário; vermelhas derrubam uma bolinha dele.</li>
+      <li>Uma seta sobre a bolinha do adversário empurra; com um anel tracejado em volta, ela cai para fora.</li>
     </ul>
 
     <h3>Estratégia</h3>
@@ -502,7 +496,7 @@
     // O tabuleiro é um hexágono com 5 casas em cada lado (61 casas). Cada casa tem
     // coordenadas axiais (q, r): r é a linha, de -4 (no alto) a 4, e q anda para a direita.
     // As casas são numeradas a partir de 0, da esquerda para a direita e de cima para baixo.
-    // Uma posição é um array com um número por casa: 0 = vazia, 1 = verde, 2 = branco.
+    // Uma posição é um array com um número por casa: 0 = vazia, 1 = verde, 2 = laranja.
     const RAIO = 4;
     const DIRECOES = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // L, NE, NO, O, SO, SE
     const VITORIA = 6;                       // bolinhas derrubadas para vencer
@@ -780,7 +774,7 @@
     const SVG = 'http://www.w3.org/2000/svg';
 
     let modo;            // um dos itens de MODOS
-    let estado;          // { tab, ids, vez, derrubadas: [_, do verde, do branco] }
+    let estado;          // { tab, ids, vez, derrubadas: [_, do verde, do laranja] }
     let historico;       // estados anteriores, para desfazer
     let selecao = [];    // casas escolhidas pelo jogador da vez
     let alvos = new Map(); // casa tocável -> movimento
@@ -794,7 +788,7 @@
     const contraComputador = () => modo.nivel !== null;
     const vezDoComputador = () => contraComputador() && estado.vez === 2;
     const vencedor = () => estado.derrubadas[1] >= VITORIA ? 1 : estado.derrubadas[2] >= VITORIA ? 2 : 0;
-    const nome = jogador => contraComputador() ? (jogador === 1 ? 'Você' : 'Computador') : (jogador === 1 ? 'Verde' : 'Branco');
+    const nome = jogador => contraComputador() ? (jogador === 1 ? 'Você' : 'Computador') : (jogador === 1 ? 'Verde' : 'Laranja');
 
     function posicao(casa) {
       const [q, r] = CASAS[casa];
@@ -861,7 +855,7 @@
     }
 
     // Cada bolinha tem um id, para a tela saber qual elemento deslizar.
-    // O dono é fixo: de 1 a 14 são verdes; de 15 a 28, brancas.
+    // O dono é fixo: de 1 a 14 são verdes; de 15 a 28, laranjas.
     const TOTAL_BOLAS = 28;
     const dono = id => id <= TOTAL_BOLAS / 2 ? 1 : 2;
 
@@ -933,8 +927,7 @@
         const { x, y } = posicao(casa);
         const g = document.createElementNS(SVG, 'g');
         g.classList.add('alvo');
-        if (mov.derruba) g.classList.add('derruba');
-        else if (mov.empurradas.length) g.classList.add('empurra');
+        if (mov.empurradas.length) g.classList.add('empurra');
         if (mov.d === destaque) g.classList.add('destaque');
         if (dica && dica.d === mov.d) g.classList.add('dica');
         g.setAttribute('transform', `translate(${x} ${y}) rotate(${-60 * mov.d})`);
@@ -943,6 +936,12 @@
         const p = document.createElementNS(SVG, 'path');
         p.setAttribute('d', 'M-0.15,0 H0.13 M0.02,-0.11 L0.13,0 L0.02,0.11');
         g.append(c, p);
+        if (mov.derruba) {
+          const anel = document.createElementNS(SVG, 'circle');
+          anel.classList.add('anel');
+          anel.setAttribute('r', 0.5);
+          g.appendChild(anel);
+        }
         grupo.appendChild(g);
       }
     }
