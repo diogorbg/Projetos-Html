@@ -148,10 +148,10 @@
       cursor: grab;
     }
 
-    /* A sombra é uma cópia do formato, desfocada, um pouco abaixo da peça */
+    /* A sombra é uma cópia do formato, escura e um pouco abaixo da peça. Sem desfoque: um
+       filtro em cada peça obriga o celular a desfocar dezenas delas a cada redesenho */
     .sombra {
-      fill: rgba(0, 0, 0, 0.6);
-      filter: url(#desfoque);
+      fill: rgba(0, 0, 0, 0.4);
       pointer-events: none;
     }
 
@@ -177,7 +177,9 @@
       stroke: none;
     }
 
-    #flutuante .borda {
+    /* Só a peça que sai da bandeja fica verde; o grupo da montagem livre mantém o contorno
+       claro, para não atrapalhar a comparar as cores nas bordas */
+    #flutuante > .borda {
       stroke: #22ff1e;
       stroke-width: 2.5px;
     }
@@ -333,6 +335,11 @@
     }
 
     #flutuante.escondido {
+      display: none;
+    }
+
+    /* O grupo arrastado na montagem livre usa a sombra do #flutuante, não a dele */
+    #flutuante .sombra {
       display: none;
     }
 
@@ -693,9 +700,6 @@
           <stop offset="0.5" stop-color="white" stop-opacity="0.45" />
           <stop offset="1" stop-color="white" stop-opacity="0" />
         </linearGradient>
-        <filter id="desfoque" x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation="2" />
-        </filter>
         <g id="cortes"></g>
       </defs>
       <image id="fundoImagem" preserveAspectRatio="none" mask="url(#esfumado)" />
@@ -1866,7 +1870,7 @@
 
     // ---------------------------------------------------------------- Grupos
     function criarGrupo(ids, tx, ty, r) {
-      const g = { pecas: ids.slice(), tx, ty, r, erguido: false, girando: false, el: elemento('g', { class: 'grupo' }) };
+      const g = { pecas: ids.slice(), tx, ty, r, girando: false, el: elemento('g', { class: 'grupo' }) };
       for (const id of ids) posicoes[id] = { onde: 'mesa', dx: 0, dy: 0 };
       desenharGrupo(g);
       aplicarGrupo(g);
@@ -1912,7 +1916,7 @@
     // A sombra fica fora do giro, para cair sempre para baixo na tela
     function aplicarGrupo(g, tx = g.tx, ty = g.ty, angulo = g.r * 90) {
       g.el.setAttribute('transform', `translate(${numero(tx)} ${numero(ty)})`);
-      g.sombra.setAttribute('transform', `translate(0 ${g.erguido ? 5 : 2}) rotate(${numero(angulo)})`);
+      g.sombra.setAttribute('transform', `translate(0 2) rotate(${numero(angulo)})`);
       g.corpo.setAttribute('transform', `rotate(${numero(angulo)})`);
     }
 
@@ -1950,12 +1954,40 @@
       arrastarPara(e.clientX, e.clientY);
     }
 
+    // O grupo levantado sai da mesa e vai para o #flutuante, como a peça da bandeja: uma camada
+    // à parte que só muda de posição. Se ele andasse dentro do #jogo, a mesa inteira seria
+    // redesenhada a cada movimento do dedo. No #flutuante o grupo fica parado onde foi pego
+    // (em t0) e quem anda é a camada.
     function levantar(grupo) {
-      grupo.erguido = true;
-      $('soltas').append(grupo.el); // por cima de todas
+      const c = caixaDoGrupo(grupo);
+      gesto.caixa = { x: c.x - FOLGA, y: c.y - FOLGA, w: c.w + 2 * FOLGA, h: c.h + 2 * FOLGA };
+      gesto.k = null;
+      flutuante.setAttribute('viewBox', [gesto.caixa.x, gesto.caixa.y, gesto.caixa.w, gesto.caixa.h].map(numero).join(' '));
+      flutuante.replaceChildren(grupo.el);
+      flutuante.classList.remove('escondido');
+      posicionarGrupoFlutuante();
       document.body.classList.add('arrastando');
       avisar('');
       ligarRelogio();
+    }
+
+    // Devolve o grupo à mesa, por cima de todos, já no lugar novo
+    function pousarGrupo(grupo) {
+      $('soltas').append(grupo.el);
+      flutuante.classList.add('escondido');
+      aplicarGrupo(grupo);
+    }
+
+    // O tamanho só muda se a câmera aproximar ou afastar durante o arraste
+    function posicionarGrupoFlutuante() {
+      const { grupo, t0, caixa } = gesto;
+      if (gesto.k !== vista.k) {
+        gesto.k = vista.k;
+        flutuante.setAttribute('width', numero(caixa.w * vista.k));
+        flutuante.setAttribute('height', numero(caixa.h * vista.k));
+      }
+      const [left, top] = paraTela(caixa.x + grupo.tx - t0[0], caixa.y + grupo.ty - t0[1]);
+      flutuante.style.transform = `translate(${left}px, ${top}px)`;
     }
 
     // O ponto do grupo que foi pego continua embaixo do ponteiro, mesmo se a câmera mudar
@@ -1963,7 +1995,7 @@
       const [x, y] = paraQuadro(px, py);
       gesto.grupo.tx = gesto.t0[0] + x - gesto.p0[0];
       gesto.grupo.ty = gesto.t0[1] + y - gesto.p0[1];
-      aplicarGrupo(gesto.grupo);
+      posicionarGrupoFlutuante();
     }
 
     function reposicionarArrastada() {
@@ -1978,8 +2010,7 @@
         girar(grupo, g.peca);
         return;
       }
-      grupo.erguido = false;
-      aplicarGrupo(grupo);
+      pousarGrupo(grupo);
       if (!dentroDe($('palco'), e)) trazerParaVista(grupo);
       juntar(grupo);
       atualizarPlacar();
@@ -1991,10 +2022,10 @@
       const g = gesto, grupo = g.grupo;
       gesto = null;
       document.body.classList.remove('arrastando');
-      grupo.erguido = false;
+      if (!g.erguida) return;
       grupo.tx = g.t0[0];
       grupo.ty = g.t0[1];
-      aplicarGrupo(grupo);
+      pousarGrupo(grupo);
     }
 
     // Solta fora do palco (sobre os botões, por exemplo), a peça volta para dentro da vista
@@ -2062,7 +2093,10 @@
       desenharGrupo(g);
       aplicarGrupo(g);
       $('soltas').append(g.el);
+      // O brilho verde roda uma vez só. A classe sai no fim: se ficasse, o brilho voltaria
+      // sempre que o grupo saísse da mesa e voltasse (ao ir para o #flutuante e ao ser solto)
       g.el.classList.add('encaixou');
+      g.el.addEventListener('animationend', () => g.el.classList.remove('encaixou'), { once: true });
       if (navigator.vibrate) navigator.vibrate(12);
       if (g.pecas.length === pecas.length) concluirLivre(g);
       return true;
