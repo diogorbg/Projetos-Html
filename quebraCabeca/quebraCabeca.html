@@ -332,6 +332,22 @@
       color: white;
     }
 
+    /* Na colmeia: um círculo que se preenche no sentido horário até o placar se atualizar */
+    #espera {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-left: 8px;
+      vertical-align: -2px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px #8a8a8a;
+      background: conic-gradient(#bdbdbd var(--cheio, 0%), transparent 0);
+    }
+
+    #espera[hidden] {
+      display: none;
+    }
+
     #botoes button {
       white-space: nowrap;
     }
@@ -580,7 +596,7 @@
       </defs>
       <image id="fundoImagem" preserveAspectRatio="none" mask="url(#esfumado)" />
       <path id="vagas" class="vagas" />
-      <path id="linhasVagas" />
+      <path id="linhasVagas" class="oculto" />
       <image id="imagemEncaixadas" preserveAspectRatio="none" clip-path="url(#corteEncaixadas)" />
       <path id="linhasEncaixadas" />
       <g clip-path="url(#corteQuadro)">
@@ -600,7 +616,7 @@
 
   <div id="botoes">
     <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
-    <div id="placar">Peças: <b id="contagem"></b><span id="espera"></span></div>
+    <div id="placar">Peças: <b id="contagem"></b><span id="espera" hidden title="Próxima atualização do placar"></span></div>
     <button id="novo">Novo jogo</button>
   </div>
 
@@ -1081,18 +1097,19 @@
 
     const contarCertas = () => lugares.filter((id, vaga) => id === vaga).length;
 
-    // Na colmeia o placar mostra as peças certas de até ESPERA_PLACAR atrás, e quanto
-    // falta para a próxima conferência. Montado, mostra o total na hora.
+    // Na colmeia o placar mostra as peças certas de até ESPERA_PLACAR atrás, e o círculo
+    // mostra quanto falta para a próxima conferência. Montado, mostra o total na hora.
     function atualizarPlacar() {
-      let certas = encaixadas.length, espera = '';
+      let certas = encaixadas.length, esperando = false;
       if (ehTroca()) {
         const montado = terminado || contarCertas() === pecas.length;
         certas = montado ? pecas.length : certasMostradas;
-        const falta = Math.max(ESPERA_PLACAR - (tempoAtual() - placarEm), 0);
-        if (!montado) espera = ` (atualiza em ${Math.ceil(falta / 1000)}s)`;
+        esperando = !montado;
+        const parte = Math.min((tempoAtual() - placarEm) / ESPERA_PLACAR, 1);
+        $('espera').style.setProperty('--cheio', `${(parte * 100).toFixed(1)}%`);
       }
       $('contagem').textContent = `${certas}/${pecas.length}`;
-      $('espera').textContent = espera;
+      $('espera').hidden = !esperando;
     }
 
     // Conta o tempo da colmeia; como usa o relógio do jogo, para junto com ele
@@ -1333,15 +1350,14 @@
       const peca = pecas[g.id];
       const [x, y] = paraQuadro(g.left, g.top);
       const dx = x + FOLGA - peca.caixa.x, dy = y + FOLGA - peca.caixa.y;
-      const noLugar = Math.hypot(dx, dy) < ENCAIXE;
-      if (noLugar && podeGrudar(peca)) {
+      // Sem vizinha a peça fica solta em silêncio: um aviso diria que o lugar está certo
+      if (Math.hypot(dx, dy) < ENCAIXE && podeGrudar(peca)) {
         encaixar(g.id);
       } else {
         terminarGesto();
         porNaMesa(g.id, ...dentroDaMesa(peca, dx, dy));
         atualizarBotoes();
         salvarPartida();
-        if (noLugar) avisar('Essa peça só gruda ao lado de outra já encaixada. Comece pelas bordas!');
       }
     }
 
