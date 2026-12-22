@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-22.2';
+const VERSAO = '2026-12-22.3';
 
 const JOGOS = [
   {
@@ -35,9 +35,9 @@ const JOGOS = [
   },
   {
     nome: 'Velha Come-Come',
-    pagina: 'velha/index.html',
+    pagina: 'velha/velha.html',
     descricao: 'Jogo da velha em que as peças maiores comem as menores.',
-    arquivos: ['style.css', 'game.js', 'imgs/p1.svg', 'imgs/p2.svg', 'imgs/m1.svg', 'imgs/m2.svg', 'imgs/g1.svg', 'imgs/g2.svg'],
+    arquivos: [],
   },
   {
     nome: 'Ball Sort',

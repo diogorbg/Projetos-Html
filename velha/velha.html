@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Velha Come-Come</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Em pé: um jogador em cada ponta da tela, com o tabuleiro no meio.
+       O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da
+       janela e só corrige ao entrar e sair da tela cheia */
+    body {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      grid-template: "j2" auto "palco" 1fr "j1" auto "barra" auto / 100%;
+      gap: 12px;
+      margin: 0;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .j1 {
+      --cor: #b3ff80;
+    }
+
+    .j2 {
+      --cor: #ffb380;
+    }
+
+    /* ------------------------------------------------------------------ Barra */
+    header {
+      grid-area: barra;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0 16px 0 0;
+      font-size: 1.6em;
+    }
+
+    header button {
+      height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #505050;
+      touch-action: manipulation;
+    }
+
+    /* Largura fixa, para a barra não se mexer quando o botão pede confirmação */
+    #reiniciar {
+      width: 136px;
+      padding: 0 4px;
+    }
+
+    #reiniciar.destaque {
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      flex-shrink: 0;
+      padding: 0;
+      color: inherit;
+      background-color: #282828;
+    }
+
+    header button:focus-visible,
+    .casa:focus-visible,
+    .peca:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    /* -------------------------------------------------------------- Jogadores */
+    /* Em pé: nome e mensagem à esquerda, peças à direita */
+    .jogador {
+      display: grid;
+      grid-template: "nome pecas" auto "msg pecas" 1fr / 1fr auto;
+      align-items: center;
+      gap: 2px 12px;
+      padding: 8px 12px;
+      border: 3px solid transparent;
+      border-radius: 8px;
+      background-color: #282828;
+      transition: border-color 0.2s;
+      --tamanhoPeca: min(52px, 13vw);
+    }
+
+    #jogador1 {
+      grid-area: j1;
+    }
+
+    #jogador2 {
+      grid-area: j2;
+    }
+
+    /* A borda mostra de quem é a vez (e, no fim, quem venceu) */
+    .jogador.vez {
+      border-color: var(--cor);
+    }
+
+    .jogador h2 {
+      grid-area: nome;
+      margin: 0;
+      font-size: 1.1em;
+      color: var(--cor);
+    }
+
+    /* Duas linhas reservadas, para o painel não mudar de altura quando o texto muda */
+    .mensagem {
+      grid-area: msg;
+      align-self: start;
+      min-height: 2.5em;
+      line-height: 1.25;
+      color: white;
+    }
+
+    .mensagem.erro {
+      color: #ff8a80;
+    }
+
+    .pecas {
+      grid-area: pecas;
+      display: flex;
+      gap: 6px;
+    }
+
+    .peca {
+      position: relative;
+      width: var(--tamanhoPeca);
+      aspect-ratio: 1;
+      padding: 3px;
+      border: none;
+      border-radius: 8px;
+      background-color: #3a3a3a;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .jogador:not(.vez) .peca {
+      opacity: 0.6;
+    }
+
+    .jogador .peca:disabled {
+      opacity: 0.2;
+      cursor: default;
+    }
+
+    .peca.escolhida {
+      background-color: #505050;
+      box-shadow: 0 0 0 3px var(--cor);
+    }
+
+    /* Quantas peças desse tamanho ainda restam */
+    .qtd {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      line-height: 20px;
+      color: white;
+      background-color: #111;
+    }
+
+    /* No celular, os jogadores ficam frente a frente, com o aparelho entre eles */
+    @media (pointer: coarse) {
+      #jogador2 {
+        rotate: 180deg;
+      }
+    }
+
+    /* --------------------------------------------------------------- Tabuleiro */
+    /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior quadrado que cabe nele */
+    #palco {
+      grid-area: palco;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    #tabuleiro {
+      width: 100cqmin;
+      height: 100cqmin;
+      display: grid;
+      grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+      gap: 2.5cqmin;
+      padding: 2.5cqmin;
+      border-radius: 3cqmin;
+      background-color: #282828;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .casa {
+      padding: 6%;
+      border: none;
+      border-radius: 10%;
+      background-color: #424242;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+
+    #tabuleiro.fim .casa {
+      cursor: default;
+    }
+
+    /* Casas onde a peça escolhida pode entrar, na cor de quem joga */
+    .casa.alvo {
+      background-color: #4d4d4d;
+      box-shadow: inset 0 0 0 3px var(--cor);
+    }
+
+    .casa.vitoria {
+      background-color: color-mix(in srgb, var(--cor) 30%, #424242);
+    }
+
+    /* O desenho da peça, no tabuleiro e nos painéis. A sombra passa um pouco da caixa */
+    .desenho {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .desenho.nova {
+      animation: cair 0.25s ease-out;
+    }
+
+    @keyframes cair {
+      from {
+        scale: 1.35;
+        opacity: 0;
+      }
+    }
+
+    @media (hover: hover) {
+      #reiniciar:not(.destaque):hover {
+        background-color: #666;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+
+      .casa.alvo:hover {
+        background-color: #5a5a5a;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* ---------------------------------------------------------------- Telas */
+    /* Celular em pé: só os botões cabem na barra */
+    @media (orientation: portrait) and (max-width: 640px) {
+      h1 {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+
+      #reiniciar {
+        flex: 1;
+      }
+
+      .mensagem {
+        font-size: 0.9em;
+      }
+    }
+
+    @media (orientation: portrait) and (min-width: 500px) {
+      .jogador {
+        --tamanhoPeca: 64px;
+      }
+    }
+
+    /* Tela deitada: um jogador de cada lado do tabuleiro */
+    @media (orientation: landscape) {
+      body {
+        grid-template: "barra barra barra" auto "j1 palco j2" 1fr / minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+      }
+
+      .jogador {
+        align-self: center;
+        justify-self: center;
+        width: 100%;
+        max-width: 280px;
+        grid-template: "nome" auto "msg" auto "pecas" auto / 100%;
+        justify-items: center;
+        gap: 8px;
+        padding: 12px;
+        text-align: center;
+        --tamanhoPeca: 64px;
+      }
+    }
+
+    /* Celular deitado: a barra vai para baixo do jogador 1 */
+    @media (orientation: landscape) and (max-height: 500px) {
+      body {
+        grid-template: "j1 palco j2" 1fr "barra palco ." auto / minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+      }
+
+      h1 {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+
+      #reiniciar {
+        flex: 1;
+        min-width: 0;
+        width: auto;
+        height: 40px;
+      }
+
+      #telaCheia {
+        height: 40px;
+      }
+
+      .jogador {
+        gap: 4px;
+        padding: 8px;
+        --tamanhoPeca: 44px;
+      }
+
+      .pecas {
+        gap: 4px;
+      }
+
+      .mensagem {
+        font-size: 0.9em;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Cores das peças. Fora do display: none, que faria os gradientes sumirem em alguns navegadores -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <!-- Brilho no meio e borda um pouco mais escura: a luz vem de cima da peça, e não de um
+           lado, para valer de qualquer lado da mesa -->
+      <radialGradient id="luz1">
+        <stop offset="0" stop-color="#ddffc7" />
+        <stop offset="0.6" stop-color="#b3ff80" />
+        <stop offset="1" stop-color="#94e05f" />
+      </radialGradient>
+      <radialGradient id="luz2">
+        <stop offset="0" stop-color="#ffd9bf" />
+        <stop offset="0.6" stop-color="#ffb380" />
+        <stop offset="1" stop-color="#f09a5e" />
+      </radialGradient>
+      <!-- Sombra em volta da peça, sem deslocamento -->
+      <radialGradient id="sombra">
+        <stop offset="0.7" stop-color="#000" stop-opacity="0.5" />
+        <stop offset="1" stop-color="#000" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <header>
+    <h1>Velha Come-Come</h1>
+    <button id="reiniciar">Reiniciar</button>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <section id="jogador2" class="jogador j2">
+    <h2>Jogador 2</h2>
+    <div class="mensagem" aria-live="polite"></div>
+    <div class="pecas"></div>
+  </section>
+
+  <div id="palco">
+    <div id="tabuleiro" role="group" aria-label="Tabuleiro"></div>
+  </div>
+
+  <section id="jogador1" class="jogador j1">
+    <h2>Jogador 1</h2>
+    <div class="mensagem" aria-live="polite"></div>
+    <div class="pecas"></div>
+  </section>
+
+  <script>
+    // ------------------------------------------------------------------ Regras
+    // Cada jogador tem 3 peças pequenas (1), 3 médias (2) e 2 grandes (3). Uma peça entra numa
+    // casa vazia ou em cima de uma peça menor do adversário, e não sai mais. Vence quem fizer
+    // três em linha com as peças de cima.
+    const TAMANHOS = [1, 2, 3];
+    const INICIAL = { 1: 3, 2: 3, 3: 2 };
+    const NOMES = { 1: 'pequena', 2: 'média', 3: 'grande' };
+    const LINHAS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // linhas
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // colunas
+      [0, 4, 8], [2, 4, 6]             // diagonais
+    ];
+    const DURACAO_AVISO = 2500;        // em ms; quanto tempo o aviso de erro fica na tela
+    const DURACAO_CONFIRMAR = 3000;    // em ms; quanto tempo o Reiniciar espera a confirmação
+    const $ = id => document.getElementById(id);
+
+    let pilhas;            // uma pilha por casa; cada peça é { tamanho, jogador }
+    let estoque;           // estoque[jogador][tamanho]: quantas peças ainda estão fora do tabuleiro
+    let vez;               // jogador que joga agora
+    let escolhida;         // tamanho da peça escolhida no painel, ou null
+    let vencedor;          // null enquanto ninguém venceu
+    let linhaVencedora;    // as três casas da vitória
+    let empate;            // ninguém tem mais jogada
+    let passou;            // jogador que ficou sem jogada e perdeu a vez
+    let ultimaCasa;        // onde caiu a última peça, para animar só ela
+    const avisos = { 1: '', 2: '' };
+    const relogiosAviso = {};
+    let relogioConfirmar = null;
+
+    const topo = casa => pilhas[casa][pilhas[casa].length - 1];
+    const outro = jogador => 3 - jogador;
+    const fim = () => vencedor !== null || empate;
+    const podeJogar = (jogador, tamanho, casa) => {
+      const peca = topo(casa);
+      return !peca || (peca.jogador !== jogador && peca.tamanho < tamanho);
+    };
+    const casasPara = (jogador, tamanho) => pilhas.map((_, i) => i).filter(i => podeJogar(jogador, tamanho, i));
+    const temJogada = jogador => TAMANHOS.some(t => estoque[jogador][t] > 0 && casasPara(jogador, t).length > 0);
+
+    // ------------------------------------------------------------------- Peças
+    // Círculo por tamanho; a média tem um ponto no meio e a grande, uma estrela
+    const RAIOS = { 1: 7, 2: 10, 3: 12 };
+    const CONTORNO = { 1: '#338000', 2: '#803300' };
+    const ESTRELA = 'M21.5 14.99L23.11 19.29L27.69 19.49L24.1 22.34L25.33 26.77L21.5 24.23L17.67 26.77L18.9 22.34L15.31 19.49L19.89 19.29Z';
+
+    function desenhoPeca(tamanho, jogador) {
+      const r = RAIOS[tamanho];
+      const cor = CONTORNO[jogador];
+      const marca = tamanho === 2
+        ? `<circle cx="16" cy="16" r="3.5" fill="${cor}" />`
+        : tamanho === 3
+          ? `<path d="${ESTRELA}" fill="${cor}" transform="translate(16 16) scale(1.143) translate(-21.5 -21.5)" />`
+          : '';
+      return `<svg class="desenho" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="${r + 4}" fill="url(#sombra)" />
+        <circle cx="16" cy="16" r="${r}" fill="url(#luz${jogador})" stroke="${cor}" stroke-width="4" />
+        ${marca}
+      </svg>`;
+    }
+
+    // -------------------------------------------------------------------- Tela
+    const botoesCasa = Array.from({ length: 9 }, (_, i) => {
+      const botao = document.createElement('button');
+      botao.className = 'casa';
+      botao.addEventListener('click', () => clicarCasa(i));
+      return botao;
+    });
+    $('tabuleiro').replaceChildren(...botoesCasa);
+
+    const botoesPeca = { 1: {}, 2: {} };
+    for (const jogador of [1, 2]) {
+      for (const tamanho of TAMANHOS) {
+        const botao = document.createElement('button');
+        botao.className = 'peca';
+        botao.innerHTML = desenhoPeca(tamanho, jogador) + '<span class="qtd"></span>';
+        botao.addEventListener('click', () => escolher(jogador, tamanho));
+        botoesPeca[jogador][tamanho] = botao;
+        $('jogador' + jogador).querySelector('.pecas').append(botao);
+      }
+    }
+
+    function textoPadrao(jogador, alvos) {
+      if (vencedor !== null) return jogador === vencedor ? 'Venceu! 🎉' : 'Não foi dessa vez.';
+      if (empate) return 'Ninguém tem jogada: empate!';
+      if (passou === jogador) return 'Sem jogada, passou a vez.';
+      if (jogador !== vez) return '';
+      if (escolhida === null) return passou ? 'O outro passou. Jogue de novo.' : 'Sua vez: escolha uma peça.';
+      return alvos.length ? 'Toque numa casa destacada.' : 'Essa peça não cabe em casa nenhuma.';
+    }
+
+    function desenhar() {
+      const alvos = escolhida === null ? [] : casasPara(vez, escolhida);
+      $('tabuleiro').className = 'j' + (vencedor ?? vez) + (fim() ? ' fim' : '');
+
+      botoesCasa.forEach((botao, i) => {
+        const peca = topo(i);
+        // Só troca o desenho quando a peça de cima muda, para a animação não se repetir
+        const chave = peca ? peca.tamanho + '-' + peca.jogador : '';
+        if (botao.dataset.peca !== chave) {
+          botao.dataset.peca = chave;
+          botao.innerHTML = peca ? desenhoPeca(peca.tamanho, peca.jogador) : '';
+          if (peca && i === ultimaCasa) botao.firstElementChild.classList.add('nova');
+        }
+        botao.classList.toggle('alvo', alvos.includes(i));
+        botao.classList.toggle('vitoria', !!linhaVencedora && linhaVencedora.includes(i));
+        const descricao = peca ? `peça ${NOMES[peca.tamanho]} do Jogador ${peca.jogador}` : 'vazia';
+        botao.setAttribute('aria-label', `Linha ${Math.floor(i / 3) + 1}, coluna ${i % 3 + 1}: ${descricao}`);
+      });
+
+      for (const jogador of [1, 2]) {
+        const painel = $('jogador' + jogador);
+        painel.classList.toggle('vez', fim() ? vencedor === jogador : vez === jogador);
+        const mensagem = painel.querySelector('.mensagem');
+        mensagem.textContent = avisos[jogador] || textoPadrao(jogador, alvos);
+        mensagem.classList.toggle('erro', !!avisos[jogador]);
+
+        for (const tamanho of TAMANHOS) {
+          const botao = botoesPeca[jogador][tamanho];
+          const qtd = estoque[jogador][tamanho];
+          const marcada = jogador === vez && escolhida === tamanho;
+          botao.querySelector('.qtd').textContent = qtd;
+          botao.disabled = qtd === 0 || fim();
+          botao.classList.toggle('escolhida', marcada);
+          botao.setAttribute('aria-pressed', marcada);
+          botao.setAttribute('aria-label', `Peça ${NOMES[tamanho]}: ${qtd === 1 ? 'resta 1' : `restam ${qtd}`}`);
+        }
+      }
+    }
+
+    // Aviso que some sozinho, no painel de quem precisa ler
+    function avisar(jogador, texto) {
+      clearTimeout(relogiosAviso[jogador]);
+      avisos[jogador] = texto;
+      relogiosAviso[jogador] = setTimeout(() => {
+        avisos[jogador] = '';
+        desenhar();
+      }, DURACAO_AVISO);
+      desenhar();
+    }
+
+    function limparAviso(jogador) {
+      clearTimeout(relogiosAviso[jogador]);
+      avisos[jogador] = '';
+    }
+
+    // ----------------------------------------------------------------- Jogadas
+    function escolher(jogador, tamanho) {
+      if (fim()) return;
+      if (jogador !== vez) {
+        avisar(jogador, 'Espere a sua vez.');
+        return;
+      }
+      escolhida = escolhida === tamanho ? null : tamanho;
+      limparAviso(jogador);
+      desenhar();
+    }
+
+    function clicarCasa(casa) {
+      if (fim()) return;
+      const peca = topo(casa);
+      if (escolhida === null) avisar(vez, 'Primeiro, escolha uma peça.');
+      else if (peca && peca.jogador === vez) avisar(vez, 'Não pode cobrir peça sua.');
+      else if (peca && peca.tamanho >= escolhida) avisar(vez, 'Só pode cobrir peça menor.');
+      else jogar(casa);
+    }
+
+    function jogar(casa) {
+      pilhas[casa].push({ tamanho: escolhida, jogador: vez });
+      estoque[vez][escolhida]--;
+      ultimaCasa = casa;
+      escolhida = null;
+      passou = null;
+      limparAviso(1);
+      limparAviso(2);
+
+      // Só as peças de quem jogou mudaram, então só ele pode ter fechado uma linha
+      linhaVencedora = LINHAS.find(linha => linha.every(i => topo(i)?.jogador === vez));
+      if (linhaVencedora) vencedor = vez;
+      else if (temJogada(outro(vez))) vez = outro(vez);
+      else if (temJogada(vez)) passou = outro(vez);
+      else empate = true;
+      desenhar();
+    }
+
+    function novaPartida() {
+      pilhas = Array.from({ length: 9 }, () => []);
+      estoque = { 1: { ...INICIAL }, 2: { ...INICIAL } };
+      vez = 1;
+      escolhida = null;
+      vencedor = null;
+      linhaVencedora = null;
+      empate = false;
+      passou = null;
+      ultimaCasa = null;
+      limparAviso(1);
+      limparAviso(2);
+      desenhar();
+    }
+
+    // No meio da partida, o Reiniciar pede um segundo toque, para não apagar tudo sem querer
+    function cancelarConfirmacao() {
+      clearTimeout(relogioConfirmar);
+      relogioConfirmar = null;
+      $('reiniciar').textContent = 'Reiniciar';
+      $('reiniciar').classList.remove('destaque');
+    }
+
+    function clicarReiniciar() {
+      const emAndamento = !fim() && pilhas.some(pilha => pilha.length);
+      if (emAndamento && relogioConfirmar === null) {
+        $('reiniciar').textContent = 'Confirmar?';
+        $('reiniciar').classList.add('destaque');
+        relogioConfirmar = setTimeout(cancelarConfirmacao, DURACAO_CONFIRMAR);
+        return;
+      }
+      cancelarConfirmacao();
+      novaPartida();
+    }
+
+    // -------------------------------------------------------------- Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+
+    $('reiniciar').addEventListener('click', clicarReiniciar);
+    novaPartida();
+  </script>
+</body>
+
+</html>

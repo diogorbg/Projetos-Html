@@ -19,7 +19,7 @@ Lembra daquele jogo de ligar pontinhos no caderno durante a aula? Ele está de v
 Esta é a ficha oficial do apresentador para uma dinâmica estilo Adedonha em ritmo acelerado! Organize os participantes em uma fila e sorteie o desafio da rodada. Um de cada vez, os jogadores devem dar uma resposta válida antes que o cronômetro zere. Conforme as palavras fáceis se esgotam, a pressão aumenta! Quem acertar, volta para o fim da fila; quem errar ou repetir o que já foi dito, está fora. A pergunta não para até restar apenas um sobrevivente. Você está no controle do tempo e das respostas!\
 ![Adedonha (Gestor)](adedonha/adedonha.png)
 
-## Velha Come-Come - [index.html](https://diogorbg.github.io/Projetos-Html/velha/index.html)
+## Velha Come-Come - [velha.html](https://diogorbg.github.io/Projetos-Html/velha/velha.html)
 O jogo da velha de sempre, só que agora as peças se comem! Cada jogador tem oito peças: três pequenas, três médias e duas grandes. Na sua vez, coloque uma delas numa casa vazia ou em cima de uma peça menor do adversário, que some debaixo da sua. Só não vale cobrir peça sua, e o que entrou no tabuleiro não sai mais. Vence quem fizer três em linha com as peças que estão por cima. É para jogar a dois no mesmo aparelho, cada um de um lado da tela, e gastar as grandes cedo demais pode custar caro.\
 ![Velha Come-Come](velha/velha.png)
 
