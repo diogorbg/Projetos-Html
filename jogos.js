@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-21.6';
+const VERSAO = '2026-12-22.1';
 
 const JOGOS = [
   {
@@ -52,7 +52,7 @@ const JOGOS = [
     arquivos: [
       'imagens/familiaPicnic.webp', 'imagens/cachorroFofo.webp', 'imagens/gatoFofo.webp',
       'imagens/praia.webp', 'imagens/elefante.webp', 'imagens/halloween.webp',
-      'imagens/caminhada.webp', 'imagens/selva.webp', 'imagens/savana.webp', 'imagens/passaro.webp',
+      'imagens/caminhada.webp', 'imagens/trilha.webp', 'imagens/fundoMar.webp', 'imagens/passaro.webp',
     ],
   },
   {
