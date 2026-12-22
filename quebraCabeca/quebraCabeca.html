@@ -2132,6 +2132,32 @@
       }
     }
 
+    // Traz para perto as peças que ficaram muito longe, sem trocar nada de lugar. Em cada eixo,
+    // projeta as caixas numa linha e encolhe as faixas vazias maiores que vaoMax: tudo o que
+    // está depois de uma faixa anda junto, a mesma distância. Assim ninguém passa por ninguém,
+    // a ordem da esquerda para a direita e de cima para baixo continua a mesma, e nenhuma peça
+    // cai sobre outra. A peça do meio (contando as peças de cada grupo) fica parada.
+    function aproximar(itens, vaoMax) {
+      for (const [p, t] of [['x', 'w'], ['y', 'h']]) {
+        const ordem = itens.map(i => ({
+          i, ini: i[p] - i[t] / 2 - i.folga / 2, fim: i[p] + i[t] / 2 + i.folga / 2
+        })).sort((a, b) => a.ini - b.ini);
+        let desvio = 0, borda = -Infinity;
+        for (const o of ordem) {
+          if (o.ini - borda > vaoMax && borda > -Infinity) desvio += o.ini - borda - vaoMax;
+          borda = Math.max(borda, o.fim);
+          o.desvio = desvio;
+        }
+        const total = ordem.reduce((s, o) => s + o.i.m, 0);
+        let conta = 0, meio = 0;
+        for (const o of ordem) {
+          conta += o.i.m;
+          if (conta * 2 >= total) { meio = o.desvio; break; }
+        }
+        for (const o of ordem) o.i[p] -= o.desvio - meio;
+      }
+    }
+
     // O jogo começa montado e explode: cada peça voa girando até um lugar sorteado da mesa.
     // Os dados já vão direto para o lugar final (a partida salva também); só o desenho anima,
     // com um quadro de animação para todas as peças juntas.
@@ -2189,8 +2215,9 @@
       });
     }
 
-    // Afasta as peças só o bastante para nenhuma ficar sobre outra, sem mudar a arrumação do
-    // jogador. Os grupos já montados ganham mais espaço em volta. No fim a câmera mostra tudo.
+    // Afasta as peças só o bastante para nenhuma ficar sobre outra e traz para perto as que
+    // ficaram muito longe, sem mudar a arrumação do jogador. Os grupos já montados ganham mais
+    // espaço em volta. No fim a câmera mostra tudo.
     function organizar() {
       if (animandoMesa || grupos.length < 2) return;
       cancelarGesto();
@@ -2204,6 +2231,7 @@
         };
       });
       relaxar(itens);
+      aproximar(itens, lado);
       const desvios = itens.map(i => {
         i.g.tx += i.x - i.x0;
         i.g.ty += i.y - i.y0;
