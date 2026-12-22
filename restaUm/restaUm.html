@@ -92,25 +92,40 @@
       container-type: size;
     }
 
+    /* Em largura de casa: 7 casas mais 1/4 de margem de cada lado (MARGEM no script) */
     #tabuleiro {
-      width: min(100cqw, 100cqh);
+      --largura: min(100cqw, 100cqh);
+      position: relative;
+      isolation: isolate;
+      width: var(--largura);
       aspect-ratio: 1;
-      padding: 3cqmin;
+      padding: calc(var(--largura) / 30);
       display: grid;
       /* 14 meias colunas: cada casa ocupa duas, e no triângulo as linhas se deslocam meia casa */
       grid-template: repeat(7, 1fr) / repeat(14, 1fr);
-      background-color: #282828;
-      border-radius: 3cqmin;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
     }
 
-    /* Mais largo que alto, para as casas vizinhas ficarem à mesma distância nas três direções */
+    /* Linhas com 7/8 da largura da casa, para as casas vizinhas ficarem à mesma distância
+       nas três direções: 7,5 casas de largura por 7 × 7/8 + 0,5 de altura */
     #tabuleiro.triangulo {
-      width: min(100cqw, 100cqh * 8 / 7);
-      aspect-ratio: 8 / 7;
+      --largura: min(100cqw, 100cqh * 60 / 53);
+      aspect-ratio: 60 / 53;
     }
 
-    /* O botão ocupa a célula inteira (área de toque maior); o buraco é o ::before e a peça, o ::after */
+    /* O fundo com o formato das casas, atrás dos botões */
+    #fundo {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+    }
+
+    /* O botão ocupa a célula inteira (área de toque maior); o buraco é o ::before e a peça, o ::after.
+       Como no Sumô de Bolinhas, o buraco é um pouco menor que a peça */
     .casa {
       display: grid;
       place-items: center;
@@ -126,15 +141,21 @@
     .casa::after {
       content: '';
       grid-area: 1 / 1;
-      width: 70%;
       aspect-ratio: 1;
       border-radius: 50%;
-      background-color: #363636;
-      box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
     }
 
+    /* O furo: claro no meio e escuro na borda, como uma sombra interna */
+    .casa::before {
+      width: 64%;
+      background: radial-gradient(closest-side, #383838, #353535 70%, #242424);
+    }
+
+    /* A peça: brilho no alto à esquerda, como uma bolinha iluminada */
     .casa::after {
-      background-color: #00897b;
+      width: 76%;
+      background: radial-gradient(70% 70% at 35% 32%, #a7ded8, #14a191 40%, #00675d);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
       opacity: 0;
     }
 
@@ -142,15 +163,19 @@
       opacity: 1;
     }
 
+    /* Destinos possíveis: furo clareado com contorno branco */
     .casa.destino::before {
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+      box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.22), 0 0 0 2px white;
     }
 
-    .casa.selecionada::before {
-      box-shadow: 0 0 0 3px #22ff1e, 0 0 12px #22ff1e;
+    .casa.selecionada::after {
+      box-shadow: 0 0 0 3px white, 0 0 12px rgba(255, 255, 255, 0.6);
     }
 
-    .casa.dica::before {
+    /* Depois da seleção, para valer o amarelo na peça da dica (que também fica selecionada).
+       Na peça o anel fica no ::after; no espaço vazio, no ::before */
+    .casa.dica::before,
+    .casa.dica::after {
       box-shadow: 0 0 0 3px #ffc107, 0 0 12px #ffc107;
     }
 
@@ -628,6 +653,7 @@
     // completo; se houver mais de uma, ela é sorteada. No triângulo, estas são todas as que
     // têm solução: as outras 10 (o centro e os cantos, por exemplo) são impossíveis.
     // "finais" são as casas onde os treinos podem terminar; sem ela, vale qualquer uma.
+    // "contorno" são as casas da beirada, em ordem, que dão o formato do fundo do tabuleiro.
     // "prefixo" separa os resultados salvos de cada tabuleiro.
     const FORMAS = {
       cruz: {
@@ -635,6 +661,7 @@
         prefixo: '',
         vazios: ['3,3'],
         finais: ['3,3'],
+        contorno: ['0,2', '0,4', '2,4', '2,6', '4,6', '4,4', '6,4', '6,2', '4,2', '4,0', '2,0', '2,2'],
         treinos: [6, 8, 10, 12, 16, 20, 24, 28],
         criarSolucionador: criarSolucionadorCruz
       },
@@ -645,6 +672,7 @@
           '1,0', '1,1', '2,0', '2,2', '3,1', '3,2', '4,0', '4,1', '4,3', '4,4',
           '5,0', '5,2', '5,3', '5,5', '6,1', '6,2', '6,4', '6,5'
         ],
+        contorno: ['0,0', '6,0', '6,6'],
         treinos: [6, 8, 10, 12, 16, 20, 24],
         criarSolucionador: criarSolucionadorTriangulo
       }
@@ -718,16 +746,42 @@
     const lerPontos = () => Number(ler(chavePontos())) || 0;
 
     // ------------------------------------------------------------------------ Tela
+    const SVG = 'http://www.w3.org/2000/svg';
+    const MARGEM = 0.25; // em largura de casa; é o padding do tabuleiro no CSS
+
     function montarTabuleiro() {
+      const triangulo = modo.forma === 'triangulo';
+      // Meia coluna onde a casa começa: no triângulo, cada linha se desloca meia casa
+      const meiaColuna = (l, c) => 2 * c + (triangulo ? 6 - l : 0);
       $('tabuleiro').className = modo.forma;
       botoesCasa = casas.map(([l, c], i) => {
         const botao = document.createElement('button');
-        const meiaColuna = 2 * c + (modo.forma === 'triangulo' ? 6 - l : 0);
-        botao.style.gridArea = `${l + 1} / ${meiaColuna + 1} / auto / span 2`;
+        botao.style.gridArea = `${l + 1} / ${meiaColuna(l, c) + 1} / auto / span 2`;
         botao.addEventListener('click', () => clicarCasa(i));
         return botao;
       });
-      $('tabuleiro').replaceChildren(...botoesCasa);
+
+      // O fundo tem o formato das casas: um polígono pelos centros das casas da beirada,
+      // com um traço grosso da mesma cor, que o alarga até a borda e arredonda os cantos
+      // em volta das casas dos cantos. A unidade é a largura de uma casa.
+      const altura = triangulo ? 7 / 8 : 1; // altura de uma linha (ver o CSS)
+      const pontos = FORMAS[modo.forma].contorno.map(casa => {
+        const [l, c] = casas[indice[casa]];
+        return `${meiaColuna(l, c) / 2 + 0.5},${(l + 0.5) * altura}`;
+      });
+      const fundo = document.createElementNS(SVG, 'svg');
+      fundo.id = 'fundo';
+      fundo.setAttribute('aria-hidden', 'true');
+      fundo.setAttribute('viewBox', `${-MARGEM} ${-MARGEM} ${7 + 2 * MARGEM} ${7 * altura + 2 * MARGEM}`);
+      const poligono = document.createElementNS(SVG, 'polygon');
+      poligono.setAttribute('points', pontos.join(' '));
+      poligono.setAttribute('fill', '#282828');
+      poligono.setAttribute('stroke', '#282828');
+      poligono.setAttribute('stroke-width', 2 * (altura / 2 + MARGEM));
+      poligono.setAttribute('stroke-linejoin', 'round');
+      fundo.appendChild(poligono);
+
+      $('tabuleiro').replaceChildren(fundo, ...botoesCasa);
     }
 
     function desenhar() {
@@ -766,8 +820,8 @@
       const destino = botoesCasa[voltando ? de : para];
       const x = origem.offsetLeft - destino.offsetLeft;
       const y = origem.offsetTop - destino.offsetTop;
-      const noChao = 'inset 0 0 5px rgba(0, 0, 0, 0.3), 0 0 0 rgba(0, 0, 0, 0)';
-      const noAr = 'inset 0 0 5px rgba(0, 0, 0, 0.3), 0 12px 14px rgba(0, 0, 0, 0.5)';
+      const noChao = '0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 rgba(0, 0, 0, 0)';
+      const noAr = '0 0 0 1px rgba(0, 0, 0, 0.35), 0 12px 14px rgba(0, 0, 0, 0.5)';
       const animar = (botao, quadros, opcoes) =>
         botao.animate(quadros, { pseudoElement: '::after', duration: duracao, ...opcoes });
 
