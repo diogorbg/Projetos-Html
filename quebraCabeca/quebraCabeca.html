@@ -167,6 +167,22 @@
       stroke-width: 2.5px;
     }
 
+    /* Colmeia: as peças ficam lado a lado na grade e trocam de lugar entre si */
+    .celula .borda {
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 1px;
+    }
+
+    .celula.alvo .borda {
+      stroke: #22ff1e;
+      stroke-width: 2.5px;
+    }
+
+    body.troca #bandeja,
+    body.troca #recolher {
+      display: none;
+    }
+
     #linhasEncaixadas {
       fill: none;
       stroke: rgba(0, 0, 0, 0.35);
@@ -462,7 +478,12 @@
         font-size: 1.1em;
       }
 
+      header {
+        grid-row: 1;
+      }
+
       #botoes {
+        grid-row: 3;
         flex-wrap: wrap;
         row-gap: 4px;
       }
@@ -473,6 +494,7 @@
       }
 
       #bandeja {
+        grid-row: 2;
         height: auto;
         min-height: 0;
         flex-wrap: wrap;
@@ -562,7 +584,7 @@
 
   <div id="botoes">
     <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
-    <div id="placar">Peças: <b id="contagem"></b></div>
+    <div id="placar"><span id="rotuloPlacar">Peças</span>: <b id="contagem"></b></div>
     <button id="novo">Novo jogo</button>
   </div>
 
@@ -594,7 +616,9 @@
       { id: 'e6', nome: '6×6 · 36 peças', tipo: 'encaixe', n: 6 },
       { id: 'm20', nome: 'Mosaico · 20 peças', tipo: 'mosaico', n: 20 },
       { id: 'm40', nome: 'Mosaico · 40 peças', tipo: 'mosaico', n: 40 },
-      { id: 'c23', nome: 'Colmeia · 23 peças', tipo: 'colmeia' }
+      { id: 'h18', nome: 'Colmeia · 18 peças', tipo: 'colmeia', colunas: 4, fileiras: 5 },
+      { id: 'h23', nome: 'Colmeia · 23 peças', tipo: 'colmeia', colunas: 5, fileiras: 5 },
+      { id: 'h39', nome: 'Colmeia · 39 peças', tipo: 'colmeia', colunas: 6, fileiras: 7 }
     ];
     const MODO_INICIAL = 'e3';
 
@@ -784,16 +808,18 @@
       return celulas.map(poligono => poligono.map((a, i) => [a, poligono[(i + 1) % poligono.length]]));
     }
 
-    // Colmeia: 23 hexágonos em fileiras de 5, 4, 5, 4 e 5, no meio de uma imagem maior
-    function gerarColmeia() {
-      const largura = LADO / 5;
-      const raio = largura / Math.sqrt(3);
-      const topo = (LADO - 8 * raio) / 2 + raio;
+    // Colmeia: hexágonos em fileiras alternadas de `colunas` e `colunas - 1`, no meio de uma
+    // imagem maior. A grade é a maior que cabe no quadro, centrada nele.
+    function gerarColmeia(colunas, fileiras) {
+      const raio = Math.min(LADO / (colunas * Math.sqrt(3)), LADO / (2 + 1.5 * (fileiras - 1)));
+      const largura = raio * Math.sqrt(3);
+      const esquerda = (LADO - colunas * largura) / 2;
+      const topo = (LADO - raio * (2 + 1.5 * (fileiras - 1))) / 2 + raio;
       const pecas = [];
-      for (let fileira = 0; fileira < 5; fileira++) {
+      for (let fileira = 0; fileira < fileiras; fileira++) {
         const par = fileira % 2 === 0;
-        for (let c = 0; c < (par ? 5 : 4); c++) {
-          const cx = largura * (par ? 0.5 + c : 1 + c);
+        for (let c = 0; c < (par ? colunas : colunas - 1); c++) {
+          const cx = esquerda + largura * (par ? 0.5 + c : 1 + c);
           const cy = topo + fileira * 1.5 * raio;
           const cantos = [0, 1, 2, 3, 4, 5].map(k => {
             const angulo = (Math.PI / 3) * k - Math.PI / 2;
@@ -809,8 +835,11 @@
       const sorte = sorteador(semente);
       const trechos = modo.tipo === 'encaixe' ? gerarEncaixe(modo.n, sorte)
         : modo.tipo === 'mosaico' ? gerarMosaico(modo.n, sorte)
-          : gerarColmeia();
-      return trechos.map((t, id) => ({ id, d: caminhoDe(t), caixa: caixaDe(t) }));
+          : gerarColmeia(modo.colunas, modo.fileiras);
+      return trechos.map((t, id) => {
+        const caixa = caixaDe(t);
+        return { id, d: caminhoDe(t), caixa, centro: [caixa.x + caixa.w / 2, caixa.y + caixa.h / 2] };
+      });
     }
 
     // Onde a imagem fica, em unidades do quadro. Na colmeia ela passa das bordas do quadro
@@ -826,12 +855,21 @@
     let pecas = [];           // { id, d, caixa }
     let posicoes = [];        // por peça: { onde: 'bandeja' | 'mesa' | 'quadro', dx, dy }
     let encaixadas = [];      // ids, na ordem em que foram encaixadas
+    let lugares = [];         // na colmeia: por vaga, o id da peça que está nela
+    let trocas = 0;           // na colmeia: quantas trocas o jogador fez
     let terminado = false;
     let tempoAcumulado = 0;   // ms jogados até a última pausa
     let retomadoEm = null;    // quando o relógio voltou a contar (null = parado)
     let vista = { x: 0, y: 0, w: LADO, h: LADO, k: 1 }; // o pedaço do SVG que aparece, e px por unidade
     let escalaMiniatura = 1;
     let fotoUrl = null;       // a foto do aparelho, como endereço blob:
+
+    // Na colmeia não há bandeja nem mesa: as peças começam embaralhadas na grade e trocam
+    // de lugar entre si. Nada trava quando uma peça está no lugar certo.
+    const ehTroca = () => modo.tipo === 'colmeia';
+    const emAndamento = () => ehTroca() ? trocas > 0
+      : encaixadas.length > 0 || $('soltas').children.length > 0;
+    const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
     function ler(nome) {
@@ -858,6 +896,13 @@
     }
 
     function salvarPartida() {
+      if (ehTroca()) {
+        salvar('partida', JSON.stringify({
+          modo: modo.id, imagem: imagem.id, semente, lugares, trocas, terminado,
+          tempo: Math.round(tempoAtual())
+        }));
+        return;
+      }
       const bandeja = [...$('bandeja').children].map(el => Number(el.dataset.id));
       const mesa = [...$('soltas').children].map(el => {
         const { dx, dy } = posicoes[el.dataset.id];
@@ -933,6 +978,40 @@
       return g;
     }
 
+    // Na colmeia a peça fica na grade, sem sombra, e a borda é só a linha entre as peças
+    function criarCelula(peca) {
+      const g = elemento('g', { class: 'solta celula', 'data-id': peca.id });
+      g.append(...desenhoDaPeca(peca), elemento('path', { class: 'toque', d: peca.d }));
+      return g;
+    }
+
+    // Todos os hexágonos são iguais: a peça vai para a vaga deslocada de centro a centro
+    function posicionar(id) {
+      const vaga = pecas[lugares.indexOf(id)];
+      posicoes[id] = {
+        onde: 'grade', dx: vaga.centro[0] - pecas[id].centro[0], dy: vaga.centro[1] - pecas[id].centro[1]
+      };
+    }
+
+    function montarGrade() {
+      $('soltas').replaceChildren(...lugares.map(id => {
+        posicionar(id);
+        const g = criarCelula(pecas[id]);
+        moverSolta(g, id);
+        return g;
+      }));
+    }
+
+    // Embaralha as vagas de modo que nenhuma peça comece no lugar certo
+    function embaralharLugares(n) {
+      let lista;
+      for (let tentativa = 0; tentativa < 100; tentativa++) {
+        lista = embaralhar([...Array(n).keys()]);
+        if (lista.every((id, vaga) => id !== vaga)) break;
+      }
+      return lista;
+    }
+
     function moverSolta(g, id) {
       const { dx, dy } = posicoes[id];
       g.setAttribute('transform', `translate(${numero(dx)} ${numero(dy)})`);
@@ -959,7 +1038,12 @@
       const d = encaixadas.map(id => pecas[id].d).join(' ');
       $('caminhoEncaixadas').setAttribute('d', d);
       $('linhasEncaixadas').setAttribute('d', d);
-      $('contagem').textContent = `${encaixadas.length}/${pecas.length}`;
+      atualizarPlacar();
+    }
+
+    function atualizarPlacar() {
+      $('rotuloPlacar').textContent = ehTroca() ? 'Trocas' : 'Peças';
+      $('contagem').textContent = ehTroca() ? trocas : `${encaixadas.length}/${pecas.length}`;
     }
 
     function atualizarBotoes() {
@@ -1006,6 +1090,7 @@
       let mudou = false;
       for (const el of $('soltas').children) {
         const id = Number(el.dataset.id);
+        if (posicoes[id].onde !== 'mesa') continue;
         const [dx, dy] = dentroDaMesa(pecas[id], posicoes[id].dx, posicoes[id].dy);
         if (dx !== posicoes[id].dx || dy !== posicoes[id].dy) {
           posicoes[id] = { onde: 'mesa', dx, dy };
@@ -1083,7 +1168,7 @@
       const g = e.target.closest('.solta');
       if (!g) return;
       e.preventDefault();
-      gesto = { ponteiro: e.pointerId, origem: 'mesa', id: Number(g.dataset.id) };
+      gesto = { ponteiro: e.pointerId, origem: ehTroca() ? 'grade' : 'mesa', id: Number(g.dataset.id) };
       $('jogo').setPointerCapture(e.pointerId);
       erguer(e);
     }
@@ -1105,7 +1190,9 @@
         fracX = (e.clientX - left) / (w * vista.k);
         fracY = (e.clientY - top) / (h * vista.k);
         gesto.antes = { dx, dy };
-        soltaDe(gesto.id).remove();
+        // Na grade a peça só some, e a vaga dela aparece vazia enquanto ela é arrastada
+        if (gesto.origem === 'grade') soltaDe(gesto.id).style.visibility = 'hidden';
+        else soltaDe(gesto.id).remove();
       }
       gesto.erguida = true;
       gesto.pegaX = Math.min(Math.max(fracX, 0), 1) * w * vista.k;
@@ -1134,7 +1221,8 @@
       if (!gesto || e.pointerId !== gesto.ponteiro) return;
       if (gesto.erguida) {
         moverFlutuante(e.clientX, e.clientY);
-        $('bandeja').classList.toggle('alvo', dentroDe($('bandeja'), e));
+        if (ehTroca()) marcarAlvo(vagaSob(gesto));
+        else $('bandeja').classList.toggle('alvo', dentroDe($('bandeja'), e));
         return;
       }
       if (gesto.id !== null && !dentroDe($('bandeja'), e)) {
@@ -1167,6 +1255,11 @@
       $('bandeja').classList.remove('alvo');
       document.body.classList.remove('arrastando');
 
+      if (ehTroca()) {
+        soltarNaGrade(g);
+        return;
+      }
+
       // Solta sobre a bandeja: a peça volta para ela, perto de onde foi solta
       if (dentroDe($('bandeja'), e)) {
         terminarGesto();
@@ -1196,6 +1289,7 @@
       if (g.erguida) {
         terminarGesto();
         if (g.origem === 'bandeja') porNaBandeja(g.id, g.antesDe && g.antesDe.isConnected ? g.antesDe : null);
+        else if (g.origem === 'grade') mostrarNaGrade(g.id);
         else porNaMesa(g.id, g.antes.dx, g.antes.dy);
         atualizarBotoes();
       }
@@ -1208,6 +1302,8 @@
       flutuante.replaceChildren();
       $('bandeja').classList.remove('alvo');
       document.body.classList.remove('arrastando');
+      const alvo = $('soltas').querySelector('.alvo');
+      if (alvo) alvo.classList.remove('alvo');
     }
 
     // Na bandeja, a peça entra antes ou depois da miniatura mais próxima do ponteiro
@@ -1226,30 +1322,118 @@
       return e.clientX < r.left + r.width / 2 ? melhor : melhor.nextSibling;
     }
 
-    // A peça desliza até o lugar certo e passa a fazer parte da imagem montada
-    function encaixar(id) {
-      const [x, y] = caixaComFolga(pecas[id]);
+    // A peça flutuante desliza até (x, y), o canto da caixa com folga no quadro
+    function pousar(x, y, depois) {
       const [left, top] = paraTela(x, y);
       const animacao = flutuante.animate([
         { transform: `translate(${gesto.left}px, ${gesto.top}px)` },
         { transform: `translate(${left}px, ${top}px)` }
-      ], {
-        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 120,
-        easing: 'ease-out', fill: 'forwards'
-      });
+      ], { duration: semAnimacao() ? 0 : 120, easing: 'ease-out', fill: 'forwards' });
       const esta = gesto;
       gesto.ponteiro = null; // nenhum outro gesto começa enquanto ela desliza
       animacao.onfinish = () => {
         animacao.cancel();
         if (gesto !== esta) return; // a partida mudou no meio do caminho
         terminarGesto();
+        depois();
+      };
+    }
+
+    // A peça desliza até o lugar certo e passa a fazer parte da imagem montada
+    function encaixar(id) {
+      const [x, y] = caixaComFolga(pecas[id]);
+      pousar(x, y, () => {
         posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
         encaixadas.push(id);
         desenharEncaixadas();
         atualizarBotoes();
         if (encaixadas.length === pecas.length) comemorar();
         salvarPartida();
-      };
+      });
+    }
+
+    // ------------------------------------------------------------- Colmeia
+    // A vaga da grade mais perto do centro da peça arrastada, ou -1 se ela está longe de todas
+    function vagaSob(g) {
+      const peca = pecas[g.id];
+      const [x, y] = paraQuadro(g.left, g.top);
+      const cx = x + FOLGA - peca.caixa.x + peca.centro[0];
+      const cy = y + FOLGA - peca.caixa.y + peca.centro[1];
+      let melhor = -1, distancia = peca.caixa.h / 2; // o raio do hexágono
+      pecas.forEach((vaga, i) => {
+        const d = Math.hypot(vaga.centro[0] - cx, vaga.centro[1] - cy);
+        if (d < distancia) {
+          distancia = d;
+          melhor = i;
+        }
+      });
+      return melhor;
+    }
+
+    // Destaca a peça que vai trocar de lugar com a arrastada
+    function marcarAlvo(vaga) {
+      const id = vaga >= 0 && lugares[vaga] !== gesto.id ? lugares[vaga] : null;
+      if (id === gesto.alvo) return;
+      const antigo = $('soltas').querySelector('.alvo');
+      if (antigo) antigo.classList.remove('alvo');
+      gesto.alvo = id;
+      if (id === null) return;
+      const el = soltaDe(id);
+      el.classList.add('alvo');
+      $('soltas').append(el); // por cima das vizinhas, para a borda inteira aparecer
+    }
+
+    function mostrarNaGrade(id) {
+      const el = soltaDe(id);
+      moverSolta(el, id);
+      el.style.visibility = '';
+      $('soltas').append(el);
+    }
+
+    // Solta sobre outra peça: as duas trocam de lugar. Longe da grade, ou sobre a própria
+    // vaga, a peça volta para onde estava.
+    function soltarNaGrade(g) {
+      const id = g.id;
+      const origem = lugares.indexOf(id);
+      const vaga = vagaSob(g);
+      const destino = vaga < 0 ? origem : vaga;
+      const alvo = $('soltas').querySelector('.alvo');
+      if (alvo) alvo.classList.remove('alvo');
+
+      if (destino !== origem) {
+        const outra = lugares[destino];
+        const antes = posicoes[outra];
+        lugares[destino] = id;
+        lugares[origem] = outra;
+        trocas++;
+        // A outra peça desliza até a vaga que ficou livre
+        posicionar(outra);
+        const el = soltaDe(outra);
+        moverSolta(el, outra);
+        $('soltas').append(el);
+        if (!semAnimacao()) {
+          el.animate([
+            { transform: `translate(${antes.dx}px, ${antes.dy}px)` },
+            { transform: `translate(${posicoes[outra].dx}px, ${posicoes[outra].dy}px)` }
+          ], { duration: 180, easing: 'ease-out' });
+        }
+        atualizarPlacar();
+      }
+      posicionar(id);
+      salvarPartida();
+
+      const [x, y] = caixaComFolga(pecas[id]);
+      pousar(x + posicoes[id].dx, y + posicoes[id].dy, () => {
+        mostrarNaGrade(id);
+        if (lugares.every((p, i) => p === i)) {
+          // Montado: a grade vira a imagem inteira, como nos outros modos
+          $('soltas').replaceChildren();
+          encaixadas = pecas.map(p => p.id);
+          desenharEncaixadas();
+          comemorar();
+          salvarPartida();
+        }
+      });
     }
 
     // Inércia da bandeja depois de arrastar com o mouse
@@ -1286,7 +1470,8 @@
       $('jogo').classList.remove('montado');
       void $('jogo').getBoundingClientRect();
       $('jogo').classList.add('montado');
-      avisar(`Parabéns! Montado em ${formatarTempo(tempo)}${novoRecorde && recorde ? ', novo recorde!' : '.'}`,
+      const detalhe = ehTroca() ? ` com ${trocas} ${trocas === 1 ? 'troca' : 'trocas'}` : '';
+      avisar(`Parabéns! Montado em ${formatarTempo(tempo)}${detalhe}${novoRecorde && recorde ? ', novo recorde!' : '.'}`,
         'Novo jogo', comecarNovo);
     }
 
@@ -1298,21 +1483,29 @@
       semente = partida ? partida.semente : Math.floor(Math.random() * 2 ** 32);
       pecas = gerarPecas(modo, semente);
       posicoes = pecas.map(() => ({ onde: 'bandeja', dx: 0, dy: 0 }));
+      document.body.classList.toggle('troca', ehTroca());
       montarQuadro();
       calcularLayout();
 
-      if (partida) {
+      encaixadas = [];
+      terminado = partida ? Boolean(partida.terminado) : false;
+      tempoAcumulado = partida ? partida.tempo || 0 : 0;
+      if (ehTroca()) {
+        lugares = partida ? partida.lugares.slice() : embaralharLugares(pecas.length);
+        trocas = partida ? partida.trocas || 0 : 0;
+        if (terminado) {
+          encaixadas = pecas.map(p => p.id);
+          for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
+        } else {
+          montarGrade();
+        }
+      } else if (partida) {
         encaixadas = partida.encaixadas.slice();
         for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
         for (const id of partida.bandeja) porNaBandeja(id);
         for (const [id, dx, dy] of partida.mesa) porNaMesa(id, ...dentroDaMesa(pecas[id], dx, dy));
-        terminado = partida.terminado;
-        tempoAcumulado = partida.tempo || 0;
       } else {
-        encaixadas = [];
         for (const id of embaralhar(pecas.map(p => p.id))) porNaBandeja(id);
-        terminado = false;
-        tempoAcumulado = 0;
       }
       retomadoEm = null;
       desenharEncaixadas();
@@ -1322,11 +1515,12 @@
       if (terminado) {
         $('jogo').classList.add('montado');
         avisar('Montado! Que tal outro?', 'Novo jogo', comecarNovo);
-      } else if (encaixadas.length || $('soltas').children.length) {
+      } else if (emAndamento()) {
         avisar('');
         ligarRelogio();
       } else {
-        avisar('Arraste as peças da bandeja até o lugar certo.');
+        avisar(ehTroca() ? 'Arraste uma peça sobre outra para trocar as duas de lugar.'
+          : 'Arraste as peças da bandeja até o lugar certo.');
       }
       salvar('modo', modo.id);
       salvar('imagem', imagem.id);
@@ -1336,7 +1530,7 @@
     const comecarNovo = () => comecar(modo, imagem);
 
     function novoJogo() {
-      if (terminado || (!encaixadas.length && !$('soltas').children.length)) {
+      if (terminado || !emAndamento()) {
         comecarNovo();
       } else {
         avisar('Desmanchar este e começar outro?', 'Sim, começar outro', comecarNovo);
@@ -1482,7 +1676,7 @@
       if (document.hidden) {
         pararRelogio();
         salvarPartida();
-      } else if (!terminado && (encaixadas.length || $('soltas').children.length)) {
+      } else if (!terminado && emAndamento()) {
         ligarRelogio();
       }
     });
@@ -1511,8 +1705,9 @@
       const imagemSalva = partida && acharImagem(partida.imagem);
       if (modoSalvo && imagemSalva) {
         const total = gerarPecas(modoSalvo, partida.semente).length;
-        const ids = [...partida.bandeja, ...partida.mesa.map(m => m[0]), ...partida.encaixadas];
-        if (ids.length === total && new Set(ids).size === total && ids.every(id => id >= 0 && id < total)) {
+        const ids = modoSalvo.tipo === 'colmeia' ? partida.lugares || []
+          : [...partida.bandeja || [], ...(partida.mesa || []).map(m => m[0]), ...partida.encaixadas || []];
+        if (Array.isArray(ids) && ids.length === total && new Set(ids).size === total && ids.every(id => id >= 0 && id < total)) {
           comecar(modoSalvo, imagemSalva, partida);
           return;
         }
