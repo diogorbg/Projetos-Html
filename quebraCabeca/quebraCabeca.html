@@ -202,6 +202,7 @@
     body.livre #vagas,
     body.livre #linhasVagas,
     body.livre #recolher,
+    body.livre #bandeja,
     body:not(.livre) #organizar,
     body:not(.livre) #zoom {
       display: none;
@@ -573,13 +574,6 @@
       }
     }
 
-    /* Na montagem livre a bandeja começa vazia, e vazia ocupa pouco */
-    @media (orientation: portrait) {
-      body.livre #bandeja:empty {
-        height: 48px;
-      }
-    }
-
     /* Tela deitada: quadro à esquerda; título, bandeja e botões à direita. Aqui o quadro é
        limitado pela altura, então a coluna da direita pode ser larga sem diminuir o quadro. */
     @media (orientation: landscape) {
@@ -638,6 +632,20 @@
 
       .miniatura {
         touch-action: pan-y;
+      }
+
+      /* Na montagem livre não há bandeja: a mesa fica com a largura toda, como na tela em pé */
+      body.livre {
+        display: flex;
+      }
+
+      body.livre #botoes {
+        flex-wrap: nowrap;
+      }
+
+      body.livre #placar {
+        order: 0;
+        width: auto;
       }
     }
 
@@ -1089,7 +1097,6 @@
         salvar('partida', JSON.stringify({
           modo: modo.id, imagem: imagem.id, semente, encaixadas, terminado,
           grupos: grupos.map(g => [numero(g.tx), numero(g.ty), g.r, ...g.pecas]),
-          bandeja: [...$('bandeja').children].map(el => [Number(el.dataset.id), Number(el.dataset.r) || 0]),
           tempo: Math.round(tempoAtual())
         }));
         return;
@@ -1146,21 +1153,16 @@
     const caixaComFolga = ({ caixa }) =>
       [caixa.x - FOLGA, caixa.y - FOLGA, caixa.w + 2 * FOLGA, caixa.h + 2 * FOLGA];
 
-    // Na montagem livre a peça vai para a bandeja girada como estava na mesa (r quartos de volta)
-    function criarMiniatura(peca, r = 0) {
-      const [cx, cy, cw, ch] = caixaComFolga(peca);
-      const { x, y, w, h } = caixaGirada({ x: cx, y: cy, w: cw, h: ch }, r);
+    function criarMiniatura(peca) {
+      const [x, y, w, h] = caixaComFolga(peca);
       const svg = elemento('svg', {
         viewBox: `${x} ${y} ${w} ${h}`,
         width: numero(w * escalaMiniatura), height: numero(h * escalaMiniatura)
       });
-      const g = elemento('g', { transform: `rotate(${90 * r})` });
-      g.append(...desenhoDaPeca(peca));
-      svg.append(g);
+      svg.append(...desenhoDaPeca(peca));
       const div = document.createElement('div');
       div.className = 'miniatura';
       div.dataset.id = peca.id;
-      div.dataset.r = r;
       div.append(svg);
       return div;
     }
@@ -1216,9 +1218,9 @@
     const soltaDe = id => $('soltas').querySelector(`[data-id="${id}"]`);
     const miniaturaDe = id => $('bandeja').querySelector(`[data-id="${id}"]`);
 
-    function porNaBandeja(id, antesDe = null, r = 0) {
+    function porNaBandeja(id, antesDe = null) {
       posicoes[id] = { onde: 'bandeja', dx: 0, dy: 0 };
-      $('bandeja').insertBefore(criarMiniatura(pecas[id], r), antesDe);
+      $('bandeja').insertBefore(criarMiniatura(pecas[id]), antesDe);
     }
 
     function porNaMesa(id, dx, dy) {
@@ -1411,10 +1413,6 @@
     // A peça sai da bandeja ou da mesa e passa a seguir o ponteiro, no tamanho real.
     // O ponto em que ela foi pega continua embaixo do ponteiro.
     function erguer(e) {
-      if (ehLivre()) {
-        erguerDaBandeja(e);
-        return;
-      }
       const peca = pecas[gesto.id];
       const [x, y, w, h] = caixaComFolga(peca);
       let fracX, fracY;
@@ -1928,7 +1926,7 @@
         if (grupo.girando) return;
         const peca = Number(e.target.dataset.peca);
         gesto = {
-          livre: true, ponteiro: e.pointerId, grupo, origem: 'mesa',
+          livre: true, ponteiro: e.pointerId, grupo,
           peca: Number.isInteger(peca) ? peca : grupo.pecas[0],
           x0: e.clientX, y0: e.clientY, ultimo: [e.clientX, e.clientY],
           p0: paraQuadro(e.clientX, e.clientY), t0: [grupo.tx, grupo.ty], erguida: false
@@ -1950,7 +1948,6 @@
         levantar(g.grupo);
       }
       arrastarPara(e.clientX, e.clientY);
-      $('bandeja').classList.toggle('alvo', g.grupo.pecas.length === 1 && dentroDe($('bandeja'), e));
     }
 
     function levantar(grupo) {
@@ -1976,7 +1973,6 @@
     function soltarLivre(e) {
       const g = gesto, grupo = g.grupo;
       gesto = null;
-      $('bandeja').classList.remove('alvo');
       document.body.classList.remove('arrastando');
       if (!g.erguida) {
         girar(grupo, g.peca);
@@ -1984,14 +1980,8 @@
       }
       grupo.erguido = false;
       aplicarGrupo(grupo);
-      // Só uma peça sozinha cabe na bandeja; um grupo solto sobre ela fica na mesa
-      if (grupo.pecas.length === 1 && dentroDe($('bandeja'), e)) {
-        removerGrupo(grupo);
-        porNaBandeja(grupo.pecas[0], vizinhaNaBandeja(e), grupo.r);
-      } else {
-        if (!dentroDe($('palco'), e)) trazerParaVista(grupo);
-        juntar(grupo);
-      }
+      if (!dentroDe($('palco'), e)) trazerParaVista(grupo);
+      juntar(grupo);
       atualizarPlacar();
       atualizarBotoes();
       salvarPartida();
@@ -2000,37 +1990,11 @@
     function cancelarLivre() {
       const g = gesto, grupo = g.grupo;
       gesto = null;
-      $('bandeja').classList.remove('alvo');
       document.body.classList.remove('arrastando');
       grupo.erguido = false;
-      if (g.origem === 'bandeja') {
-        removerGrupo(grupo);
-        porNaBandeja(grupo.pecas[0], g.antesDe && g.antesDe.isConnected ? g.antesDe : null, grupo.r);
-      } else {
-        grupo.tx = g.t0[0];
-        grupo.ty = g.t0[1];
-        aplicarGrupo(grupo);
-      }
-      atualizarBotoes();
-    }
-
-    // A peça saiu da bandeja: vira um grupo na mesa, girada como estava na miniatura, e o
-    // ponto da miniatura em que o dedo tocou fica embaixo dele
-    function erguerDaBandeja(e) {
-      const id = gesto.id, r = quarto(Number(gesto.mini.dataset.r) || 0);
-      const antesDe = gesto.mini.nextSibling;
-      gesto.mini.remove();
-      const [cx, cy, cw, ch] = caixaComFolga(pecas[id]);
-      const c = caixaGirada({ x: cx, y: cy, w: cw, h: ch }, r);
-      const p0 = paraQuadro(e.clientX, e.clientY);
-      const grupo = criarGrupo([id], p0[0] - (c.x + gesto.fracX * c.w), p0[1] - (c.y + gesto.fracY * c.h), r);
-      gesto = {
-        livre: true, ponteiro: gesto.ponteiro, grupo, origem: 'bandeja', antesDe, peca: id,
-        ultimo: [e.clientX, e.clientY], p0, t0: [grupo.tx, grupo.ty], erguida: true
-      };
-      levantar(grupo);
+      grupo.tx = g.t0[0];
+      grupo.ty = g.t0[1];
       aplicarGrupo(grupo);
-      atualizarBotoes();
     }
 
     // Solta fora do palco (sobre os botões, por exemplo), a peça volta para dentro da vista
@@ -2136,30 +2100,12 @@
     }
 
     // ---------------------------------------------------- Explodir e organizar
-    // Afasta as caixas que se sobrepõem: cada par é empurrado pelo lado em que se sobrepõe
-    // menos, e o maior anda menos. Com coesão, antes disso todas são puxadas para o centro
-    // de massa, e então ficam juntas, sem nenhuma longe das outras. A puxada é mais fraca
-    // no sentido mais comprido do palco, para o monte ter o formato da tela.
-    function relaxar(itens, coesao) {
-      const { width, height } = $('palco').getBoundingClientRect();
-      const aspecto = width && height ? width / height : 1;
-      const fx = 0.08 * Math.min(1, 1 / aspecto), fy = 0.08 * Math.min(1, aspecto);
-      const RODADAS = 300, PUXANDO = coesao ? RODADAS * 0.6 : 0;
-      for (let rodada = 0; rodada < RODADAS; rodada++) {
-        if (rodada < PUXANDO) {
-          let mx = 0, my = 0, massa = 0;
-          for (const i of itens) {
-            mx += i.x * i.m;
-            my += i.y * i.m;
-            massa += i.m;
-          }
-          mx /= massa;
-          my /= massa;
-          for (const i of itens) {
-            i.x += (mx - i.x) * fx;
-            i.y += (my - i.y) * fy;
-          }
-        }
+    // Afasta as caixas que se sobrepõem, o mínimo possível: cada par é empurrado pelo lado em
+    // que se sobrepõe menos, cada uma para o lado em que já estava (então uma nunca passa
+    // para o outro lado da outra), e a maior anda menos. Quem não se sobrepõe a ninguém não
+    // sai do lugar, e os montes que o jogador separou continuam separados.
+    function relaxar(itens) {
+      for (let rodada = 0; rodada < 400; rodada++) {
         let mexeu = false;
         for (let a = 0; a < itens.length; a++) {
           for (let b = a + 1; b < itens.length; b++) {
@@ -2182,7 +2128,7 @@
             }
           }
         }
-        if (!mexeu && rodada >= PUXANDO) break;
+        if (!mexeu) break;
       }
     }
 
@@ -2204,7 +2150,7 @@
         i.x = LADO / 2 + (Math.random() - 0.5) * largura;
         i.y = LADO / 2 + (Math.random() - 0.5) * altura;
       }
-      relaxar(itens, false);
+      relaxar(itens);
 
       const voos = itens.map(i => {
         const g = i.g, centro = pecas[g.pecas[0]].centro, fim = girarPonto(centro, 90 * i.r);
@@ -2243,8 +2189,8 @@
       });
     }
 
-    // Afasta as peças para nenhuma ficar sobre outra, sem espalhar demais. Os grupos já
-    // montados ganham mais espaço em volta. No fim a câmera mostra tudo.
+    // Afasta as peças só o bastante para nenhuma ficar sobre outra, sem mudar a arrumação do
+    // jogador. Os grupos já montados ganham mais espaço em volta. No fim a câmera mostra tudo.
     function organizar() {
       if (animandoMesa || grupos.length < 2) return;
       cancelarGesto();
@@ -2257,7 +2203,7 @@
           folga: g.pecas.length > 1 ? lado * 0.6 : lado * 0.15
         };
       });
-      relaxar(itens, true);
+      relaxar(itens);
       const desvios = itens.map(i => {
         i.g.tx += i.x - i.x0;
         i.g.ty += i.y - i.y0;
@@ -2314,7 +2260,6 @@
       grupos = [];
       document.body.classList.toggle('troca', ehTroca());
       document.body.classList.toggle('livre', ehLivre());
-      $('bandeja').dataset.vazia = ehLivre() ? 'Solte aqui as peças que quiser guardar.' : 'A bandeja está vazia.';
       montarQuadro();
       camera = ehLivre() ? cameraDoQuadro() : null;
       calcularLayout();
@@ -2340,7 +2285,6 @@
           for (const [tx, ty, r, ...ids] of partida.grupos || []) {
             criarGrupo(ids, Number(tx) || 0, Number(ty) || 0, quarto(r || 0));
           }
-          for (const [id, r] of partida.bandeja || []) porNaBandeja(id, null, quarto(r || 0));
           // A página fechou no meio da animação final: já estava montado
           if (grupos.length === 1 && grupos[0].pecas.length === pecas.length) terminado = true;
         }
@@ -2591,7 +2535,6 @@
         const ids = modoSalvo.tipo === 'colmeia' ? partida.lugares || []
           : modoSalvo.tipo === 'livre' ? [
             ...lista(partida.grupos).flatMap(g => Array.isArray(g) ? g.slice(3) : [-1]),
-            ...lista(partida.bandeja).map(b => Array.isArray(b) ? b[0] : -1),
             ...lista(partida.encaixadas)]
             : [...partida.bandeja || [], ...(partida.mesa || []).map(m => m[0]), ...partida.encaixadas || []];
         if (Array.isArray(ids) && ids.length === total && new Set(ids).size === total && ids.every(id => id >= 0 && id < total)) {
