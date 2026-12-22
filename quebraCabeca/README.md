@@ -4,7 +4,7 @@ Quebra-cabeça de montar arrastando as peças, direto no navegador, sem propagan
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/quebraCabeca/quebraCabeca.html)**
 
-![Quebra-cabeça 5×5 do caminho na selva, com 14 peças encaixadas e 3 soltas na mesa](quebraCabeca.png)
+![Quebra-cabeça 5×5 da trilha na floresta, com 14 peças encaixadas e 3 soltas na mesa](quebraCabeca.png)
 
 ## Como jogar
 
