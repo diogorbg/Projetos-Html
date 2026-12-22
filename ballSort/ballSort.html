@@ -64,6 +64,13 @@
       color: white;
     }
 
+    #opcoes {
+      position: relative;
+      display: flex;
+      gap: 8px;
+    }
+
+    #paleta,
     #formas,
     #telaCheia {
       display: grid;
@@ -83,8 +90,67 @@
       display: none;
     }
 
-    #formas[aria-pressed="true"] {
+    #formas[aria-pressed="true"],
+    #paleta.trocada {
       color: #22ff1e;
+    }
+
+    /* A lista de paletas abre embaixo do botão. Cada opção mostra as 10 cores: quem tem
+       daltonismo escolhe aquela em que as bolinhas parecem mais diferentes entre si */
+    #menuPaleta {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 10;
+      display: grid;
+      gap: 4px;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 8px;
+      background-color: #282828;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    #menuPaleta[hidden] {
+      display: none;
+    }
+
+    #menuPaleta button {
+      display: grid;
+      gap: 4px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.9em;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      background: none;
+    }
+
+    #menuPaleta button[aria-checked="true"] {
+      border-color: #22ff1e;
+    }
+
+    #menuPaleta b {
+      color: white;
+    }
+
+    #menuPaleta .amostra {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    #menuPaleta .amostra i {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
     }
 
     /* O palco fica com todo o espaço que sobra; o jogo é o maior que cabe nele */
@@ -257,6 +323,8 @@
     }
 
     #modo:focus-visible,
+    #paleta:focus-visible,
+    #menuPaleta button:focus-visible,
     #formas:focus-visible,
     #telaCheia:focus-visible,
     #botoes button:focus-visible,
@@ -275,9 +343,14 @@
         background-color: #00796b;
       }
 
+      #paleta:not(.trocada):hover,
       #formas[aria-pressed="false"]:hover,
       #telaCheia:hover {
         color: white;
+      }
+
+      #menuPaleta button:hover {
+        background-color: #363636;
       }
 
       .tubo:not(.selecionado, .dica, .completo):hover {
@@ -335,11 +408,26 @@
         column-gap: 12px;
       }
 
+      #paleta,
       #formas,
       #telaCheia {
         height: 36px;
         margin: -4px 0;
         background: none;
+      }
+
+      /* Deitado falta altura: a lista fica presa à borda da tela, sobre os controles,
+         e o jogo continua à vista para comparar as cores */
+      #menuPaleta {
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        max-height: calc(100% - 16px);
+      }
+
+      #menuPaleta button {
+        padding: 5px 10px;
+        gap: 2px;
       }
 
       #aviso {
@@ -371,18 +459,29 @@
   <header>
     <h1><select id="modo" aria-label="Quantidade de cores"></select></h1>
     <div id="placar">Jogadas: <b id="jogadas"></b> &nbsp; Vitórias: <b id="vitorias"></b></div>
-    <button id="formas" aria-pressed="false" title="Mostrar uma forma em cada cor" aria-label="Mostrar uma forma em cada cor">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 2l4.5 8h-9zM12.5 13.5h7v7h-7z" />
-        <circle cx="16" cy="6" r="4" />
-        <circle cx="6" cy="17" r="4" />
-      </svg>
-    </button>
-    <button id="telaCheia" hidden>
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path id="iconeTela" />
-      </svg>
-    </button>
+    <div id="opcoes">
+      <button id="paleta" aria-haspopup="true" aria-expanded="false" aria-controls="menuPaleta">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 2a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2.5c2 0 3.5-1.5 3.5-3.5C20 5.5 16 2 11 2z" />
+          <circle cx="6.5" cy="10" r="1.3" fill="currentColor" stroke="none" />
+          <circle cx="9.5" cy="6" r="1.3" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="6.5" r="1.3" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+      <div id="menuPaleta" role="menu" aria-label="Paleta de cores" hidden></div>
+      <button id="formas" aria-pressed="false" title="Mostrar uma forma em cada cor" aria-label="Mostrar uma forma em cada cor">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2l4.5 8h-9zM12.5 13.5h7v7h-7z" />
+          <circle cx="16" cy="6" r="4" />
+          <circle cx="6" cy="17" r="4" />
+        </svg>
+      </button>
+      <button id="telaCheia" hidden>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path id="iconeTela" />
+        </svg>
+      </button>
+    </div>
   </header>
 
   <div id="palco">
@@ -424,25 +523,46 @@
 
     // Cada cor tem uma forma, para quem confunde as cores. Cores parecidas (vermelho e rosa,
     // azul e ciano, amarelo e laranja) ficam com formas bem diferentes. Desenhadas em
-    // volta de (0, 0), cabendo na bola. A forma é branca nas bolas escuras e escura
-    // (escura: true) nas claras: assim todas ficam com contraste de pelo menos 3,8 com a bola.
+    // volta de (0, 0), cabendo na bola. O tom e o nome de cada cor vêm da paleta escolhida.
     const CORES = [
-      { nome: 'vermelho', hex: '#e53935', forma: { nome: 'quadrado', d: 'M-8 -8H8V8H-8Z' } },
-      { nome: 'azul', hex: '#1e88e5', forma: { escura: true, nome: 'triângulo', d: 'M0 -10L10.5 8H-10.5Z' } },
-      { nome: 'verde', hex: '#43a047', forma: { escura: true, nome: 'cruz', d: cruz } },
+      { forma: { nome: 'quadrado', d: 'M-8 -8H8V8H-8Z' } },
+      { forma: { nome: 'triângulo', d: 'M0 -10L10.5 8H-10.5Z' } },
+      { forma: { nome: 'cruz', d: cruz } },
+      { forma: { nome: 'anel', d: 'M0 -9A9 9 0 1 1 0 9A9 9 0 1 1 0 -9ZM0 -4.5A4.5 4.5 0 1 0 0 4.5A4.5 4.5 0 1 0 0 -4.5Z' } },
+      { forma: { nome: 'losango', d: 'M0 -11L9 0L0 11L-9 0Z' } },
+      { forma: { nome: 'xis', d: cruz, transform: 'rotate(45)' } },
+      { forma: { nome: 'lua', d: 'M7 -9A10 10 0 1 0 7 9A9.5 9.5 0 0 1 7 -9Z' } },
+      { forma: { nome: 'coração', d: 'M0 9C-6 4.5 -10 1 -10 -3.5C-10 -7 -7 -9.5 -4.5 -9.5C-2.5 -9.5 -1 -8.5 0 -6.5C1 -8.5 2.5 -9.5 4.5 -9.5C7 -9.5 10 -7 10 -3.5C10 1 6 4.5 0 9Z' } },
+      { forma: { nome: 'estrela', d: 'M' + estrela.join('L') + 'Z' } },
+      { forma: { nome: 'duas barras', d: 'M-9 -6.5H9V-1.5H-9ZM-9 1.5H9V6.5H-9Z' } }
+    ];
+
+    // Uma paleta para cada tipo de visão. Cada uma foi calculada para aumentar a menor
+    // diferença (CIEDE2000) entre duas cores na visão para a qual foi feita, simulada pelo
+    // modelo de Machado (2009) no caso do daltonismo. A da visão normal mantém o nome de cada
+    // cor; nas outras, o que importa é separar as cores, então os tons e os nomes mudam.
+    // Todas têm contraste de pelo menos 2 com o fundo.
+    const PALETAS = [
       {
-        nome: 'amarelo', hex: '#fdd835',
-        forma: { escura: true, nome: 'anel', d: 'M0 -9A9 9 0 1 1 0 9A9 9 0 1 1 0 -9ZM0 -4.5A4.5 4.5 0 1 0 0 4.5A4.5 4.5 0 1 0 0 -4.5Z' }
+        id: 'normal', nome: 'Visão normal', descricao: 'Cores vivas e bem separadas',
+        cores: ['#f42541 vermelho', '#2e95fa azul', '#21af2e verde', '#fff30f amarelo', '#8c36ee roxo',
+          '#ff9911 laranja', '#fc89da rosa', '#2bcfd2 ciano', '#f5f4f4 branco', '#7e674b marrom']
       },
-      { nome: 'roxo', hex: '#8e24aa', forma: { nome: 'losango', d: 'M0 -11L9 0L0 11L-9 0Z' } },
-      { nome: 'laranja', hex: '#fb8c00', forma: { escura: true, nome: 'xis', d: cruz, transform: 'rotate(45)' } },
-      { nome: 'rosa', hex: '#f48fb1', forma: { escura: true, nome: 'lua', d: 'M7 -9A10 10 0 1 0 7 9A9.5 9.5 0 0 1 7 -9Z' } },
       {
-        nome: 'ciano', hex: '#26c6da',
-        forma: { escura: true, nome: 'coração', d: 'M0 9C-6 4.5 -10 1 -10 -3.5C-10 -7 -7 -9.5 -4.5 -9.5C-2.5 -9.5 -1 -8.5 0 -6.5C1 -8.5 2.5 -9.5 4.5 -9.5C7 -9.5 10 -7 10 -3.5C10 1 6 4.5 0 9Z' }
+        id: 'protan', nome: 'Protanopia', descricao: 'Para quem não enxerga o vermelho',
+        cores: ['#d40249 carmim', '#74a6fb azul-claro', '#7ba70c verde-oliva', '#f8ff04 amarelo', '#bd00ba magenta',
+          '#ae590f ferrugem', '#e5e7f6 gelo', '#18ad91 verde-água', '#ceffd5 verde-claro', '#887b90 cinza']
       },
-      { nome: 'branco', hex: '#eeeeee', forma: { escura: true, nome: 'estrela', d: 'M' + estrela.join('L') + 'Z' } },
-      { nome: 'marrom', hex: '#8d6e63', forma: { nome: 'duas barras', d: 'M-9 -6.5H9V-1.5H-9ZM-9 1.5H9V6.5H-9Z' } }
+      {
+        id: 'deutan', nome: 'Deuteranopia', descricao: 'Para quem não enxerga o verde',
+        cores: ['#e5020e vermelho', '#a2a0ff lilás', '#4dd972 verde', '#ffff00 amarelo', '#9b07ff roxo',
+          '#26784b verde-escuro', '#f65ca1 rosa', '#75feff ciano', '#fff2e6 creme', '#6e6a7a cinza']
+      },
+      {
+        id: 'tritan', nome: 'Tritanopia', descricao: 'Para quem não enxerga o azul',
+        cores: ['#e70000 vermelho', '#7f52ff violeta', '#86b800 verde-limão', '#f1f840 amarelo', '#c200a9 magenta',
+          '#fca56a pêssego', '#b997fa lilás', '#067c00 verde-escuro', '#6efeff ciano', '#737042 oliva']
+      }
     ];
 
     const MODOS = [3, 4, 5, 6, 7, 8, 9, 10].map(cores => ({ id: String(cores), cores, nome: `${cores} cores` }));
@@ -694,7 +814,7 @@
     }
 
     function criarBola(cor) {
-      const { d, transform = '', escura } = CORES[cor].forma;
+      const { forma: { d, transform = '' }, escura } = CORES[cor];
       const bola = elemento('g', { class: 'bola' });
       const pulo = elemento('g', { class: 'pulo' });
       pulo.append(
@@ -703,6 +823,7 @@
         elemento('path', { class: escura ? 'forma escura' : 'forma', 'fill-rule': 'evenodd', d, transform })
       );
       bola.append(pulo);
+      bola.dataset.cor = cor;
       return bola;
     }
 
@@ -1067,6 +1188,88 @@
     $('formas').addEventListener('click', () => mostrarFormas(!$('jogo').classList.contains('comFormas')));
     mostrarFormas(ler('formas') === '1');
 
+    // ----------------------------------------------------------------- Paleta
+    // Luminância relativa, como no cálculo de contraste do WCAG
+    function luz(hex) {
+      const [r, g, b] = hex.match(/\w\w/g).map(h => {
+        const c = parseInt(h, 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    // Troca o tom e o nome das cores. A forma fica branca nas bolas escuras e escura nas
+    // claras, a que contrastar mais: assim ela sempre tem contraste de pelo menos 4 com a bola.
+    // A escolha fica salva, como a das formas.
+    function usarPaleta(paleta) {
+      const escuro = luz('#222222');
+      paleta.cores.forEach((cor, i) => {
+        const [hex, nome] = cor.split(' ');
+        const l = luz(hex);
+        Object.assign(CORES[i], { hex, nome, escura: (l + 0.05) / (escuro + 0.05) > 1.05 / (l + 0.05) });
+      });
+      criarGradientes();
+      for (const bola of $('camadaBolas').children) {
+        bola.querySelector('.forma').classList.toggle('escura', CORES[bola.dataset.cor].escura);
+      }
+      if (historico) desenhar();
+
+      $('paleta').classList.toggle('trocada', paleta !== PALETAS[0]);
+      const texto = 'Paleta de cores: ' + paleta.nome;
+      $('paleta').title = texto;
+      $('paleta').setAttribute('aria-label', texto);
+      for (const item of $('menuPaleta').children) item.setAttribute('aria-checked', item.dataset.id === paleta.id);
+      salvar('paleta', paleta.id);
+    }
+
+    function abrirMenuPaleta(abrir) {
+      $('menuPaleta').hidden = !abrir;
+      $('paleta').setAttribute('aria-expanded', abrir);
+      if (abrir) $('menuPaleta').querySelector('[aria-checked="true"]').focus();
+    }
+
+    for (const paleta of PALETAS) {
+      const item = document.createElement('button');
+      item.setAttribute('role', 'menuitemradio');
+      item.dataset.id = paleta.id;
+      const nome = document.createElement('b');
+      nome.textContent = paleta.nome;
+      const amostra = document.createElement('span');
+      amostra.className = 'amostra';
+      for (const cor of paleta.cores) {
+        const bolinha = document.createElement('i');
+        bolinha.style.background = cor.split(' ')[0];
+        amostra.append(bolinha);
+      }
+      item.append(nome, paleta.descricao, amostra);
+      item.addEventListener('click', () => {
+        usarPaleta(paleta);
+        abrirMenuPaleta(false);
+        $('paleta').focus();
+      });
+      $('menuPaleta').append(item);
+    }
+
+    $('paleta').addEventListener('click', () => abrirMenuPaleta($('menuPaleta').hidden));
+    // Fecha ao tocar fora da lista ou com Esc; as setas andam pelas opções
+    document.addEventListener('pointerdown', evento => {
+      if (!$('menuPaleta').hidden && !$('opcoes').contains(evento.target)) abrirMenuPaleta(false);
+    });
+    $('menuPaleta').addEventListener('keydown', evento => {
+      const itens = [...$('menuPaleta').children];
+      const i = itens.indexOf(document.activeElement);
+      if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+        evento.preventDefault();
+        itens[(i + (evento.key === 'ArrowDown' ? 1 : itens.length - 1)) % itens.length].focus();
+      } else if (evento.key === 'Escape') {
+        evento.stopPropagation();
+        abrirMenuPaleta(false);
+        $('paleta').focus();
+      }
+    });
+
+    usarPaleta(PALETAS.find(p => p.id === ler('paleta')) || PALETAS[0]);
+
     // ----------------------------------------------------------------- Início
     $('desfazer').addEventListener('click', () => irPara(posicao - 1));
     $('refazer').addEventListener('click', () => irPara(posicao + 1));
@@ -1092,7 +1295,6 @@
     new ResizeObserver(calcularLayout).observe($('palco'));
 
     for (const m of MODOS) $('modo').append(new Option(m.nome, m.id));
-    criarGradientes();
     mudarModo(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL));
   </script>
 </body>

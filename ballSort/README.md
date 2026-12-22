@@ -18,9 +18,20 @@ Para mover, toque em um tubo e depois no tubo de destino. Ao tocar no primeiro, 
 
 Se a jogada não valer, o tubo tocado passa a ser o escolhido. Para soltar o tubo sem jogar, toque nele de novo ou aperte **Esc**.
 
-Para quem confunde as cores, o botão com as formas, ao lado do placar, põe um símbolo em cada cor: quadrado no vermelho, triângulo no azul, cruz no verde, anel no amarelo, losango no roxo, xis no laranja, lua no rosa, coração no ciano, estrela no branco e duas barras no marrom. As cores mais parecidas entre si ficam com formas bem diferentes. A forma é branca nas bolas escuras e escura nas claras, para contrastar sempre com a bola. A escolha fica salva para as próximas visitas.
+Ao lado do placar ficam três botões. O primeiro, com a paleta de pintor, escolhe as cores. Há uma paleta para cada tipo de visão, cada uma calculada para que as 10 cores fiquem o mais diferentes possível para quem enxerga daquele jeito:
 
-O outro botão abre o jogo em tela cheia. Ele só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
+| Paleta | Para quem |
+| --- | --- |
+| **Visão normal** | Enxerga todas as cores. É a paleta inicial: vermelho, azul, verde e assim por diante |
+| **Protanopia** | Não enxerga o vermelho |
+| **Deuteranopia** | Não enxerga o verde, o tipo mais comum de daltonismo |
+| **Tritanopia** | Não enxerga o azul, um tipo raro |
+
+Cada opção da lista mostra as suas 10 cores. Quem não sabe o próprio tipo pode escolher aquela em que as bolinhas parecem mais diferentes entre si. Nas paletas de daltonismo, os tons mudam bastante (lilás, ferrugem, verde-água...), porque o que importa é separar as cores. Mesmo assim, com 10 cores sempre sobram algumas parecidas, e para isso servem as formas.
+
+O segundo botão põe um símbolo em cada cor: quadrado no vermelho, triângulo no azul, cruz no verde, anel no amarelo, losango no roxo, xis no laranja, lua no rosa, coração no ciano, estrela no branco e duas barras no marrom. Essa lista é da paleta de visão normal. Nas outras, as cores mudam, mas cada forma continua sendo de uma cor só. As cores mais parecidas entre si ficam com formas bem diferentes. A forma é branca nas bolas escuras e escura nas claras, para contrastar sempre com a bola. A paleta e as formas escolhidas ficam salvas para as próximas visitas.
+
+O terceiro botão abre o jogo em tela cheia. Ele só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
 
 ## Níveis
 
@@ -79,7 +90,8 @@ Cada bola é um elemento que acompanha a cor dela na posição (`bolasSvg`). Qua
 
 | Onde | O que muda |
 | --- | --- |
-| `CORES` | Nome, tom e forma de cada cor |
+| `PALETAS` | Tom e nome de cada cor, em cada paleta |
+| `CORES` | Forma de cada cor |
 | `MODOS` | Quais níveis aparecem no título |
 | `CAPACIDADE` | Bolas por tubo; a altura do tubo acompanha |
 | `TUBOS_VAZIOS` | Tubos vazios além dos de cada cor |
