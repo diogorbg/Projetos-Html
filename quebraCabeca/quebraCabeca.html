@@ -125,6 +125,21 @@
       fill: #282828;
     }
 
+    /* As linhas das vagas guiam o começo e somem quando a primeira peça é encaixada */
+    #linhasVagas {
+      fill: none;
+      pointer-events: none;
+      stroke: rgba(255, 255, 255, 0.2);
+      stroke-width: 1px;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      transition: opacity 0.6s;
+    }
+
+    #linhasVagas.oculto {
+      opacity: 0;
+    }
+
     #fundoImagem {
       opacity: 0.3;
     }
@@ -565,6 +580,7 @@
       </defs>
       <image id="fundoImagem" preserveAspectRatio="none" mask="url(#esfumado)" />
       <path id="vagas" class="vagas" />
+      <path id="linhasVagas" />
       <image id="imagemEncaixadas" preserveAspectRatio="none" clip-path="url(#corteEncaixadas)" />
       <path id="linhasEncaixadas" />
       <g clip-path="url(#corteQuadro)">
@@ -584,7 +600,7 @@
 
   <div id="botoes">
     <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
-    <div id="placar"><span id="rotuloPlacar">Peças</span>: <b id="contagem"></b></div>
+    <div id="placar">Peças: <b id="contagem"></b><span id="espera"></span></div>
     <button id="novo">Novo jogo</button>
   </div>
 
@@ -608,6 +624,11 @@
     const ENCAIXE = 18;          // a peça encaixa se for solta a menos disso do lugar certo
     const FOLGA = 3;             // folga em volta da peça, para o contorno não ser cortado
     const ALTURA_MINIATURA = 76; // em px; a maior peça da bandeja tem esta altura ou largura
+    // Na colmeia, o placar de peças certas só se atualiza depois deste tempo de jogo (ms),
+    // para o jogador não testar troca por troca e decorar as posições
+    const ESPERA_PLACAR = 30000;
+    // As linhas das vagas aparecem só no início de um jogo novo, por este tempo (ms)
+    const TEMPO_LINHAS = 3000;
 
     const MODOS = [
       { id: 'e3', nome: '3×3 · 9 peças', tipo: 'encaixe', n: 3 },
@@ -836,9 +857,22 @@
       const trechos = modo.tipo === 'encaixe' ? gerarEncaixe(modo.n, sorte)
         : modo.tipo === 'mosaico' ? gerarMosaico(modo.n, sorte)
           : gerarColmeia(modo.colunas, modo.fileiras);
+      // Vizinhas são as peças que dividem um lado, e então têm ao menos dois pontos do
+      // contorno em comum (as que só se tocam num canto têm um). Uma peça é de borda se
+      // tem um lado reto sobre a borda do quadro.
+      const pontos = trechos.map(t => t.map(s => s[0]));
+      const igual = (a, b) => Math.abs(a - b) < 0.05;
+      const perto = (a, b) => igual(a[0], b[0]) && igual(a[1], b[1]);
+      const naBorda = v => igual(v, 0) || igual(v, LADO);
       return trechos.map((t, id) => {
         const caixa = caixaDe(t);
-        return { id, d: caminhoDe(t), caixa, centro: [caixa.x + caixa.w / 2, caixa.y + caixa.h / 2] };
+        return {
+          id, d: caminhoDe(t), caixa, centro: [caixa.x + caixa.w / 2, caixa.y + caixa.h / 2],
+          vizinhas: pontos.flatMap((outros, j) => j !== id &&
+            pontos[id].filter(a => outros.some(b => perto(a, b))).length >= 2 ? [j] : []),
+          borda: t.some(([a, b, c]) => !c &&
+            ((naBorda(a[0]) && igual(a[0], b[0])) || (naBorda(a[1]) && igual(a[1], b[1]))))
+        };
       });
     }
 
@@ -857,6 +891,9 @@
     let encaixadas = [];      // ids, na ordem em que foram encaixadas
     let lugares = [];         // na colmeia: por vaga, o id da peça que está nela
     let trocas = 0;           // na colmeia: quantas trocas o jogador fez
+    let certasMostradas = 0;  // na colmeia: as peças certas que o placar mostra, atrasado
+    let placarEm = 0;         // na colmeia: o tempo de jogo em que o placar foi atualizado
+    let esconderLinhas = null; // o temporizador que esconde as linhas das vagas
     let terminado = false;
     let tempoAcumulado = 0;   // ms jogados até a última pausa
     let retomadoEm = null;    // quando o relógio voltou a contar (null = parado)
@@ -899,7 +936,7 @@
       if (ehTroca()) {
         salvar('partida', JSON.stringify({
           modo: modo.id, imagem: imagem.id, semente, lugares, trocas, terminado,
-          tempo: Math.round(tempoAtual())
+          tempo: Math.round(tempoAtual()), placar: [certasMostradas, Math.round(placarEm)]
         }));
         return;
       }
@@ -1038,13 +1075,36 @@
       const d = encaixadas.map(id => pecas[id].d).join(' ');
       $('caminhoEncaixadas').setAttribute('d', d);
       $('linhasEncaixadas').setAttribute('d', d);
+      if (encaixadas.length) $('linhasVagas').classList.add('oculto');
       atualizarPlacar();
     }
 
+    const contarCertas = () => lugares.filter((id, vaga) => id === vaga).length;
+
+    // Na colmeia o placar mostra as peças certas de até ESPERA_PLACAR atrás, e quanto
+    // falta para a próxima conferência. Montado, mostra o total na hora.
     function atualizarPlacar() {
-      $('rotuloPlacar').textContent = ehTroca() ? 'Trocas' : 'Peças';
-      $('contagem').textContent = ehTroca() ? trocas : `${encaixadas.length}/${pecas.length}`;
+      let certas = encaixadas.length, espera = '';
+      if (ehTroca()) {
+        const montado = terminado || contarCertas() === pecas.length;
+        certas = montado ? pecas.length : certasMostradas;
+        const falta = Math.max(ESPERA_PLACAR - (tempoAtual() - placarEm), 0);
+        if (!montado) espera = ` (atualiza em ${Math.ceil(falta / 1000)}s)`;
+      }
+      $('contagem').textContent = `${certas}/${pecas.length}`;
+      $('espera').textContent = espera;
     }
+
+    // Conta o tempo da colmeia; como usa o relógio do jogo, para junto com ele
+    setInterval(() => {
+      if (!modo || !ehTroca() || terminado) return;
+      if (tempoAtual() - placarEm >= ESPERA_PLACAR) {
+        certasMostradas = contarCertas();
+        placarEm = tempoAtual();
+        salvarPartida();
+      }
+      atualizarPlacar();
+    }, 250);
 
     function atualizarBotoes() {
       $('recolher').disabled = $('soltas').children.length === 0;
@@ -1059,6 +1119,7 @@
         return corte;
       }));
       $('vagas').setAttribute('d', tudo);
+      $('linhasVagas').setAttribute('d', tudo);
       $('caminhoQuadro').setAttribute('d', tudo);
       for (const el of [$('imagemEncaixadas'), $('fundoImagem')]) {
         el.setAttribute('href', imagem.arquivo);
@@ -1272,15 +1333,20 @@
       const peca = pecas[g.id];
       const [x, y] = paraQuadro(g.left, g.top);
       const dx = x + FOLGA - peca.caixa.x, dy = y + FOLGA - peca.caixa.y;
-      if (Math.hypot(dx, dy) < ENCAIXE) {
+      const noLugar = Math.hypot(dx, dy) < ENCAIXE;
+      if (noLugar && podeGrudar(peca)) {
         encaixar(g.id);
       } else {
         terminarGesto();
         porNaMesa(g.id, ...dentroDaMesa(peca, dx, dy));
         atualizarBotoes();
         salvarPartida();
+        if (noLugar) avisar('Essa peça só gruda ao lado de outra já encaixada. Comece pelas bordas!');
       }
     }
+
+    // Uma peça de borda gruda no quadro vazio; as outras precisam de uma vizinha já encaixada
+    const podeGrudar = peca => peca.borda || peca.vizinhas.some(id => posicoes[id].onde === 'quadro');
 
     // O ponteiro foi tomado pelo navegador (ou a tecla Esc foi usada): tudo volta para onde estava
     function cancelarGesto(e) {
@@ -1406,6 +1472,7 @@
         lugares[destino] = id;
         lugares[origem] = outra;
         trocas++;
+        atualizarPlacar();
         // A outra peça desliza até a vaga que ficou livre
         posicionar(outra);
         const el = soltaDe(outra);
@@ -1417,7 +1484,6 @@
             { transform: `translate(${posicoes[outra].dx}px, ${posicoes[outra].dy}px)` }
           ], { duration: 180, easing: 'ease-out' });
         }
-        atualizarPlacar();
       }
       posicionar(id);
       salvarPartida();
@@ -1493,6 +1559,10 @@
       if (ehTroca()) {
         lugares = partida ? partida.lugares.slice() : embaralharLugares(pecas.length);
         trocas = partida ? partida.trocas || 0 : 0;
+        // O placar atrasado é salvo junto, para recarregar a página não adiantar a conferência
+        const [salvas, em] = partida && Array.isArray(partida.placar) ? partida.placar : [];
+        certasMostradas = Number.isFinite(salvas) ? salvas : contarCertas();
+        placarEm = Number.isFinite(em) ? Math.min(em, tempoAcumulado) : tempoAcumulado;
         if (terminado) {
           encaixadas = pecas.map(p => p.id);
           for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
@@ -1508,6 +1578,10 @@
         for (const id of embaralhar(pecas.map(p => p.id))) porNaBandeja(id);
       }
       retomadoEm = null;
+      // Ao continuar uma partida as linhas não voltam, senão recarregar a página as mostraria de novo
+      clearTimeout(esconderLinhas);
+      $('linhasVagas').classList.toggle('oculto', Boolean(partida));
+      if (!partida) esconderLinhas = setTimeout(() => $('linhasVagas').classList.add('oculto'), TEMPO_LINHAS);
       desenharEncaixadas();
       atualizarBotoes();
       $('bandeja').scrollTo(0, 0);
