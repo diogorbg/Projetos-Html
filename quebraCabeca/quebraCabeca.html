@@ -198,6 +198,94 @@
       display: none;
     }
 
+    /* Montagem livre: não há quadro; cada grupo de peças unidas anda e gira junto */
+    body.livre #vagas,
+    body.livre #linhasVagas,
+    body.livre #recolher,
+    body:not(.livre) #organizar,
+    body:not(.livre) #zoom {
+      display: none;
+    }
+
+    body.livre #jogo,
+    .grupo {
+      cursor: grab;
+    }
+
+    .grupo image {
+      pointer-events: none;
+    }
+
+    .grupo .borda {
+      stroke: rgba(255, 255, 255, 0.5);
+      stroke-width: 1px;
+      stroke-linecap: round;
+      transition: opacity 0.4s;
+    }
+
+    .costura {
+      fill: none;
+      pointer-events: none;
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 1px;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    /* Antes de explodir, o quebra-cabeça aparece inteiro, sem os contornos */
+    #soltas.inteiro .borda {
+      opacity: 0;
+    }
+
+    .grupo.encaixou .borda {
+      animation: encaixou 0.6s ease-out;
+    }
+
+    @keyframes encaixou {
+      from {
+        stroke: #22ff1e;
+        stroke-width: 3px;
+      }
+    }
+
+    /* Durante as animações da mesa as sombras somem: desfocar dezenas delas a cada quadro pesa */
+    .animando .sombra {
+      display: none;
+    }
+
+    #zoom {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #zoom[hidden] {
+      display: none;
+    }
+
+    #zoom button {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      color: #bdbdbd;
+      cursor: pointer;
+      border: none;
+      border-radius: 50%;
+      background-color: rgba(40, 40, 40, 0.85);
+      touch-action: manipulation;
+    }
+
+    #zoom button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
     #linhasEncaixadas {
       fill: none;
       stroke: rgba(0, 0, 0, 0.35);
@@ -469,7 +557,8 @@
         background-color: #00796b;
       }
 
-      #telaCheia:hover {
+      #telaCheia:hover,
+      #zoom button:hover {
         color: white;
       }
 
@@ -481,6 +570,13 @@
     @media (max-width: 400px) {
       #botoes button {
         padding: 0 12px;
+      }
+    }
+
+    /* Na montagem livre a bandeja começa vazia, e vazia ocupa pouco */
+    @media (orientation: portrait) {
+      body.livre #bandeja:empty {
+        height: 48px;
       }
     }
 
@@ -610,12 +706,24 @@
       <span id="mensagem" aria-live="polite"></span>
       <button id="acao" hidden></button>
     </div>
+    <div id="zoom">
+      <button id="zoomMais" title="Aproximar" aria-label="Aproximar">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>
+      </button>
+      <button id="zoomMenos" title="Afastar" aria-label="Afastar">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8h12" /></svg>
+      </button>
+      <button id="ajustar" title="Mostrar todas as peças" aria-label="Mostrar todas as peças">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 5V1h4M15 5V1h-4M1 11v4h4M15 11v4h-4" /></svg>
+      </button>
+    </div>
   </div>
 
   <div id="bandeja" data-vazia="A bandeja está vazia."></div>
 
   <div id="botoes">
     <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
+    <button id="organizar" title="Afasta as peças umas das outras, sem perder nenhuma de vista">Organizar</button>
     <div id="placar">Peças: <b id="contagem"></b><span id="espera" hidden title="Próxima atualização do placar"></span></div>
     <button id="novo">Novo jogo</button>
   </div>
@@ -655,8 +763,13 @@
       { id: 'm40', nome: 'Mosaico · 40 peças', tipo: 'mosaico', n: 40 },
       { id: 'h18', nome: 'Colmeia · 18 peças', tipo: 'colmeia', colunas: 4, fileiras: 5 },
       { id: 'h23', nome: 'Colmeia · 23 peças', tipo: 'colmeia', colunas: 5, fileiras: 5 },
-      { id: 'h39', nome: 'Colmeia · 39 peças', tipo: 'colmeia', colunas: 6, fileiras: 7 }
+      { id: 'h39', nome: 'Colmeia · 39 peças', tipo: 'colmeia', colunas: 6, fileiras: 7 },
+      { id: 'l16', nome: 'Livre · 16 peças', tipo: 'livre', n: 4 },
+      { id: 'l36', nome: 'Livre · 36 peças', tipo: 'livre', n: 6 },
+      { id: 'l64', nome: 'Livre · 64 peças', tipo: 'livre', n: 8 }
     ];
+    // Montagem livre: o zoom fica entre estas frações e múltiplos do zoom que mostra o quadro inteiro
+    const ZOOM_MIN = 0.15, ZOOM_MAX = 5;
     const MODO_INICIAL = 'e3';
 
     const IMAGENS = [
@@ -702,12 +815,12 @@
     const numero = v => Math.round(v * 100) / 100;
     const ponto = ([x, y]) => `${numero(x)} ${numero(y)}`;
 
-    function caminhoDe(trechos) {
+    function caminhoDe(trechos, fechado = true) {
       let d = 'M' + ponto(trechos[0][0]);
       for (const t of trechos) {
         d += t.length === 2 ? ' L' + ponto(t[1]) : ` C${ponto(t[1])} ${ponto(t[2])} ${ponto(t[3])}`;
       }
-      return d + 'Z';
+      return fechado ? d + 'Z' : d;
     }
 
     // A caixa das curvas sai de pontos tirados ao longo delas
@@ -774,12 +887,19 @@
       for (let l = 0; l < n; l++) {
         for (let c = 0; c < n; c++) {
           const x0 = c * lado, x1 = x0 + lado, y0 = l * lado, y1 = y0 + lado;
-          const trechos = [
-            ...(l === 0 ? [[[x0, y0], [x1, y0]]] : curva(horizontais[l][c])),
-            ...(c === n - 1 ? [[[x1, y0], [x1, y1]]] : curva(verticais[c + 1][l])),
-            ...(l === n - 1 ? [[[x1, y1], [x0, y1]]] : curva([...horizontais[l + 1][c]].reverse())),
-            ...(c === 0 ? [[[x0, y1], [x0, y0]]] : curva([...verticais[c][l]].reverse()))
+          // Os quatro lados (cima, direita, baixo, esquerda), cada um com a peça do outro lado
+          const lados = [
+            l === 0 ? [[[x0, y0], [x1, y0]]] : curva(horizontais[l][c]),
+            c === n - 1 ? [[[x1, y0], [x1, y1]]] : curva(verticais[c + 1][l]),
+            l === n - 1 ? [[[x1, y1], [x0, y1]]] : curva([...horizontais[l + 1][c]].reverse()),
+            c === 0 ? [[[x0, y1], [x0, y0]]] : curva([...verticais[c][l]].reverse())
           ];
+          const id = l * n + c;
+          const trechos = lados.flat();
+          trechos.lados = lados.map((s, k) => ({
+            d: caminhoDe(s, false),
+            vizinha: [l > 0 ? id - n : -1, c < n - 1 ? id + 1 : -1, l < n - 1 ? id + n : -1, c > 0 ? id - 1 : -1][k]
+          }));
           pecas.push(trechos);
         }
       }
@@ -870,7 +990,7 @@
 
     function gerarPecas(modo, semente) {
       const sorte = sorteador(semente);
-      const trechos = modo.tipo === 'encaixe' ? gerarEncaixe(modo.n, sorte)
+      const trechos = modo.tipo === 'encaixe' || modo.tipo === 'livre' ? gerarEncaixe(modo.n, sorte)
         : modo.tipo === 'mosaico' ? gerarMosaico(modo.n, sorte)
           : gerarColmeia(modo.colunas, modo.fileiras);
       // Vizinhas são as peças que dividem um lado, e então têm ao menos dois pontos do
@@ -883,7 +1003,7 @@
       return trechos.map((t, id) => {
         const caixa = caixaDe(t);
         return {
-          id, d: caminhoDe(t), caixa, centro: [caixa.x + caixa.w / 2, caixa.y + caixa.h / 2],
+          id, d: caminhoDe(t), caixa, centro: [caixa.x + caixa.w / 2, caixa.y + caixa.h / 2], lados: t.lados,
           vizinhas: pontos.flatMap((outros, j) => j !== id &&
             pontos[id].filter(a => outros.some(b => perto(a, b))).length >= 2 ? [j] : []),
           borda: t.some(([a, b, c]) => !c &&
@@ -916,12 +1036,21 @@
     let vista = { x: 0, y: 0, w: LADO, h: LADO, k: 1 }; // o pedaço do SVG que aparece, e px por unidade
     let escalaMiniatura = 1;
     let fotoUrl = null;       // a foto do aparelho, como endereço blob:
+    let grupos = [];          // na montagem livre: { pecas, tx, ty, r, el } das peças unidas
+    let camera = null;        // na montagem livre: { cx, cy, k }, o centro da vista e px por unidade
+    let geracao = 0;          // muda a cada partida, e as animações da anterior param
+    let animandoMesa = 0;     // animações que tomam a mesa inteira, e enquanto isso nada se pega
+    let animacaoCamera = 0;   // muda quando a câmera passa a obedecer outra coisa
+    const toques = new Map(); // dedos (ou o mouse) que movem a câmera, e onde estavam
 
     // Na colmeia não há bandeja nem mesa: as peças começam embaralhadas na grade e trocam
     // de lugar entre si. Nada trava quando uma peça está no lugar certo.
     const ehTroca = () => modo.tipo === 'colmeia';
+    // Na montagem livre não há quadro: as peças se unem umas às outras, em qualquer lugar da mesa
+    const ehLivre = () => modo.tipo === 'livre';
     const emAndamento = () => ehTroca() ? trocas > 0
-      : encaixadas.length > 0 || $('soltas').children.length > 0;
+      : ehLivre() ? tempoAtual() > 0
+        : encaixadas.length > 0 || $('soltas').children.length > 0;
     const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
@@ -953,6 +1082,15 @@
         salvar('partida', JSON.stringify({
           modo: modo.id, imagem: imagem.id, semente, lugares, trocas, terminado,
           tempo: Math.round(tempoAtual()), placar: [certasMostradas, Math.round(placarEm)]
+        }));
+        return;
+      }
+      if (ehLivre()) {
+        salvar('partida', JSON.stringify({
+          modo: modo.id, imagem: imagem.id, semente, encaixadas, terminado,
+          grupos: grupos.map(g => [numero(g.tx), numero(g.ty), g.r, ...g.pecas]),
+          bandeja: [...$('bandeja').children].map(el => [Number(el.dataset.id), Number(el.dataset.r) || 0]),
+          tempo: Math.round(tempoAtual())
         }));
         return;
       }
@@ -1008,16 +1146,21 @@
     const caixaComFolga = ({ caixa }) =>
       [caixa.x - FOLGA, caixa.y - FOLGA, caixa.w + 2 * FOLGA, caixa.h + 2 * FOLGA];
 
-    function criarMiniatura(peca) {
-      const [x, y, w, h] = caixaComFolga(peca);
+    // Na montagem livre a peça vai para a bandeja girada como estava na mesa (r quartos de volta)
+    function criarMiniatura(peca, r = 0) {
+      const [cx, cy, cw, ch] = caixaComFolga(peca);
+      const { x, y, w, h } = caixaGirada({ x: cx, y: cy, w: cw, h: ch }, r);
       const svg = elemento('svg', {
         viewBox: `${x} ${y} ${w} ${h}`,
         width: numero(w * escalaMiniatura), height: numero(h * escalaMiniatura)
       });
-      svg.append(...desenhoDaPeca(peca));
+      const g = elemento('g', { transform: `rotate(${90 * r})` });
+      g.append(...desenhoDaPeca(peca));
+      svg.append(g);
       const div = document.createElement('div');
       div.className = 'miniatura';
       div.dataset.id = peca.id;
+      div.dataset.r = r;
       div.append(svg);
       return div;
     }
@@ -1073,9 +1216,9 @@
     const soltaDe = id => $('soltas').querySelector(`[data-id="${id}"]`);
     const miniaturaDe = id => $('bandeja').querySelector(`[data-id="${id}"]`);
 
-    function porNaBandeja(id, antesDe = null) {
+    function porNaBandeja(id, antesDe = null, r = 0) {
       posicoes[id] = { onde: 'bandeja', dx: 0, dy: 0 };
-      $('bandeja').insertBefore(criarMiniatura(pecas[id]), antesDe);
+      $('bandeja').insertBefore(criarMiniatura(pecas[id], r), antesDe);
     }
 
     function porNaMesa(id, dx, dy) {
@@ -1100,7 +1243,11 @@
     // Na colmeia o placar mostra as peças certas de até ESPERA_PLACAR atrás, e o círculo
     // mostra quanto falta para a próxima conferência. Montado, mostra o total na hora.
     function atualizarPlacar() {
-      let certas = encaixadas.length, esperando = false;
+      // Na montagem livre contam as peças já unidas a alguma outra
+      let certas = ehLivre() && !encaixadas.length
+        ? grupos.reduce((soma, g) => soma + (g.pecas.length > 1 ? g.pecas.length : 0), 0)
+        : encaixadas.length;
+      let esperando = false;
       if (ehTroca()) {
         const montado = terminado || contarCertas() === pecas.length;
         certas = montado ? pecas.length : certasMostradas;
@@ -1125,6 +1272,8 @@
 
     function atualizarBotoes() {
       $('recolher').disabled = $('soltas').children.length === 0;
+      $('organizar').disabled = terminado || grupos.length < 2;
+      $('zoom').hidden = terminado; // montado, a imagem fica inteira na tela, sem nada por cima
     }
 
     function montarQuadro() {
@@ -1160,6 +1309,10 @@
     function calcularLayout() {
       const { width, height } = $('palco').getBoundingClientRect();
       if (!width || !height) return;
+      if (camera) {
+        aplicarCamera();
+        return;
+      }
       const k = Math.min(width, height) / (LADO + 2 * MARGEM);
       const w = width / k, h = height / k;
       vista = { x: (LADO - w) / 2, y: (LADO - h) / 2, w, h, k };
@@ -1242,6 +1395,10 @@
     }
 
     function comecarNaMesa(e) {
+      if (ehLivre()) {
+        comecarLivre(e);
+        return;
+      }
       if (gesto || e.button > 0) return;
       const g = e.target.closest('.solta');
       if (!g) return;
@@ -1254,6 +1411,10 @@
     // A peça sai da bandeja ou da mesa e passa a seguir o ponteiro, no tamanho real.
     // O ponto em que ela foi pega continua embaixo do ponteiro.
     function erguer(e) {
+      if (ehLivre()) {
+        erguerDaBandeja(e);
+        return;
+      }
       const peca = pecas[gesto.id];
       const [x, y, w, h] = caixaComFolga(peca);
       let fracX, fracY;
@@ -1296,7 +1457,15 @@
     }
 
     function aoMover(e) {
+      if (toques.has(e.pointerId)) {
+        moverCamera(e);
+        return;
+      }
       if (!gesto || e.pointerId !== gesto.ponteiro) return;
+      if (gesto.livre) {
+        moverLivre(e);
+        return;
+      }
       if (gesto.erguida) {
         moverFlutuante(e.clientX, e.clientY);
         if (ehTroca()) marcarAlvo(vagaSob(gesto));
@@ -1323,7 +1492,12 @@
     }
 
     function aoSoltar(e) {
+      if (toques.delete(e.pointerId)) return;
       if (!gesto || e.pointerId !== gesto.ponteiro) return;
+      if (gesto.livre) {
+        soltarLivre(e);
+        return;
+      }
       const g = gesto;
       if (!g.erguida) {
         gesto = null;
@@ -1366,7 +1540,12 @@
 
     // O ponteiro foi tomado pelo navegador (ou a tecla Esc foi usada): tudo volta para onde estava
     function cancelarGesto(e) {
+      if (e && toques.delete(e.pointerId)) return;
       if (!gesto || (e && e.pointerId !== gesto.ponteiro)) return;
+      if (gesto.livre) {
+        cancelarLivre();
+        return;
+      }
       const g = gesto;
       if (g.erguida) {
         terminarGesto();
@@ -1539,6 +1718,567 @@
       inercia = null;
     }
 
+    // ----------------------------------------------------- Montagem livre
+    // Cada grupo de peças unidas é desenhado com as peças onde estariam no quadro montado,
+    // giradas r quartos de volta em torno de (0, 0) e deslocadas de (tx, ty). Assim, duas
+    // partes se encaixam quando têm o mesmo giro e o mesmo deslocamento: juntas, elas são
+    // um pedaço do quadro montado de novo.
+    const DICA_LIVRE = 'Toque numa peça para girar e arraste para unir.';
+    const CENTRO_QUADRO = [LADO / 2, LADO / 2];
+    let contadorCortes = 0;
+
+    const suave = s => 1 - Math.pow(1 - s, 3);
+    const suaveIdaVolta = s => s < 0.5 ? 4 * s * s * s : 1 - Math.pow(-2 * s + 2, 3) / 2;
+    const entre0e1 = s => Math.min(Math.max(s, 0), 1);
+    const quarto = r => ((Math.round(r) % 4) + 4) % 4;
+
+    // Gira o ponto em graus, no sentido horário da tela, como o rotate() do SVG.
+    // Nos quartos de volta a conta é exata, para as peças não saírem do lugar aos pouquinhos.
+    function girarPonto([x, y], angulo) {
+      const q = Math.round(angulo / 90);
+      if (Math.abs(angulo - q * 90) < 1e-9) return [[x, y], [-y, x], [-x, -y], [y, -x]][quarto(q)];
+      const a = angulo * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      return [x * c - y * s, x * s + y * c];
+    }
+
+    function caixaGirada({ x, y, w, h }, r) {
+      const cantos = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(p => girarPonto(p, 90 * r));
+      const xs = cantos.map(p => p[0]), ys = cantos.map(p => p[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys);
+      return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
+    }
+
+    function uniaoDeCaixas(caixas) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const c of caixas) {
+        x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y);
+        x1 = Math.max(x1, c.x + c.w); y1 = Math.max(y1, c.y + c.h);
+      }
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+
+    // A caixa do grupo na mesa, já girado e deslocado
+    function caixaDoGrupo(g) {
+      const c = caixaGirada(uniaoDeCaixas(g.pecas.map(id => pecas[id].caixa)), g.r);
+      return { x: c.x + g.tx, y: c.y + g.ty, w: c.w, h: c.h };
+    }
+
+    const caixaDaMesa = () => grupos.length ? uniaoDeCaixas(grupos.map(caixaDoGrupo))
+      : { x: 0, y: 0, w: LADO, h: LADO };
+
+    // Chama passo(s) a cada quadro, com s indo de 0 a 1. Para sozinha se a partida mudar
+    // ou se vivo() deixar de ser verdade, e aí fim() não é chamado.
+    function animar(duracao, passo, fim, vivo = () => true) {
+      const minha = geracao;
+      if (semAnimacao()) duracao = 0;
+      const inicio = performance.now();
+      const quadro = agora => {
+        if (minha !== geracao || !vivo()) return;
+        const s = duracao > 0 ? entre0e1((agora - inicio) / duracao) : 1;
+        passo(s);
+        if (s < 1) requestAnimationFrame(quadro);
+        else if (fim) fim();
+      };
+      requestAnimationFrame(quadro);
+    }
+
+    // ---------------------------------------------------------------- Câmera
+    // A mesa não tem fim: a câmera anda e aproxima. O zoom 1 é o que mostra o quadro inteiro.
+    function zoomBase() {
+      const { width, height } = $('palco').getBoundingClientRect();
+      return width && height ? Math.min(width, height) / (LADO + 2 * MARGEM) : 1;
+    }
+
+    const limitarZoom = k => Math.min(Math.max(k, zoomBase() * ZOOM_MIN), zoomBase() * ZOOM_MAX);
+    const cameraDoQuadro = () => ({ cx: LADO / 2, cy: LADO / 2, k: zoomBase() });
+
+    function aplicarCamera() {
+      const { width, height } = $('palco').getBoundingClientRect();
+      if (!width || !height) return;
+      if (!(camera.k > 0) || !isFinite(camera.k)) camera.k = zoomBase();
+      const k = camera.k, w = width / k, h = height / k;
+      vista = { x: camera.cx - w / 2, y: camera.cy - h / 2, w, h, k };
+      $('jogo').setAttribute('viewBox', [vista.x, vista.y, w, h].map(numero).join(' '));
+    }
+
+    // A câmera que mostra a caixa inteira, com folga, sem aproximar demais
+    function cameraPara(c) {
+      const { width, height } = $('palco').getBoundingClientRect();
+      if (!width || !height) return { ...camera };
+      const m = LADO / modo.n * 0.6;
+      const k = Math.min(width / (c.w + 2 * m), height / (c.h + 2 * m), zoomBase() * 1.5);
+      return { cx: c.x + c.w / 2, cy: c.y + c.h / 2, k: limitarZoom(k) };
+    }
+
+    const misturarCamera = (de, para, s) => ({
+      cx: de.cx + (para.cx - de.cx) * s,
+      cy: de.cy + (para.cy - de.cy) * s,
+      k: de.k * Math.pow(para.k / de.k, s)
+    });
+
+    function animarCamera(alvo, duracao) {
+      const minha = ++animacaoCamera, de = { ...camera };
+      animar(duracao, s => {
+        camera = misturarCamera(de, alvo, suaveIdaVolta(s));
+        aplicarCamera();
+        reposicionarArrastada();
+      }, null, () => minha === animacaoCamera);
+    }
+
+    // Aproxima ou afasta sem tirar do lugar o ponto da mesa que está em (sx, sy) no palco
+    function zoomEm(sx, sy, fator) {
+      const { width, height } = $('jogo').getBoundingClientRect();
+      const px = camera.cx + (sx - width / 2) / camera.k;
+      const py = camera.cy + (sy - height / 2) / camera.k;
+      camera.k = limitarZoom(camera.k * fator);
+      camera.cx = px - (sx - width / 2) / camera.k;
+      camera.cy = py - (sy - height / 2) / camera.k;
+      aplicarCamera();
+      reposicionarArrastada();
+    }
+
+    function zoomBotao(fator) {
+      if (camera && !animandoMesa) animarCamera({ ...camera, k: limitarZoom(camera.k * fator) }, 200);
+    }
+
+    function mostrarTudo() {
+      if (camera && !animandoMesa) animarCamera(cameraPara(caixaDaMesa()), 350);
+    }
+
+    // Um dedo (ou o mouse) no espaço vazio arrasta a mesa; dois dedos fazem pinça
+    function moverCamera(e) {
+      const antes = toques.get(e.pointerId), agora = { x: e.clientX, y: e.clientY };
+      toques.set(e.pointerId, agora);
+      if (toques.size === 1) {
+        camera.cx -= (agora.x - antes.x) / camera.k;
+        camera.cy -= (agora.y - antes.y) / camera.k;
+        aplicarCamera();
+        return;
+      }
+      const outro = [...toques].find(([id]) => id !== e.pointerId)[1];
+      const meioAntes = [(antes.x + outro.x) / 2, (antes.y + outro.y) / 2];
+      const meio = [(agora.x + outro.x) / 2, (agora.y + outro.y) / 2];
+      const distanciaAntes = Math.hypot(antes.x - outro.x, antes.y - outro.y);
+      const distancia = Math.hypot(agora.x - outro.x, agora.y - outro.y);
+      camera.cx -= (meio[0] - meioAntes[0]) / camera.k;
+      camera.cy -= (meio[1] - meioAntes[1]) / camera.k;
+      const r = $('jogo').getBoundingClientRect();
+      zoomEm(meio[0] - r.left, meio[1] - r.top, distanciaAntes > 0 ? distancia / distanciaAntes : 1);
+    }
+
+    // ---------------------------------------------------------------- Grupos
+    function criarGrupo(ids, tx, ty, r) {
+      const g = { pecas: ids.slice(), tx, ty, r, erguido: false, girando: false, el: elemento('g', { class: 'grupo' }) };
+      for (const id of ids) posicoes[id] = { onde: 'mesa', dx: 0, dy: 0 };
+      desenharGrupo(g);
+      aplicarGrupo(g);
+      $('soltas').append(g.el);
+      grupos.push(g);
+      return g;
+    }
+
+    function removerGrupo(g) {
+      g.el.remove();
+      grupos.splice(grupos.indexOf(g), 1);
+    }
+
+    // Uma imagem só, recortada pelo formato de todas as peças do grupo, sem fresta entre elas.
+    // O contorno de fora é claro; as emendas por dentro, escuras e finas.
+    function desenharGrupo(g) {
+      const id = 'grupo' + (++contadorCortes);
+      const dentro = new Set(g.pecas);
+      const d = g.pecas.map(p => pecas[p].d).join(' ');
+      const borda = [], costura = [];
+      for (const p of g.pecas) {
+        for (const lado of pecas[p].lados) {
+          if (!dentro.has(lado.vizinha)) borda.push(lado.d);
+          else if (lado.vizinha > p) costura.push(lado.d);
+        }
+      }
+      const area = areaDaImagem(modo);
+      const corte = elemento('clipPath', { id });
+      corte.append(elemento('path', { d }));
+      g.sombra = elemento('path', { class: 'sombra', d });
+      g.corpo = elemento('g');
+      g.corpo.append(corte,
+        elemento('image', {
+          href: imagem.arquivo, x: area.x, y: area.y, width: area.w, height: area.h,
+          preserveAspectRatio: 'none', 'clip-path': `url(#${id})`
+        }),
+        elemento('path', { class: 'costura', d: costura.join(' ') }),
+        elemento('path', { class: 'borda', d: borda.join(' ') }),
+        ...g.pecas.map(p => elemento('path', { class: 'toque', d: pecas[p].d, 'data-peca': p })));
+      g.el.replaceChildren(g.sombra, g.corpo);
+    }
+
+    // A sombra fica fora do giro, para cair sempre para baixo na tela
+    function aplicarGrupo(g, tx = g.tx, ty = g.ty, angulo = g.r * 90) {
+      g.el.setAttribute('transform', `translate(${numero(tx)} ${numero(ty)})`);
+      g.sombra.setAttribute('transform', `translate(0 ${g.erguido ? 5 : 2}) rotate(${numero(angulo)})`);
+      g.corpo.setAttribute('transform', `rotate(${numero(angulo)})`);
+    }
+
+    // ------------------------------------------------------- Gestos na mesa
+    function comecarLivre(e) {
+      if (gesto || animandoMesa || e.button > 0) return;
+      e.preventDefault();
+      const el = e.target.closest('.grupo');
+      const grupo = el && !toques.size ? grupos.find(g => g.el === el) : null;
+      if (grupo) {
+        if (grupo.girando) return;
+        const peca = Number(e.target.dataset.peca);
+        gesto = {
+          livre: true, ponteiro: e.pointerId, grupo, origem: 'mesa',
+          peca: Number.isInteger(peca) ? peca : grupo.pecas[0],
+          x0: e.clientX, y0: e.clientY, ultimo: [e.clientX, e.clientY],
+          p0: paraQuadro(e.clientX, e.clientY), t0: [grupo.tx, grupo.ty], erguida: false
+        };
+      } else {
+        animacaoCamera++;
+        toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      $('jogo').setPointerCapture(e.pointerId);
+    }
+
+    // A peça só é levantada depois que o ponteiro anda um pouco; antes disso, é um toque
+    function moverLivre(e) {
+      const g = gesto;
+      g.ultimo = [e.clientX, e.clientY];
+      if (!g.erguida) {
+        if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < (e.pointerType === 'mouse' ? 4 : 10)) return;
+        g.erguida = true;
+        levantar(g.grupo);
+      }
+      arrastarPara(e.clientX, e.clientY);
+      $('bandeja').classList.toggle('alvo', g.grupo.pecas.length === 1 && dentroDe($('bandeja'), e));
+    }
+
+    function levantar(grupo) {
+      grupo.erguido = true;
+      $('soltas').append(grupo.el); // por cima de todas
+      document.body.classList.add('arrastando');
+      avisar('');
+      ligarRelogio();
+    }
+
+    // O ponto do grupo que foi pego continua embaixo do ponteiro, mesmo se a câmera mudar
+    function arrastarPara(px, py) {
+      const [x, y] = paraQuadro(px, py);
+      gesto.grupo.tx = gesto.t0[0] + x - gesto.p0[0];
+      gesto.grupo.ty = gesto.t0[1] + y - gesto.p0[1];
+      aplicarGrupo(gesto.grupo);
+    }
+
+    function reposicionarArrastada() {
+      if (gesto && gesto.livre && gesto.erguida) arrastarPara(...gesto.ultimo);
+    }
+
+    function soltarLivre(e) {
+      const g = gesto, grupo = g.grupo;
+      gesto = null;
+      $('bandeja').classList.remove('alvo');
+      document.body.classList.remove('arrastando');
+      if (!g.erguida) {
+        girar(grupo, g.peca);
+        return;
+      }
+      grupo.erguido = false;
+      aplicarGrupo(grupo);
+      // Só uma peça sozinha cabe na bandeja; um grupo solto sobre ela fica na mesa
+      if (grupo.pecas.length === 1 && dentroDe($('bandeja'), e)) {
+        removerGrupo(grupo);
+        porNaBandeja(grupo.pecas[0], vizinhaNaBandeja(e), grupo.r);
+      } else {
+        if (!dentroDe($('palco'), e)) trazerParaVista(grupo);
+        juntar(grupo);
+      }
+      atualizarPlacar();
+      atualizarBotoes();
+      salvarPartida();
+    }
+
+    function cancelarLivre() {
+      const g = gesto, grupo = g.grupo;
+      gesto = null;
+      $('bandeja').classList.remove('alvo');
+      document.body.classList.remove('arrastando');
+      grupo.erguido = false;
+      if (g.origem === 'bandeja') {
+        removerGrupo(grupo);
+        porNaBandeja(grupo.pecas[0], g.antesDe && g.antesDe.isConnected ? g.antesDe : null, grupo.r);
+      } else {
+        grupo.tx = g.t0[0];
+        grupo.ty = g.t0[1];
+        aplicarGrupo(grupo);
+      }
+      atualizarBotoes();
+    }
+
+    // A peça saiu da bandeja: vira um grupo na mesa, girada como estava na miniatura, e o
+    // ponto da miniatura em que o dedo tocou fica embaixo dele
+    function erguerDaBandeja(e) {
+      const id = gesto.id, r = quarto(Number(gesto.mini.dataset.r) || 0);
+      const antesDe = gesto.mini.nextSibling;
+      gesto.mini.remove();
+      const [cx, cy, cw, ch] = caixaComFolga(pecas[id]);
+      const c = caixaGirada({ x: cx, y: cy, w: cw, h: ch }, r);
+      const p0 = paraQuadro(e.clientX, e.clientY);
+      const grupo = criarGrupo([id], p0[0] - (c.x + gesto.fracX * c.w), p0[1] - (c.y + gesto.fracY * c.h), r);
+      gesto = {
+        livre: true, ponteiro: gesto.ponteiro, grupo, origem: 'bandeja', antesDe, peca: id,
+        ultimo: [e.clientX, e.clientY], p0, t0: [grupo.tx, grupo.ty], erguida: true
+      };
+      levantar(grupo);
+      aplicarGrupo(grupo);
+      atualizarBotoes();
+    }
+
+    // Solta fora do palco (sobre os botões, por exemplo), a peça volta para dentro da vista
+    function trazerParaVista(g) {
+      const c = caixaDoGrupo(g);
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      const mx = Math.min(c.w, vista.w) / 2, my = Math.min(c.h, vista.h) / 2;
+      g.tx += Math.min(Math.max(cx, vista.x + mx), vista.x + vista.w - mx) - cx;
+      g.ty += Math.min(Math.max(cy, vista.y + my), vista.y + vista.h - my) - cy;
+      aplicarGrupo(g);
+    }
+
+    // Um toque gira o grupo um quarto de volta em torno da peça tocada
+    function girar(g, id) {
+      const centro = pecas[id].centro;
+      const a0 = g.r * 90;
+      const antes = girarPonto(centro, a0), depois = girarPonto(centro, a0 + 90);
+      const cx = g.tx + antes[0], cy = g.ty + antes[1];
+      g.r = quarto(g.r + 1);
+      g.tx = cx - depois[0];
+      g.ty = cy - depois[1];
+      g.girando = true;
+      avisar('');
+      ligarRelogio();
+      animar(160, s => {
+        const a = a0 + 90 * suave(s), p = girarPonto(centro, a);
+        aplicarGrupo(g, cx - p[0], cy - p[1], a);
+      }, () => {
+        g.girando = false;
+        aplicarGrupo(g);
+        juntar(g);
+        atualizarPlacar();
+        atualizarBotoes();
+        salvarPartida();
+      });
+    }
+
+    // Une o grupo aos que estão quase no lugar certo em relação a ele: mesmo giro, quase o
+    // mesmo deslocamento e ao menos uma peça vizinha de verdade. Na primeira união o grupo
+    // vai até o outro (é o que o jogador soltou); as seguintes vêm até ele.
+    function juntar(g) {
+      const limiar = LADO / modo.n * 0.25;
+      let juntou = false;
+      for (; ;) {
+        const dentro = new Set(g.pecas);
+        let alvo = null, melhor = limiar;
+        for (const h of grupos) {
+          if (h === g || h.r !== g.r || h.girando || (gesto && gesto.grupo === h)) continue;
+          const d = Math.hypot(h.tx - g.tx, h.ty - g.ty);
+          if (d < melhor && h.pecas.some(id => pecas[id].vizinhas.some(v => dentro.has(v)))) {
+            melhor = d;
+            alvo = h;
+          }
+        }
+        if (!alvo) break;
+        if (!juntou) {
+          g.tx = alvo.tx;
+          g.ty = alvo.ty;
+        }
+        g.pecas.push(...alvo.pecas);
+        removerGrupo(alvo);
+        juntou = true;
+      }
+      if (!juntou) return false;
+      desenharGrupo(g);
+      aplicarGrupo(g);
+      $('soltas').append(g.el);
+      g.el.classList.add('encaixou');
+      if (navigator.vibrate) navigator.vibrate(12);
+      if (g.pecas.length === pecas.length) concluirLivre(g);
+      return true;
+    }
+
+    // Montado: o quebra-cabeça desvira, vai para o lugar do quadro e vira a imagem inteira,
+    // com o mesmo brilho dos outros modos
+    function concluirLivre(g) {
+      pararRelogio();
+      terminado = true;
+      animandoMesa++;
+      $('jogo').classList.add('animando');
+      const a0 = g.r * 90, a1 = g.r >= 2 ? 360 : 0;
+      const p = girarPonto(CENTRO_QUADRO, a0);
+      const c0 = [g.tx + p[0], g.ty + p[1]];
+      const cam0 = { ...camera }, cam1 = cameraDoQuadro();
+      animacaoCamera++;
+      animar(700, s => {
+        const e = suaveIdaVolta(s), a = a0 + (a1 - a0) * e, q = girarPonto(CENTRO_QUADRO, a);
+        aplicarGrupo(g, c0[0] + (CENTRO_QUADRO[0] - c0[0]) * e - q[0], c0[1] + (CENTRO_QUADRO[1] - c0[1]) * e - q[1], a);
+        camera = misturarCamera(cam0, cam1, e);
+        aplicarCamera();
+      }, () => {
+        animandoMesa--;
+        $('jogo').classList.remove('animando');
+        grupos = [];
+        $('soltas').replaceChildren();
+        encaixadas = pecas.map(p => p.id);
+        for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
+        desenharEncaixadas();
+        comemorar();
+        atualizarBotoes();
+        salvarPartida();
+      });
+    }
+
+    // ---------------------------------------------------- Explodir e organizar
+    // Afasta as caixas que se sobrepõem: cada par é empurrado pelo lado em que se sobrepõe
+    // menos, e o maior anda menos. Com coesão, antes disso todas são puxadas para o centro
+    // de massa, e então ficam juntas, sem nenhuma longe das outras. A puxada é mais fraca
+    // no sentido mais comprido do palco, para o monte ter o formato da tela.
+    function relaxar(itens, coesao) {
+      const { width, height } = $('palco').getBoundingClientRect();
+      const aspecto = width && height ? width / height : 1;
+      const fx = 0.08 * Math.min(1, 1 / aspecto), fy = 0.08 * Math.min(1, aspecto);
+      const RODADAS = 300, PUXANDO = coesao ? RODADAS * 0.6 : 0;
+      for (let rodada = 0; rodada < RODADAS; rodada++) {
+        if (rodada < PUXANDO) {
+          let mx = 0, my = 0, massa = 0;
+          for (const i of itens) {
+            mx += i.x * i.m;
+            my += i.y * i.m;
+            massa += i.m;
+          }
+          mx /= massa;
+          my /= massa;
+          for (const i of itens) {
+            i.x += (mx - i.x) * fx;
+            i.y += (my - i.y) * fy;
+          }
+        }
+        let mexeu = false;
+        for (let a = 0; a < itens.length; a++) {
+          for (let b = a + 1; b < itens.length; b++) {
+            const A = itens[a], B = itens[b];
+            const folga = Math.max(A.folga, B.folga);
+            const dx = B.x - A.x, dy = B.y - A.y;
+            const ox = (A.w + B.w) / 2 + folga - Math.abs(dx);
+            const oy = (A.h + B.h) / 2 + folga - Math.abs(dy);
+            if (ox <= 0 || oy <= 0) continue;
+            mexeu = true;
+            const pa = B.m / (A.m + B.m), pb = 1 - pa;
+            if (ox < oy) {
+              const s = dx > 0 ? 1 : dx < 0 ? -1 : (b % 2 ? 1 : -1);
+              A.x -= s * ox * pa;
+              B.x += s * ox * pb;
+            } else {
+              const s = dy > 0 ? 1 : dy < 0 ? -1 : (b % 2 ? 1 : -1);
+              A.y -= s * oy * pa;
+              B.y += s * oy * pb;
+            }
+          }
+        }
+        if (!mexeu && rodada >= PUXANDO) break;
+      }
+    }
+
+    // O jogo começa montado e explode: cada peça voa girando até um lugar sorteado da mesa.
+    // Os dados já vão direto para o lugar final (a partida salva também); só o desenho anima,
+    // com um quadro de animação para todas as peças juntas.
+    function explodir() {
+      const lado = LADO / modo.n;
+      const itens = grupos.map(g => {
+        const r = Math.floor(Math.random() * 4);
+        const { w, h } = caixaGirada(pecas[g.pecas[0]].caixa, r);
+        return { g, r, w, h, m: 1, folga: lado * 0.15, x: 0, y: 0 };
+      });
+      const area = itens.reduce((soma, i) => soma + (i.w + i.folga) * (i.h + i.folga), 0) * 1.8;
+      const { width, height } = $('palco').getBoundingClientRect();
+      const aspecto = width && height ? width / height : 1;
+      const largura = Math.sqrt(area * aspecto), altura = area / largura;
+      for (const i of itens) {
+        i.x = LADO / 2 + (Math.random() - 0.5) * largura;
+        i.y = LADO / 2 + (Math.random() - 0.5) * altura;
+      }
+      relaxar(itens, false);
+
+      const voos = itens.map(i => {
+        const g = i.g, centro = pecas[g.pecas[0]].centro, fim = girarPonto(centro, 90 * i.r);
+        g.r = i.r;
+        g.tx = i.x - fim[0];
+        g.ty = i.y - fim[1];
+        return {
+          g, centro, destino: [i.x, i.y], atraso: Math.random() * 200,
+          giro: 90 * i.r + (Math.random() < 0.5 ? -360 : 360)
+        };
+      });
+      const ESPERA = 700, VOO = 900, TOTAL = ESPERA + 200 + VOO;
+      const cam0 = { ...camera }, cam1 = cameraPara(caixaDaMesa());
+      animandoMesa++;
+      animacaoCamera++;
+      $('jogo').classList.add('animando');
+      $('soltas').classList.add('inteiro');
+      for (const v of voos) aplicarGrupo(v.g, 0, 0, 0);
+      animar(TOTAL, s => {
+        const t = s * TOTAL;
+        if (t > ESPERA) $('soltas').classList.remove('inteiro');
+        for (const v of voos) {
+          const p = suave(entre0e1((t - ESPERA - v.atraso) / VOO));
+          const a = v.giro * p, q = girarPonto(v.centro, a);
+          aplicarGrupo(v.g,
+            v.centro[0] + (v.destino[0] - v.centro[0]) * p - q[0],
+            v.centro[1] + (v.destino[1] - v.centro[1]) * p - q[1], a);
+        }
+        camera = misturarCamera(cam0, cam1, suaveIdaVolta(entre0e1((t - ESPERA) / (VOO + 200))));
+        aplicarCamera();
+      }, () => {
+        animandoMesa--;
+        $('jogo').classList.remove('animando');
+        for (const v of voos) aplicarGrupo(v.g);
+        avisar(DICA_LIVRE);
+      });
+    }
+
+    // Afasta as peças para nenhuma ficar sobre outra, sem espalhar demais. Os grupos já
+    // montados ganham mais espaço em volta. No fim a câmera mostra tudo.
+    function organizar() {
+      if (animandoMesa || grupos.length < 2) return;
+      cancelarGesto();
+      const lado = LADO / modo.n;
+      const itens = grupos.map(g => {
+        const c = caixaDoGrupo(g);
+        const x = c.x + c.w / 2, y = c.y + c.h / 2;
+        return {
+          g, x, y, x0: x, y0: y, w: c.w, h: c.h, m: g.pecas.length,
+          folga: g.pecas.length > 1 ? lado * 0.6 : lado * 0.15
+        };
+      });
+      relaxar(itens, true);
+      const desvios = itens.map(i => {
+        i.g.tx += i.x - i.x0;
+        i.g.ty += i.y - i.y0;
+        return [i.g, i.x - i.x0, i.y - i.y0];
+      });
+      const cam0 = { ...camera }, cam1 = cameraPara(caixaDaMesa());
+      animandoMesa++;
+      animacaoCamera++;
+      $('jogo').classList.add('animando');
+      animar(450, s => {
+        const e = suaveIdaVolta(s);
+        for (const [g, dx, dy] of desvios) aplicarGrupo(g, g.tx - dx * (1 - e), g.ty - dy * (1 - e));
+        camera = misturarCamera(cam0, cam1, e);
+        aplicarCamera();
+      }, () => {
+        animandoMesa--;
+        $('jogo').classList.remove('animando');
+      });
+      salvarPartida();
+    }
+
     // ------------------------------------------------------------ Partida
     function comemorar() {
       terminado = true;
@@ -1553,20 +2293,30 @@
       void $('jogo').getBoundingClientRect();
       $('jogo').classList.add('montado');
       const detalhe = ehTroca() ? ` com ${trocas} ${trocas === 1 ? 'troca' : 'trocas'}` : '';
+      // Depois de montado, o novo jogo começa pela escolha da imagem
       avisar(`Parabéns! Montado em ${formatarTempo(tempo)}${detalhe}${novoRecorde && recorde ? ', novo recorde!' : '.'}`,
-        'Novo jogo', comecarNovo);
+        'Novo jogo', abrirGaleria);
     }
 
     function comecar(novoModo, novaImagem, partida = null) {
       cancelarGesto();
+      toques.clear();
+      geracao++; // as animações da partida anterior param aqui
+      animandoMesa = 0;
+      $('jogo').classList.remove('animando');
+      $('soltas').classList.remove('inteiro');
       modo = novoModo;
       imagem = novaImagem;
       $('modo').value = modo.id;
       semente = partida ? partida.semente : Math.floor(Math.random() * 2 ** 32);
       pecas = gerarPecas(modo, semente);
       posicoes = pecas.map(() => ({ onde: 'bandeja', dx: 0, dy: 0 }));
+      grupos = [];
       document.body.classList.toggle('troca', ehTroca());
+      document.body.classList.toggle('livre', ehLivre());
+      $('bandeja').dataset.vazia = ehLivre() ? 'Solte aqui as peças que quiser guardar.' : 'A bandeja está vazia.';
       montarQuadro();
+      camera = ehLivre() ? cameraDoQuadro() : null;
       calcularLayout();
 
       encaixadas = [];
@@ -1584,6 +2334,27 @@
           for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
         } else {
           montarGrade();
+        }
+      } else if (ehLivre()) {
+        if (partida && !terminado) {
+          for (const [tx, ty, r, ...ids] of partida.grupos || []) {
+            criarGrupo(ids, Number(tx) || 0, Number(ty) || 0, quarto(r || 0));
+          }
+          for (const [id, r] of partida.bandeja || []) porNaBandeja(id, null, quarto(r || 0));
+          // A página fechou no meio da animação final: já estava montado
+          if (grupos.length === 1 && grupos[0].pecas.length === pecas.length) terminado = true;
+        }
+        if (terminado) {
+          grupos = [];
+          $('soltas').replaceChildren();
+          encaixadas = pecas.map(p => p.id);
+          for (const id of encaixadas) posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
+        } else if (partida) {
+          camera = cameraPara(caixaDaMesa());
+          aplicarCamera();
+        } else {
+          for (const p of pecas) criarGrupo([p.id], 0, 0, 0);
+          explodir();
         }
       } else if (partida) {
         encaixadas = partida.encaixadas.slice();
@@ -1604,13 +2375,15 @@
 
       if (terminado) {
         $('jogo').classList.add('montado');
-        avisar('Montado! Que tal outro?', 'Novo jogo', comecarNovo);
+        avisar('Montado! Que tal outro?', 'Novo jogo', abrirGaleria);
+      } else if (ehLivre() && !partida) {
+        avisar(''); // a dica aparece depois que as peças explodem
       } else if (emAndamento()) {
         avisar('');
         ligarRelogio();
       } else {
         avisar(ehTroca() ? 'Arraste uma peça sobre outra para trocar as duas de lugar.'
-          : 'Arraste as peças da bandeja até o lugar certo.');
+          : ehLivre() ? DICA_LIVRE : 'Arraste as peças da bandeja até o lugar certo.');
       }
       salvar('modo', modo.id);
       salvar('imagem', imagem.id);
@@ -1620,7 +2393,9 @@
     const comecarNovo = () => comecar(modo, imagem);
 
     function novoJogo() {
-      if (terminado || !emAndamento()) {
+      if (terminado) {
+        abrirGaleria();
+      } else if (!emAndamento()) {
         comecarNovo();
       } else {
         avisar('Desmanchar este e começar outro?', 'Sim, começar outro', comecarNovo);
@@ -1748,7 +2523,24 @@
       }
     }, { passive: false });
 
+    // Na montagem livre a roda do mouse (e a pinça do touchpad) aproxima e afasta a mesa
+    $('jogo').addEventListener('wheel', e => {
+      if (!camera || animandoMesa) return;
+      e.preventDefault();
+      animacaoCamera++;
+      const r = $('jogo').getBoundingClientRect();
+      const linha = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      zoomEm(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * linha * 0.0015));
+    }, { passive: false });
+    $('jogo').addEventListener('contextmenu', e => {
+      if (camera) e.preventDefault();
+    });
+
     $('recolher').addEventListener('click', recolher);
+    $('organizar').addEventListener('click', organizar);
+    $('zoomMais').addEventListener('click', () => zoomBotao(1.4));
+    $('zoomMenos').addEventListener('click', () => zoomBotao(1 / 1.4));
+    $('ajustar').addEventListener('click', mostrarTudo);
     $('novo').addEventListener('click', novoJogo);
     $('escolherImagem').addEventListener('click', abrirGaleria);
     $('fecharGaleria').addEventListener('click', () => $('galeria').close());
@@ -1795,8 +2587,13 @@
       const imagemSalva = partida && acharImagem(partida.imagem);
       if (modoSalvo && imagemSalva) {
         const total = gerarPecas(modoSalvo, partida.semente).length;
+        const lista = v => Array.isArray(v) ? v : [];
         const ids = modoSalvo.tipo === 'colmeia' ? partida.lugares || []
-          : [...partida.bandeja || [], ...(partida.mesa || []).map(m => m[0]), ...partida.encaixadas || []];
+          : modoSalvo.tipo === 'livre' ? [
+            ...lista(partida.grupos).flatMap(g => Array.isArray(g) ? g.slice(3) : [-1]),
+            ...lista(partida.bandeja).map(b => Array.isArray(b) ? b[0] : -1),
+            ...lista(partida.encaixadas)]
+            : [...partida.bandeja || [], ...(partida.mesa || []).map(m => m[0]), ...partida.encaixadas || []];
         if (Array.isArray(ids) && ids.length === total && new Set(ids).size === total && ids.every(id => id >= 0 && id < total)) {
           comecar(modoSalvo, imagemSalva, partida);
           return;

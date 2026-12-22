@@ -27,8 +27,21 @@ O modo é escolhido no título do jogo.
 | **3×3 a 6×6** | 9, 16, 25 ou 36 | As peças clássicas, com dentes para dentro ou para fora |
 | **Mosaico** | 20 ou 40 | Polígonos irregulares, como um vitral |
 | **Colmeia** | 23 | Hexágonos iguais; só a imagem diz onde cada um entra |
+| **Livre** | 16, 36 ou 64 | As peças clássicas, sem quadro e com rotação |
 
 Na colmeia, a imagem é maior que o quadro e aparece esmaecida em volta dele, como uma pista do que falta montar.
+
+### Montagem livre
+
+É o mais parecido com um quebra-cabeça de verdade. Não há quadro nem grade: as peças se unem umas às outras, em qualquer lugar da mesa.
+
+- O jogo começa **montado e explode**: as peças voam girando e caem espalhadas pela mesa.
+- **Toque** numa peça para girá-la um quarto de volta. **Arraste** para levá-la até a vizinha: se estiver no mesmo giro e perto do lugar certo, as duas se unem e passam a andar e girar juntas.
+- A **bandeja** começa vazia. Solte nela uma peça sozinha para guardá-la; ela volta do mesmo jeito que estava girada.
+- **Organizar** afasta as peças para nenhuma ficar sobre outra, sem espalhá-las demais. Os grupos já montados ganham mais espaço em volta.
+- A mesa não tem fim. Arraste o espaço vazio para andar, use a roda do mouse ou dois dedos para aproximar e afastar, ou os botões no canto: **+**, **−** e o que mostra todas as peças.
+
+Quando tudo se une, o quebra-cabeça desvira sozinho e vira a imagem inteira.
 
 ## Imagens
 
@@ -41,7 +54,7 @@ Trocar a imagem começa uma partida nova, no mesmo modo.
 
 ## Tempo e recorde
 
-O relógio começa quando a primeira peça sai da bandeja e para quando a página sai da tela. Ao terminar, o jogo mostra quanto tempo a montagem levou e avisa se foi um novo recorde. Cada modo tem o seu recorde.
+O relógio começa quando a primeira peça sai da bandeja (na montagem livre, no primeiro toque numa peça) e para quando a página sai da tela. Ao terminar, o jogo mostra quanto tempo a montagem levou e avisa se foi um novo recorde. Cada modo tem o seu recorde. O botão **Novo jogo** que aparece no fim abre a galeria, para escolher a próxima imagem.
 
 A partida em andamento fica salva no navegador. Ao fechar e abrir a página, o quebra-cabeça continua do mesmo jeito: as mesmas peças, no mesmo lugar.
 
@@ -75,6 +88,14 @@ Tudo é feito com Pointer Events, então mouse, dedo e caneta funcionam do mesmo
 
 - **Na bandeja:** com o dedo, quem rola a bandeja é o próprio navegador, com a inércia de sempre. Com o mouse, o jogo rola a bandeja e imita essa inércia. Em qualquer caso, a peça só sai (`erguer`) quando o ponteiro deixa a bandeja. O ponto da miniatura em que o dedo tocou continua embaixo do dedo quando a peça cresce.
 - **Ao soltar:** se a peça estiver a menos de `ENCAIXE` unidades do lugar certo, ela desliza até lá (`encaixar`). Senão, fica na mesa, sempre inteira dentro da tela (`dentroDaMesa`).
+
+### Montagem livre por dentro
+
+Cada grupo de peças unidas guarda só um giro (`r`, em quartos de volta) e um deslocamento (`tx`, `ty`): as peças são desenhadas onde estariam no quadro montado, giradas e deslocadas juntas. Assim, dois grupos se encaixam quando têm o mesmo giro e quase o mesmo deslocamento, e ao menos uma peça vizinha de verdade (`juntar`). O grupo é uma imagem só, recortada pelo formato de todas as suas peças, então não aparece fresta nas emendas.
+
+- **Explosão** (`explodir`): os lugares finais são sorteados e afastados uns dos outros antes da animação; um quadro de animação move todas as peças juntas, e as sombras somem enquanto isso, para não pesar.
+- **Organizar** (`relaxar`): todas as peças são puxadas para o centro de massa e, a cada rodada, cada par que se sobrepõe é empurrado pelo lado em que se sobrepõe menos. O grupo maior anda menos.
+- **Câmera:** o `viewBox` do SVG segue um centro e um zoom (`camera`). `ZOOM_MIN` e `ZOOM_MAX` limitam o zoom em relação ao que mostra o quadro inteiro.
 
 ### O que dá para ajustar
 
