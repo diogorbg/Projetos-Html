@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Sumô de Bolinhas</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da
+       janela e só corrige ao entrar e sair da tela cheia */
+    body {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6em;
+    }
+
+    /* O título é o seletor de modo */
+    #modo {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #modo option,
+    #modo optgroup {
+      color: white;
+      background-color: #282828;
+    }
+
+    /* Placar: cada lado mostra as 6 bolinhas do adversário que precisa derrubar */
+    #placar {
+      display: flex;
+      gap: 16px;
+    }
+
+    .lado {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 2px solid transparent;
+    }
+
+    .lado.vez {
+      border-color: #ffd54f;
+    }
+
+    .lado .nome {
+      font-weight: bold;
+      color: white;
+    }
+
+    .vagas {
+      display: flex;
+      gap: 3px;
+    }
+
+    .vaga {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: #282828;
+      box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .vaga.j1 {
+      background: radial-gradient(circle at 35% 35%, #ff8a80, #e53935 55%, #8e1b18);
+    }
+
+    .vaga.j2 {
+      background: radial-gradient(circle at 35% 35%, #90caf9, #1e88e5 55%, #0d3f78);
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior que cabe nele */
+    #palco {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    #tabuleiro {
+      width: min(100cqw, 100cqh * 106 / 92);
+      aspect-ratio: 106 / 92;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bola {
+      transition: transform 0.22s ease-out, opacity 0.2s;
+    }
+
+    .bola circle {
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 0.03;
+    }
+
+    .bola.selecionada circle {
+      stroke: #ffeb3b;
+      stroke-width: 0.08;
+    }
+
+    .bola.fora {
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.45s ease-in, opacity 0.45s ease-in;
+    }
+
+    /* Ao montar a partida, as bolinhas aparecem no lugar sem deslizar */
+    .sem-animacao .bola {
+      transition: none;
+    }
+
+    .alvo {
+      pointer-events: none;
+    }
+
+    .alvo circle {
+      fill: rgba(255, 255, 255, 0.22);
+      stroke: white;
+      stroke-width: 0.05;
+    }
+
+    .alvo path {
+      fill: none;
+      stroke: white;
+      stroke-width: 0.08;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .alvo.empurra circle {
+      fill: rgba(255, 193, 7, 0.3);
+      stroke: #ffc107;
+    }
+
+    .alvo.empurra path {
+      stroke: #ffc107;
+    }
+
+    .alvo.derruba circle {
+      fill: rgba(255, 82, 82, 0.35);
+      stroke: #ff5252;
+    }
+
+    .alvo.derruba path {
+      stroke: #ff5252;
+    }
+
+    .alvo.destaque circle {
+      stroke-width: 0.1;
+      fill: rgba(255, 255, 255, 0.4);
+    }
+
+    .alvo.dica circle {
+      stroke: #76ff03;
+      stroke-width: 0.1;
+    }
+
+    /* Altura fixa, para o tabuleiro não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #mensagem.erro {
+      color: #ff8a80;
+    }
+
+    #botoes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes button,
+    #acao,
+    dialog button {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #7b3b26;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #modo:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible,
+    dialog button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #9a4c31;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+    }
+
+    dialog {
+      max-width: min(560px, calc(100% - 24px));
+      max-height: calc(100% - 24px);
+      padding: 20px 24px;
+      color: #e0e0e0;
+      line-height: 1.45;
+      border: none;
+      border-radius: 10px;
+      background-color: #282828;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    dialog h2 {
+      margin: 0 0 8px;
+      color: white;
+      outline: none;
+    }
+
+    dialog h3 {
+      margin: 16px 0 4px;
+      color: #ffd54f;
+      font-size: 1em;
+    }
+
+    dialog p,
+    dialog ul {
+      margin: 4px 0;
+    }
+
+    dialog ul {
+      padding-left: 20px;
+    }
+
+    dialog form {
+      margin-top: 16px;
+      text-align: right;
+    }
+
+    /* Celular em pé: placar e botões mais compactos */
+    @media (max-width: 640px) {
+      header {
+        column-gap: 10px;
+      }
+
+      #placar {
+        gap: 6px;
+      }
+
+      #telaCheia {
+        width: 36px;
+        height: 36px;
+      }
+
+      .lado {
+        padding: 2px 4px;
+      }
+
+      .vaga {
+        width: 10px;
+        height: 10px;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button {
+        padding: 0 4px;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+    }
+
+    /* Celular deitado: tabuleiro à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      header {
+        column-gap: 12px;
+      }
+
+      #telaCheia {
+        height: 36px;
+        margin: -4px 0;
+        background: none;
+      }
+
+      #aviso {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button {
+        padding: 0 4px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
+    <div id="placar">
+      <div class="lado" id="lado1"><span class="nome" id="nome1"></span><span class="vagas" id="vagas1"></span></div>
+      <div class="lado" id="lado2"><span class="nome" id="nome2"></span><span class="vagas" id="vagas2"></span></div>
+    </div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="palco">
+    <svg id="tabuleiro" viewBox="-5.3 -4.6 10.6 9.2" role="img" aria-label="Arena hexagonal">
+      <defs>
+        <radialGradient id="areia" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="#e8cf9a" />
+          <stop offset="100%" stop-color="#c9a466" />
+        </radialGradient>
+        <radialGradient id="cor1" cx="35%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#ffab91" />
+          <stop offset="35%" stop-color="#e53935" />
+          <stop offset="100%" stop-color="#7f1714" />
+        </radialGradient>
+        <radialGradient id="cor2" cx="35%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#bbdefb" />
+          <stop offset="35%" stop-color="#1e88e5" />
+          <stop offset="100%" stop-color="#0b3566" />
+        </radialGradient>
+      </defs>
+      <polygon id="plataforma" fill="#6d4c33" />
+      <polygon id="arena" fill="url(#areia)" />
+      <!-- A corda de palha que marca a borda da arena -->
+      <polygon id="corda" fill="none" stroke="#a5813f" stroke-width="0.26" stroke-linejoin="round" />
+      <polygon id="cordaTrama" fill="none" stroke="#7a5c26" stroke-width="0.26" stroke-dasharray="0.05 0.17" stroke-linejoin="round" />
+      <g id="buracos"></g>
+      <g id="bolas"></g>
+      <g id="alvos"></g>
+    </svg>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="desfazer">Desfazer</button>
+    <button id="dica">Dica</button>
+    <button id="regras">Regras</button>
+    <button id="nova">Nova partida</button>
+  </div>
+
+  <dialog id="dialogoRegras">
+    <h2 tabindex="-1" autofocus>Como jogar</h2>
+    <p><b>Objetivo:</b> empurrar <b>6 bolinhas</b> do adversário para fora da arena. Quem conseguir primeiro vence.</p>
+
+    <h3>Movimento</h3>
+    <p>Na sua vez, mova <b>1, 2 ou 3 bolinhas suas</b> em linha reta, sempre uma casa só:</p>
+    <ul>
+      <li><b>Em fila:</b> as bolinhas andam na direção da própria linha, uma empurrando a outra. No máximo 3 andam juntas.</li>
+      <li><b>De lado:</b> 2 ou 3 bolinhas alinhadas andam juntas para o lado, e todas as casas de destino precisam estar vazias. Assim não se empurra nada.</li>
+    </ul>
+
+    <h3>Empurrar o adversário</h3>
+    <p>Só em fila, e só quando você tem <b>mais bolinhas</b> na linha: 2 empurram 1, 3 empurram 1 ou 2. Uma bolinha sozinha não empurra, e empate (2 contra 2, 3 contra 3) bloqueia.</p>
+    <p>Atrás das bolinhas empurradas precisa haver uma casa vazia ou a borda. Se for a borda, a última cai para fora. Se houver uma bolinha sua logo atrás delas, não dá para empurrar.</p>
+    <p>Suas próprias bolinhas nunca podem sair da arena.</p>
+
+    <h3>Na tela</h3>
+    <ul>
+      <li><b>Tocar:</b> toque nas bolinhas para escolher (até 3 em linha) e depois numa das setas.</li>
+      <li><b>Arrastar:</b> arraste uma bolinha numa direção. As que estiverem na frente dela vão junto.</li>
+      <li>Setas amarelas empurram o adversário; vermelhas derrubam uma bolinha dele.</li>
+    </ul>
+
+    <h3>Estratégia</h3>
+    <p>Mantenha as bolinhas juntas e no centro. Uma fila de 3 não pode ser empurrada, e as bolinhas na beirada são as mais fáceis de derrubar.</p>
+
+    <form method="dialog"><button>Entendi</button></form>
+  </dialog>
+
+  <script>
+    // ==================================================================== Regras
+    // Esta parte não mexe na tela: é usada pelo jogo e também pelo computador.
+    //
+    // O tabuleiro é um hexágono com 5 casas em cada lado (61 casas). Cada casa tem
+    // coordenadas axiais (q, r): r é a linha, de -4 (no alto) a 4, e q anda para a direita.
+    // As casas são numeradas a partir de 0, da esquerda para a direita e de cima para baixo.
+    // Uma posição é um array com um número por casa: 0 = vazia, 1 = vermelho, 2 = azul.
+    const RAIO = 4;
+    const DIRECOES = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // L, NE, NO, O, SO, SE
+    const VITORIA = 6;                       // bolinhas derrubadas para vencer
+
+    const CASAS = [];
+    const INDICE = new Map();
+    for (let r = -RAIO; r <= RAIO; r++) {
+      for (let q = -RAIO; q <= RAIO; q++) {
+        if (Math.abs(q + r) <= RAIO) {
+          INDICE.set(q + ',' + r, CASAS.length);
+          CASAS.push([q, r]);
+        }
+      }
+    }
+    const casaEm = (q, r) => INDICE.has(q + ',' + r) ? INDICE.get(q + ',' + r) : -1;
+
+    // VIZINHA[casa * 6 + direção] é a casa ao lado, ou -1 fora do tabuleiro
+    const VIZINHA = new Int8Array(CASAS.length * 6);
+    CASAS.forEach(([q, r], i) => DIRECOES.forEach(([dq, dr], d) => VIZINHA[i * 6 + d] = casaEm(q + dq, r + dr)));
+    const vizinha = (casa, d) => VIZINHA[casa * 6 + d];
+
+    // Anel 0 é o centro, anel 4 é a beirada
+    const ANEL = CASAS.map(([q, r]) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)));
+
+    const oposta = d => (d + 3) % 6;
+    const adversario = jogador => 3 - jogador;
+
+    // ------------------------------------------------------------ Arrumações
+    // Clássica: fileiras de 5, 6 e 3 (centralizada) de cada lado.
+    // Margarida: cada jogador tem dois hexágonos de 7, em cantos opostos.
+    function arrumacao(nome) {
+      const tab = new Array(CASAS.length).fill(0);
+      const por = (jogador, q, r) => tab[casaEm(q, r)] = jogador;
+      if (nome === 'classico') {
+        CASAS.forEach(([q, r], i) => {
+          if (r >= 3 || (r === 2 && q >= -2 && q <= 0)) tab[i] = 1;
+          if (r <= -3 || (r === -2 && q >= 0 && q <= 2)) tab[i] = 2;
+        });
+      } else {
+        const flor = (jogador, q, r) => {
+          por(jogador, q, r);
+          for (const [dq, dr] of DIRECOES) por(jogador, q + dq, r + dr);
+        };
+        flor(1, -3, 3);
+        flor(1, 3, -3);
+        flor(2, 0, -3);
+        flor(2, 0, 3);
+      }
+      return tab;
+    }
+
+    // ------------------------------------------------------------- Movimentos
+    // Um movimento é { grupo, d, empurradas, derruba, lateral, livre }:
+    //  - grupo: as bolinhas do jogador que andam (em fila, da de trás para a da frente);
+    //  - d: a direção (índice de DIRECOES);
+    //  - empurradas: as do adversário, da mais próxima para a mais distante;
+    //  - derruba: se a última empurrada cai para fora;
+    //  - livre: em fila, a casa vazia onde a fila termina (-1 se for a borda).
+    // Quando o movimento não vale, a função devolve { erro } com o motivo.
+
+    // Em fila, a partir da bolinha "tras": vão junto todas as do jogador que estão na frente dela
+    function movimentoEmFila(tab, tras, d) {
+      const jogador = tab[tras];
+      const grupo = [];
+      let casa = tras;
+      while (casa >= 0 && tab[casa] === jogador) {
+        grupo.push(casa);
+        casa = vizinha(casa, d);
+      }
+      if (grupo.length > 3) return { erro: 'No máximo 3 bolinhas andam juntas.' };
+      if (casa < 0) return { erro: 'Suas bolinhas não podem sair da arena.' };
+      const empurradas = [];
+      while (casa >= 0 && tab[casa] === adversario(jogador)) {
+        empurradas.push(casa);
+        casa = vizinha(casa, d);
+      }
+      if (empurradas.length >= grupo.length) {
+        return {
+          erro: grupo.length === 1 ? 'Uma bolinha sozinha não empurra.'
+            : `São ${grupo.length} contra ${empurradas.length}: para empurrar, é preciso ter mais bolinhas.`
+        };
+      }
+      if (casa >= 0 && tab[casa] === jogador) {
+        return { erro: 'Há uma bolinha sua logo atrás das dele: assim não dá para empurrar.' };
+      }
+      return { grupo, d, empurradas, derruba: empurradas.length > 0 && casa < 0, lateral: false, livre: casa };
+    }
+
+    // De lado: cada bolinha do grupo vai para a casa vizinha na direção d, que precisa estar vazia
+    function movimentoDeLado(tab, grupo, d) {
+      for (const casa of grupo) {
+        const destino = vizinha(casa, d);
+        if (destino < 0) return { erro: 'Suas bolinhas não podem sair da arena.' };
+        if (tab[destino] !== 0) return { erro: 'De lado, todas as casas de destino precisam estar vazias.' };
+      }
+      return { grupo, d, empurradas: [], derruba: false, lateral: true, livre: -1 };
+    }
+
+    // Põe as casas em fila e diz o eixo (0, 1 ou 2: a direção em que a fila avança).
+    // Devolve null se não formam uma linha contínua. Com uma casa só, o eixo é -1.
+    function emFila(casas) {
+      if (casas.length === 1) return { fila: casas.slice(), eixo: -1 };
+      const conjunto = new Set(casas);
+      for (const inicio of casas) {
+        for (let eixo = 0; eixo < 3; eixo++) {
+          const fila = [inicio];
+          let casa = inicio;
+          while (fila.length < casas.length) {
+            casa = vizinha(casa, eixo);
+            if (casa < 0 || !conjunto.has(casa)) break;
+            fila.push(casa);
+          }
+          if (fila.length === casas.length) return { fila, eixo };
+        }
+      }
+      return null;
+    }
+
+    // O movimento das bolinhas escolhidas na direção d (em fila ou de lado, conforme a direção)
+    function movimentoDaSelecao(tab, selecao, d) {
+      const linha = emFila(selecao);
+      if (!linha) return { erro: 'Escolha bolinhas em linha reta.' };
+      if (linha.eixo < 0 || d % 3 === linha.eixo) {
+        const tras = d === linha.eixo || linha.eixo < 0 ? linha.fila[0] : linha.fila[linha.fila.length - 1];
+        return movimentoEmFila(tab, tras, d);
+      }
+      return movimentoDeLado(tab, linha.fila, d);
+    }
+
+    function movimentosLegais(tab, jogador) {
+      const lista = [];
+      for (let i = 0; i < tab.length; i++) {
+        if (tab[i] !== jogador) continue;
+        // Em fila, com esta bolinha atrás
+        for (let d = 0; d < 6; d++) {
+          const mov = movimentoEmFila(tab, i, d);
+          if (!mov.erro) lista.push(mov);
+        }
+        // De lado, com grupos de 2 e 3 que começam nesta bolinha
+        for (let eixo = 0; eixo < 3; eixo++) {
+          const grupo = [i];
+          let casa = vizinha(i, eixo);
+          while (grupo.length < 3 && casa >= 0 && tab[casa] === jogador) {
+            grupo.push(casa);
+            for (let d = 0; d < 6; d++) {
+              if (d % 3 === eixo) continue;
+              const mov = movimentoDeLado(tab, grupo, d);
+              if (!mov.erro) lista.push({ ...mov, grupo: grupo.slice() });
+            }
+            casa = vizinha(casa, eixo);
+          }
+        }
+      }
+      return lista;
+    }
+
+    // As casas que o movimento altera, na ordem em que os valores "escorregam"
+    function casasAfetadas(mov) {
+      if (mov.lateral) return null;
+      const fila = [...mov.grupo, ...mov.empurradas];
+      if (!mov.derruba) fila.push(mov.livre);
+      return fila;
+    }
+
+    // Aplica o movimento a um array (a posição ou os ids das bolinhas na tela).
+    // Devolve o que estava na casa da bolinha derrubada, se houver.
+    function aplicar(arr, mov) {
+      if (mov.lateral) {
+        for (const casa of mov.grupo) {
+          arr[vizinha(casa, mov.d)] = arr[casa];
+          arr[casa] = 0;
+        }
+        return 0;
+      }
+      const fila = casasAfetadas(mov);
+      const caiu = mov.derruba ? arr[fila[fila.length - 1]] : 0;
+      for (let j = fila.length - 1; j > 0; j--) arr[fila[j]] = arr[fila[j - 1]];
+      arr[fila[0]] = 0;
+      return caiu;
+    }
+
+    // ------------------------------------------------------------- Computador
+    // Busca minimax (negamax com poda alfa-beta). A avaliação valoriza, para cada lado:
+    // bolinhas derrubadas, bolinhas perto do centro e bolinhas encostadas umas nas outras.
+    const VALOR_DERRUBADA = 120;
+    const VALOR_ANEL = [12, 10, 8, 5, 0];
+    const VALOR_VIZINHA = 1.5;
+    const VENCEU = 1e6;
+
+    function avaliar(tab, jogador, derrubadas) {
+      let soma = 0;
+      for (let i = 0; i < tab.length; i++) {
+        const v = tab[i];
+        if (!v) continue;
+        let valor = VALOR_ANEL[ANEL[i]];
+        for (let d = 0; d < 3; d++) {
+          const n = VIZINHA[i * 6 + d];
+          if (n >= 0 && tab[n] === v) valor += VALOR_VIZINHA;
+        }
+        soma += v === jogador ? valor : -valor;
+      }
+      return soma + (derrubadas[jogador] - derrubadas[adversario(jogador)]) * VALOR_DERRUBADA;
+    }
+
+    // Primeiro as que derrubam, depois as que empurram: a poda corta mais cedo
+    function ordenar(movs) {
+      return movs.sort((a, b) => (b.derruba - a.derruba) || (b.empurradas.length - a.empurradas.length));
+    }
+
+    function negamax(tab, jogador, prof, alfa, beta, derrubadas) {
+      if (prof === 0) return avaliar(tab, jogador, derrubadas);
+      const movs = ordenar(movimentosLegais(tab, jogador));
+      if (!movs.length) return -VENCEU;
+      let melhor = -Infinity;
+      for (const mov of movs) {
+        const valor = jogarEVoltar(tab, jogador, mov, derrubadas,
+          () => derrubadas[jogador] >= VITORIA ? VENCEU + prof
+            : -negamax(tab, adversario(jogador), prof - 1, -beta, -alfa, derrubadas));
+        if (valor > melhor) melhor = valor;
+        if (melhor > alfa) alfa = melhor;
+        if (alfa >= beta) break;
+      }
+      return melhor;
+    }
+
+    // Joga, calcula e desfaz a jogada
+    function jogarEVoltar(tab, jogador, mov, derrubadas, calcular) {
+      const casas = mov.lateral ? [...mov.grupo, ...mov.grupo.map(c => vizinha(c, mov.d))] : casasAfetadas(mov);
+      const antes = casas.map(c => tab[c]);
+      aplicar(tab, mov);
+      if (mov.derruba) derrubadas[jogador]++;
+      const valor = calcular();
+      if (mov.derruba) derrubadas[jogador]--;
+      casas.forEach((c, i) => tab[c] = antes[i]);
+      return valor;
+    }
+
+    // "ruido" embaralha a escolha entre jogadas de valor parecido (o nível fácil erra mais)
+    function escolherJogada(posicao, jogador, derrubadas, prof, ruido) {
+      const tab = Int8Array.from(posicao);
+      const der = derrubadas.slice();
+      const movs = ordenar(movimentosLegais(tab, jogador));
+      let melhor = null;
+      let melhorValor = -Infinity;
+      for (const mov of movs) {
+        const valor = jogarEVoltar(tab, jogador, mov, der,
+          () => der[jogador] >= VITORIA ? VENCEU + prof
+            : -negamax(tab, adversario(jogador), prof - 1, -Infinity, -(melhorValor - ruido - 1), der))
+          + Math.random() * ruido;
+        if (valor > melhorValor) {
+          melhorValor = valor;
+          melhor = mov;
+        }
+      }
+      return melhor;
+    }
+
+    // ==================================================================== Jogo
+    const MODOS = [];
+    for (const [arrumacaoId, arrumacaoNome] of [['classico', 'Clássico'], ['margarida', 'Margarida']]) {
+      for (const [nivel, nivelNome] of [[null, 'a dois'], ['facil', 'fácil'], ['medio', 'médio'], ['dificil', 'difícil']]) {
+        MODOS.push({ id: arrumacaoId + '.' + (nivel || 'dois'), arrumacao: arrumacaoId, nivel, nome: arrumacaoNome + ' · ' + nivelNome });
+      }
+    }
+    // "prof" é quantas jogadas à frente o computador olha (a dele, a sua, a dele...)
+    const NIVEIS = {
+      facil: { prof: 1, ruido: 60 },
+      medio: { prof: 2, ruido: 4 },
+      dificil: { prof: 4, ruido: 1 }
+    };
+    const PROF_DICA = 2;
+    const PAUSA_COMPUTADOR = 450;            // em ms, para a jogada anterior terminar de deslizar
+    const ARRASTO_MINIMO = 0.35;             // em casas: abaixo disso, é um toque
+    const $ = id => document.getElementById(id);
+    const SVG = 'http://www.w3.org/2000/svg';
+
+    let modo;            // um dos itens de MODOS
+    let estado;          // { tab, ids, vez, derrubadas: [_, do vermelho, do azul] }
+    let historico;       // estados anteriores, para desfazer
+    let selecao = [];    // casas escolhidas pelo jogador da vez
+    let alvos = new Map(); // casa tocável -> movimento
+    let dica = null;     // movimento sugerido pela dica
+    let destaque = -1;   // direção sendo arrastada
+    let ondeCaiu = {};   // id da bolinha derrubada -> posição na tela onde ela sumiu
+    let pensando = null; // relógio da próxima jogada do computador
+    let mensagem = '';
+    let erro = false;
+
+    const contraComputador = () => modo.nivel !== null;
+    const vezDoComputador = () => contraComputador() && estado.vez === 2;
+    const vencedor = () => estado.derrubadas[1] >= VITORIA ? 1 : estado.derrubadas[2] >= VITORIA ? 2 : 0;
+    const nome = jogador => contraComputador() ? (jogador === 1 ? 'Você' : 'Computador') : (jogador === 1 ? 'Vermelho' : 'Azul');
+
+    function posicao(casa) {
+      const [q, r] = CASAS[casa];
+      return { x: q + r / 2, y: r * Math.sqrt(3) / 2 };
+    }
+
+    function vetor(d) {
+      const [dq, dr] = DIRECOES[d];
+      return { x: dq + dr / 2, y: dr * Math.sqrt(3) / 2 };
+    }
+
+    // ---------------------------------------------------------------- Armazenamento
+    function ler(nomeChave) {
+      try {
+        return localStorage.getItem('sumoBolinhas.' + nomeChave);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nomeChave, valor) {
+      try {
+        localStorage.setItem('sumoBolinhas.' + nomeChave, valor);
+      } catch (e) { } // sem armazenamento (navegação privada, por exemplo): só não guarda
+    }
+
+    function salvarPartida() {
+      salvar('partida', JSON.stringify({ modo: modo.id, estado, historico }));
+    }
+
+    // ----------------------------------------------------------------- Tabuleiro
+    function montarTabuleiro() {
+      // Os cantos do hexágono são os centros das 6 casas dos cantos, afastados para fora
+      const cantos = [[4, 0], [4, -4], [0, -4], [-4, 0], [-4, 4], [0, 4]].map(([q, r]) => posicao(casaEm(q, r)));
+      const hexagono = escala => cantos.map(({ x, y }) => `${x * escala},${y * escala}`).join(' ');
+      $('plataforma').setAttribute('points', hexagono(1.27));
+      $('arena').setAttribute('points', hexagono(1.2));
+      $('corda').setAttribute('points', hexagono(1.2));
+      $('cordaTrama').setAttribute('points', hexagono(1.2));
+
+      const buracos = $('buracos');
+      CASAS.forEach((_, i) => {
+        const { x, y } = posicao(i);
+        const c = document.createElementNS(SVG, 'circle');
+        c.setAttribute('cx', x);
+        c.setAttribute('cy', y);
+        c.setAttribute('r', 0.36);
+        c.setAttribute('fill', 'rgba(110, 72, 30, 0.28)');
+        buracos.appendChild(c);
+      });
+    }
+
+    function criarBolas() {
+      const bolas = $('bolas');
+      bolas.innerHTML = '';
+      ondeCaiu = {};
+      // Uma para cada id, inclusive as já derrubadas (numa partida carregada ou desfeita)
+      for (let id = 1; id <= TOTAL_BOLAS; id++) {
+        const g = document.createElementNS(SVG, 'g');
+        g.classList.add('bola');
+        g.id = 'bola' + id;
+        const c = document.createElementNS(SVG, 'circle');
+        c.setAttribute('r', 0.43);
+        g.appendChild(c);
+        bolas.appendChild(g);
+      }
+    }
+
+    // Cada bolinha tem um id, para a tela saber qual elemento deslizar.
+    // O dono é fixo: de 1 a 14 são vermelhas; de 15 a 28, azuis.
+    const TOTAL_BOLAS = 28;
+    const dono = id => id <= TOTAL_BOLAS / 2 ? 1 : 2;
+
+    function novoEstado() {
+      const tab = arrumacao(modo.arrumacao);
+      const contagem = [0, 0, TOTAL_BOLAS / 2];
+      const ids = tab.map(v => v ? ++contagem[v] : 0);
+      return { tab, ids, vez: 1, derrubadas: [0, 0, 0] };
+    }
+
+    // ---------------------------------------------------------------- Desenho
+    function desenhar() {
+      const naArena = new Set();
+      estado.ids.forEach((id, casa) => {
+        if (!id) return;
+        naArena.add(id);
+        const g = $('bola' + id);
+        const { x, y } = posicao(casa);
+        g.style.transform = `translate(${x}px, ${y}px)`;
+        g.classList.remove('fora');
+        g.classList.toggle('selecionada', selecao.includes(casa));
+        g.firstChild.setAttribute('fill', `url(#cor${dono(id)})`);
+      });
+      for (let id = 1; id <= 28; id++) {
+        if (naArena.has(id)) continue;
+        const g = $('bola' + id);
+        const onde = ondeCaiu[id];
+        if (onde) g.style.transform = `translate(${onde.x}px, ${onde.y}px) scale(0.3)`;
+        g.classList.add('fora');
+        g.classList.remove('selecionada');
+        g.firstChild.setAttribute('fill', `url(#cor${dono(id)})`);
+      }
+      desenharAlvos();
+      desenharPlacar();
+      desenharAviso();
+    }
+
+    // Para cada direção possível, a casa onde a seta aparece. Em fila, é a casa logo à
+    // frente das bolinhas que andam. De lado, é a casa de destino que nenhuma outra
+    // direção usa, para que cada toque tenha um só significado.
+    function calcularAlvos() {
+      alvos = new Map();
+      if (!selecao.length || vencedor() || vezDoComputador()) return;
+      const linha = emFila(selecao);
+      // As casas de destino de cada direção de lado (válida ou não)
+      const destinos = [];
+      for (let d = 0; d < 6; d++) {
+        destinos[d] = linha.eixo >= 0 && d % 3 !== linha.eixo ? selecao.map(c => vizinha(c, d)) : [];
+      }
+      for (let d = 0; d < 6; d++) {
+        const mov = movimentoDaSelecao(estado.tab, selecao, d);
+        if (mov.erro) continue;
+        let alvo;
+        if (mov.lateral) {
+          const outros = new Set(destinos.flatMap((lista, e) => e === d ? [] : lista));
+          alvo = destinos[d].find(c => !outros.has(c)) ?? destinos[d][0];
+        } else {
+          const frente = mov.grupo[mov.grupo.length - 1];
+          alvo = vizinha(frente, d);
+        }
+        alvos.set(alvo, mov);
+      }
+    }
+
+    function desenharAlvos() {
+      const grupo = $('alvos');
+      grupo.innerHTML = '';
+      for (const [casa, mov] of alvos) {
+        const { x, y } = posicao(casa);
+        const g = document.createElementNS(SVG, 'g');
+        g.classList.add('alvo');
+        if (mov.derruba) g.classList.add('derruba');
+        else if (mov.empurradas.length) g.classList.add('empurra');
+        if (mov.d === destaque) g.classList.add('destaque');
+        if (dica && dica.d === mov.d) g.classList.add('dica');
+        g.setAttribute('transform', `translate(${x} ${y}) rotate(${-60 * mov.d})`);
+        const c = document.createElementNS(SVG, 'circle');
+        c.setAttribute('r', 0.3);
+        const p = document.createElementNS(SVG, 'path');
+        p.setAttribute('d', 'M-0.15,0 H0.13 M0.02,-0.11 L0.13,0 L0.02,0.11');
+        g.append(c, p);
+        grupo.appendChild(g);
+      }
+    }
+
+    function desenharPlacar() {
+      const fim = vencedor();
+      for (const jogador of [1, 2]) {
+        $('nome' + jogador).textContent = nome(jogador);
+        $('lado' + jogador).classList.toggle('vez', !fim && estado.vez === jogador);
+        const vagas = $('vagas' + jogador);
+        vagas.innerHTML = '';
+        for (let i = 0; i < VITORIA; i++) {
+          const v = document.createElement('span');
+          v.className = 'vaga' + (i < estado.derrubadas[jogador] ? ' j' + adversario(jogador) : '');
+          vagas.appendChild(v);
+        }
+        vagas.title = `${estado.derrubadas[jogador]} de ${VITORIA} derrubadas`;
+      }
+    }
+
+    function textoDaVez() {
+      const fim = vencedor();
+      if (fim) {
+        if (contraComputador()) return fim === 1 ? 'Você venceu! 🎉' : 'O computador venceu.';
+        return `${nome(fim)} venceu! 🎉`;
+      }
+      if (vezDoComputador()) return 'O computador está pensando…';
+      if (selecao.length) return alvos.size ? 'Toque numa seta para mover.' : 'Essas bolinhas não têm para onde ir.';
+      const quem = contraComputador() ? 'Sua vez' : `Vez do ${nome(estado.vez).toLowerCase()}`;
+      return `${quem}: escolha até 3 bolinhas ou arraste uma.`;
+    }
+
+    function desenharAviso() {
+      const fim = vencedor();
+      $('mensagem').textContent = mensagem || textoDaVez();
+      $('mensagem').classList.toggle('erro', erro);
+      $('acao').hidden = !fim;
+      $('acao').textContent = 'Jogar de novo';
+      $('desfazer').disabled = !historico.length || (contraComputador() && !historico.some(e => e.vez === 1));
+      $('dica').disabled = !!fim || vezDoComputador();
+    }
+
+    function avisar(texto, ehErro) {
+      mensagem = texto;
+      erro = !!ehErro;
+      desenharAviso();
+    }
+
+    function limparAviso() {
+      mensagem = '';
+      erro = false;
+    }
+
+    // ---------------------------------------------------------------- Jogadas
+    function jogar(mov) {
+      historico.push(clonar(estado));
+      const jogador = estado.vez;
+      const tab = estado.tab.slice();
+      const ids = estado.ids.slice();
+      // A bolinha derrubada desliza uma casa para fora da arena e some
+      if (mov.derruba) {
+        const ultima = mov.empurradas[mov.empurradas.length - 1];
+        const { x, y } = posicao(ultima);
+        const v = vetor(mov.d);
+        ondeCaiu[ids[ultima]] = { x: x + v.x * 1.1, y: y + v.y * 1.1 };
+      }
+      aplicar(tab, mov);
+      aplicar(ids, mov);
+      estado = { tab, ids, vez: adversario(jogador), derrubadas: estado.derrubadas.slice() };
+      if (mov.derruba) estado.derrubadas[jogador]++;
+      // Sem jogadas possíveis (raríssimo), quem está preso perde
+      if (!vencedor() && !movimentosLegais(estado.tab, estado.vez).length) estado.derrubadas[jogador] = VITORIA;
+      selecao = [];
+      dica = null;
+      destaque = -1;
+      limparAviso();
+      atualizar();
+      salvarPartida();
+      agendarComputador();
+    }
+
+    const clonar = e => ({ tab: e.tab.slice(), ids: e.ids.slice(), vez: e.vez, derrubadas: e.derrubadas.slice() });
+
+    function atualizar() {
+      calcularAlvos();
+      desenhar();
+    }
+
+    function agendarComputador() {
+      clearTimeout(pensando);
+      pensando = null;
+      if (!vezDoComputador() || vencedor()) return;
+      pensando = setTimeout(() => {
+        const { prof, ruido } = NIVEIS[modo.nivel];
+        const mov = escolherJogada(estado.tab, 2, estado.derrubadas, prof, ruido);
+        pensando = null;
+        jogar(mov);
+      }, PAUSA_COMPUTADOR);
+    }
+
+    function desfazer() {
+      if (!historico.length) return;
+      clearTimeout(pensando);
+      pensando = null;
+      // Contra o computador, volta até a última jogada do jogador
+      do {
+        estado = historico.pop();
+      } while (contraComputador() && estado.vez !== 1 && historico.length);
+      selecao = [];
+      dica = null;
+      limparAviso();
+      atualizar();
+      salvarPartida();
+      agendarComputador();
+    }
+
+    function mostrarDica() {
+      if (vencedor() || vezDoComputador()) return;
+      const mov = escolherJogada(estado.tab, estado.vez, estado.derrubadas, PROF_DICA, 0);
+      if (!mov) return;
+      selecao = mov.grupo.slice();
+      dica = mov;
+      mensagem = 'Dica: siga a seta de borda verde.';
+      erro = false;
+      atualizar();
+    }
+
+    // ------------------------------------------------------------ Toque e arrasto
+    let toque = null; // { casa, x, y, arrastando }
+
+    function pontoNoTabuleiro(evento) {
+      const svg = $('tabuleiro');
+      const p = svg.createSVGPoint();
+      p.x = evento.clientX;
+      p.y = evento.clientY;
+      return p.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function casaNoPonto({ x, y }) {
+      let melhor = -1;
+      let menor = 0.55;
+      CASAS.forEach((_, i) => {
+        const p = posicao(i);
+        const dist = Math.hypot(p.x - x, p.y - y);
+        if (dist < menor) {
+          menor = dist;
+          melhor = i;
+        }
+      });
+      return melhor;
+    }
+
+    function direcaoDoArrasto(dx, dy) {
+      const angulo = Math.atan2(dy, dx);
+      return ((Math.round(-angulo / (Math.PI / 3)) % 6) + 6) % 6;
+    }
+
+    function aoApertar(evento) {
+      if (vencedor() || vezDoComputador()) return;
+      const ponto = pontoNoTabuleiro(evento);
+      const casa = casaNoPonto(ponto);
+      toque = { casa, x: ponto.x, y: ponto.y, arrastando: false };
+      try {
+        $('tabuleiro').setPointerCapture(evento.pointerId);
+      } catch (e) { } // sem captura, o arrasto só para de funcionar se o dedo sair do tabuleiro
+    }
+
+    function aoMover(evento) {
+      if (!toque || toque.casa < 0 || estado.tab[toque.casa] !== estado.vez) return;
+      const ponto = pontoNoTabuleiro(evento);
+      const dx = ponto.x - toque.x;
+      const dy = ponto.y - toque.y;
+      if (!toque.arrastando && Math.hypot(dx, dy) < ARRASTO_MINIMO) return;
+      if (!toque.arrastando) {
+        toque.arrastando = true;
+        if (!selecao.includes(toque.casa)) selecao = [toque.casa];
+        dica = null;
+        limparAviso();
+        calcularAlvos();
+      }
+      const d = direcaoDoArrasto(dx, dy);
+      if (d !== destaque) {
+        destaque = d;
+        desenhar();
+      }
+    }
+
+    function aoSoltar(evento) {
+      if (!toque) return;
+      const { casa, arrastando } = toque;
+      toque = null;
+      if (arrastando) {
+        const d = destaque;
+        destaque = -1;
+        const mov = movimentoDaSelecao(estado.tab, selecao, d);
+        if (mov.erro) {
+          avisar(mov.erro, true);
+          desenhar();
+        } else {
+          jogar(mov);
+        }
+        return;
+      }
+      tocar(casa);
+    }
+
+    function aoCancelar() {
+      toque = null;
+      destaque = -1;
+      desenhar();
+    }
+
+    function tocar(casa) {
+      limparAviso();
+      if (casa >= 0 && alvos.has(casa)) {
+        jogar(alvos.get(casa));
+        return;
+      }
+      if (casa < 0 || estado.tab[casa] !== estado.vez) {
+        selecao = [];
+      } else if (selecao.includes(casa)) {
+        // Tocar de novo numa ponta tira ela; no meio, fica só ela
+        const linha = emFila(selecao);
+        const pontas = [linha.fila[0], linha.fila[linha.fila.length - 1]];
+        selecao = selecao.length > 1 && pontas.includes(casa) ? selecao.filter(c => c !== casa) : selecao.length > 1 ? [casa] : [];
+      } else {
+        selecao = ampliarSelecao(casa);
+      }
+      dica = null;
+      atualizar();
+    }
+
+    // Junta a bolinha tocada à seleção, se formarem uma fila de até 3 (completando o meio,
+    // quando ela está a duas casas). Senão, a seleção recomeça nela.
+    function ampliarSelecao(casa) {
+      if (!selecao.length) return [casa];
+      for (let d = 0; d < 6; d++) {
+        for (const inicio of selecao) {
+          const fila = [inicio];
+          let c = inicio;
+          while (fila.length < 3) {
+            c = vizinha(c, d);
+            if (c < 0 || estado.tab[c] !== estado.vez) break;
+            fila.push(c);
+            if (c === casa) {
+              const nova = new Set([...selecao, ...fila]);
+              const linha = emFila([...nova]);
+              if (nova.size <= 3 && linha) return linha.fila;
+            }
+          }
+        }
+      }
+      return [casa];
+    }
+
+    // ---------------------------------------------------------------- Partida
+    function novaPartida() {
+      clearTimeout(pensando);
+      pensando = null;
+      estado = novoEstado();
+      historico = [];
+      selecao = [];
+      dica = null;
+      limparAviso();
+      prepararTela();
+      salvarPartida();
+    }
+
+    function prepararTela() {
+      const tabuleiro = $('tabuleiro');
+      tabuleiro.classList.add('sem-animacao');
+      criarBolas();
+      atualizar();
+      // Força o navegador a aplicar as posições antes de religar as animações
+      tabuleiro.getBoundingClientRect();
+      tabuleiro.classList.remove('sem-animacao');
+      agendarComputador();
+    }
+
+    function carregarPartida() {
+      try {
+        const salva = JSON.parse(ler('partida'));
+        if (!salva || salva.modo !== modo.id || salva.estado.tab.length !== CASAS.length) return false;
+        estado = salva.estado;
+        historico = salva.historico || [];
+        selecao = [];
+        prepararTela();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function trocarModo() {
+      modo = MODOS.find(m => m.id === $('modo').value);
+      salvar('modo', modo.id);
+      novaPartida();
+    }
+
+    // ---------------------------------------------------------------- Tela cheia
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    // ---------------------------------------------------------------- Início
+    for (const m of MODOS) {
+      const opcao = document.createElement('option');
+      opcao.value = m.id;
+      opcao.textContent = m.nome;
+      $('modo').appendChild(opcao);
+    }
+    modo = MODOS.find(m => m.id === ler('modo')) || MODOS[1];
+    $('modo').value = modo.id;
+
+    montarTabuleiro();
+    if (!carregarPartida()) novaPartida();
+    // Na primeira visita, as regras abrem sozinhas
+    if (!ler('viuRegras')) {
+      $('dialogoRegras').showModal();
+      salvar('viuRegras', 'sim');
+    }
+
+    $('modo').addEventListener('change', trocarModo);
+    $('desfazer').addEventListener('click', desfazer);
+    $('dica').addEventListener('click', mostrarDica);
+    $('regras').addEventListener('click', () => $('dialogoRegras').showModal());
+    $('nova').addEventListener('click', novaPartida);
+    $('acao').addEventListener('click', novaPartida);
+    const tabuleiro = $('tabuleiro');
+    tabuleiro.addEventListener('pointerdown', aoApertar);
+    tabuleiro.addEventListener('pointermove', aoMover);
+    tabuleiro.addEventListener('pointerup', aoSoltar);
+    tabuleiro.addEventListener('pointercancel', aoCancelar);
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+  </script>
+</body>
+
+</html>

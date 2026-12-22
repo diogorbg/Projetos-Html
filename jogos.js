@@ -67,6 +67,12 @@ const JOGOS = [
     descricao: 'Encaixe todas as peças até não sobrar nenhuma casa vazia.',
     arquivos: [],
   },
+  {
+    nome: 'Sumô de Bolinhas',
+    pagina: 'sumoBolinhas/sumoBolinhas.html',
+    descricao: 'Empurre 6 bolinhas do adversário para fora da arena. A dois ou contra o computador.',
+    arquivos: [],
+  },
 ];
 
 // Todos os arquivos de um jogo, com o caminho a partir da raiz do Play

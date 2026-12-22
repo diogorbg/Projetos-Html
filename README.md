@@ -38,3 +38,7 @@ A velha conhecida de passar a torre de um pino para outro, sem nunca pôr um dis
 ## Block Puzzle - [blockPuzzle.html](https://diogorbg.github.io/Projetos-Html/blockPuzzle/blockPuzzle.html)
 Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma bandeja de peças e o desafio de encaixar todas até não sobrar nenhuma casa vazia. As peças não giram, então cada uma tem que entrar do jeito que veio, contornando os blocos que já começam no tabuleiro. São nove tamanhos, do 4×4 de treino até o 12×12, com peças sorteadas a cada partida. Todas têm solução, e qualquer arrumação que fechar o tabuleiro vale. Travou? A dica prega uma peça no lugar certo. Quer saber como funciona? Está tudo [explicado aqui](blockPuzzle/README.md).\
 ![Block Puzzle](blockPuzzle/blockPuzzle.png)
+
+## Sumô de Bolinhas - [sumoBolinhas.html](https://diogorbg.github.io/Projetos-Html/sumoBolinhas/sumoBolinhas.html)
+Uma arena hexagonal, 14 bolinhas para cada lado e um objetivo: empurrar 6 bolinhas do adversário para fora. Na sua vez, mova até 3 bolinhas em linha, em fila ou de lado. Para empurrar as do adversário, você precisa ter mais bolinhas na linha: 2 empurram 1, e 3 empurram 1 ou 2. Toque para escolher e siga as setas, ou simplesmente arraste a bolinha de trás. Jogue a dois no mesmo aparelho ou contra o computador, em três níveis, com a arrumação clássica ou a "margarida", que já começa com as bolinhas se encarando. Quer saber como funciona? Está tudo [explicado aqui](sumoBolinhas/README.md).\
+![Sumô de Bolinhas](sumoBolinhas/sumoBolinhas.png)
