@@ -179,8 +179,8 @@
       stroke-width: 1;
     }
 
-    /* Opção para quem confunde as cores: cada cor ganha uma forma, branca com contorno
-       escuro, que aparece em qualquer tom de bola */
+    /* Opção para quem confunde as cores: cada cor ganha uma forma. Nas bolas escuras ela é
+       branca com contorno escuro; nas claras, escura com contorno claro */
     .forma {
       display: none;
       fill: white;
@@ -188,6 +188,11 @@
       stroke-width: 1.6;
       stroke-linejoin: round;
       paint-order: stroke;
+    }
+
+    .forma.escura {
+      fill: #222;
+      stroke: rgba(255, 255, 255, 0.6);
     }
 
     .comFormas .forma {
@@ -419,23 +424,24 @@
 
     // Cada cor tem uma forma, para quem confunde as cores. Cores parecidas (vermelho e rosa,
     // azul e ciano, amarelo e laranja) ficam com formas bem diferentes. Desenhadas em
-    // volta de (0, 0), cabendo na bola.
+    // volta de (0, 0), cabendo na bola. A forma é branca nas bolas escuras e escura
+    // (escura: true) nas claras: assim todas ficam com contraste de pelo menos 3,8 com a bola.
     const CORES = [
       { nome: 'vermelho', hex: '#e53935', forma: { nome: 'quadrado', d: 'M-8 -8H8V8H-8Z' } },
-      { nome: 'azul', hex: '#1e88e5', forma: { nome: 'triângulo', d: 'M0 -10L10.5 8H-10.5Z' } },
-      { nome: 'verde', hex: '#43a047', forma: { nome: 'cruz', d: cruz } },
+      { nome: 'azul', hex: '#1e88e5', forma: { escura: true, nome: 'triângulo', d: 'M0 -10L10.5 8H-10.5Z' } },
+      { nome: 'verde', hex: '#43a047', forma: { escura: true, nome: 'cruz', d: cruz } },
       {
         nome: 'amarelo', hex: '#fdd835',
-        forma: { nome: 'anel', d: 'M0 -9A9 9 0 1 1 0 9A9 9 0 1 1 0 -9ZM0 -4.5A4.5 4.5 0 1 0 0 4.5A4.5 4.5 0 1 0 0 -4.5Z' }
+        forma: { escura: true, nome: 'anel', d: 'M0 -9A9 9 0 1 1 0 9A9 9 0 1 1 0 -9ZM0 -4.5A4.5 4.5 0 1 0 0 4.5A4.5 4.5 0 1 0 0 -4.5Z' }
       },
       { nome: 'roxo', hex: '#8e24aa', forma: { nome: 'losango', d: 'M0 -11L9 0L0 11L-9 0Z' } },
-      { nome: 'laranja', hex: '#fb8c00', forma: { nome: 'xis', d: cruz, transform: 'rotate(45)' } },
-      { nome: 'rosa', hex: '#f48fb1', forma: { nome: 'lua', d: 'M7 -9A10 10 0 1 0 7 9A9.5 9.5 0 0 1 7 -9Z' } },
+      { nome: 'laranja', hex: '#fb8c00', forma: { escura: true, nome: 'xis', d: cruz, transform: 'rotate(45)' } },
+      { nome: 'rosa', hex: '#f48fb1', forma: { escura: true, nome: 'lua', d: 'M7 -9A10 10 0 1 0 7 9A9.5 9.5 0 0 1 7 -9Z' } },
       {
         nome: 'ciano', hex: '#26c6da',
-        forma: { nome: 'coração', d: 'M0 9C-6 4.5 -10 1 -10 -3.5C-10 -7 -7 -9.5 -4.5 -9.5C-2.5 -9.5 -1 -8.5 0 -6.5C1 -8.5 2.5 -9.5 4.5 -9.5C7 -9.5 10 -7 10 -3.5C10 1 6 4.5 0 9Z' }
+        forma: { escura: true, nome: 'coração', d: 'M0 9C-6 4.5 -10 1 -10 -3.5C-10 -7 -7 -9.5 -4.5 -9.5C-2.5 -9.5 -1 -8.5 0 -6.5C1 -8.5 2.5 -9.5 4.5 -9.5C7 -9.5 10 -7 10 -3.5C10 1 6 4.5 0 9Z' }
       },
-      { nome: 'branco', hex: '#eeeeee', forma: { nome: 'estrela', d: 'M' + estrela.join('L') + 'Z' } },
+      { nome: 'branco', hex: '#eeeeee', forma: { escura: true, nome: 'estrela', d: 'M' + estrela.join('L') + 'Z' } },
       { nome: 'marrom', hex: '#8d6e63', forma: { nome: 'duas barras', d: 'M-9 -6.5H9V-1.5H-9ZM-9 1.5H9V6.5H-9Z' } }
     ];
 
@@ -688,13 +694,13 @@
     }
 
     function criarBola(cor) {
-      const { d, transform = '' } = CORES[cor].forma;
+      const { d, transform = '', escura } = CORES[cor].forma;
       const bola = elemento('g', { class: 'bola' });
       const pulo = elemento('g', { class: 'pulo' });
       pulo.append(
         elemento('circle', { r: RAIO, fill: `url(#cor${cor})` }),
         elemento('ellipse', { cx: -7, cy: -9, rx: 6, ry: 3.5, fill: 'white', opacity: 0.45, transform: 'rotate(-35 -7 -9)' }),
-        elemento('path', { class: 'forma', 'fill-rule': 'evenodd', d, transform })
+        elemento('path', { class: escura ? 'forma escura' : 'forma', 'fill-rule': 'evenodd', d, transform })
       );
       bola.append(pulo);
       return bola;

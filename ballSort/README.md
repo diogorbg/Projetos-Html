@@ -18,7 +18,7 @@ Para mover, toque em um tubo e depois no tubo de destino. Ao tocar no primeiro, 
 
 Se a jogada não valer, o tubo tocado passa a ser o escolhido. Para soltar o tubo sem jogar, toque nele de novo ou aperte **Esc**.
 
-Para quem confunde as cores, o botão com as formas, ao lado do placar, põe um símbolo em cada cor: quadrado no vermelho, triângulo no azul, cruz no verde, anel no amarelo, losango no roxo, xis no laranja, lua no rosa, coração no ciano, estrela no branco e duas barras no marrom. As cores mais parecidas entre si ficam com formas bem diferentes. A escolha fica salva para as próximas visitas.
+Para quem confunde as cores, o botão com as formas, ao lado do placar, põe um símbolo em cada cor: quadrado no vermelho, triângulo no azul, cruz no verde, anel no amarelo, losango no roxo, xis no laranja, lua no rosa, coração no ciano, estrela no branco e duas barras no marrom. As cores mais parecidas entre si ficam com formas bem diferentes. A forma é branca nas bolas escuras e escura nas claras, para contrastar sempre com a bola. A escolha fica salva para as próximas visitas.
 
 O outro botão abre o jogo em tela cheia. Ele só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
 
