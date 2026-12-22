@@ -64,6 +64,7 @@
       color: white;
     }
 
+    #formas,
     #telaCheia {
       display: grid;
       place-items: center;
@@ -80,6 +81,10 @@
 
     #telaCheia[hidden] {
       display: none;
+    }
+
+    #formas[aria-pressed="true"] {
+      color: #22ff1e;
     }
 
     /* O palco fica com todo o espaço que sobra; o jogo é o maior que cabe nele */
@@ -174,6 +179,21 @@
       stroke-width: 1;
     }
 
+    /* Opção para quem confunde as cores: cada cor ganha uma forma, branca com contorno
+       escuro, que aparece em qualquer tom de bola */
+    .forma {
+      display: none;
+      fill: white;
+      stroke: rgba(0, 0, 0, 0.7);
+      stroke-width: 1.6;
+      stroke-linejoin: round;
+      paint-order: stroke;
+    }
+
+    .comFormas .forma {
+      display: inline;
+    }
+
     /* Na vitória, as bolas pulam em onda, tubo por tubo */
     .venceu .pulo {
       animation: pulo 0.5s ease-in-out calc(var(--onda) * 70ms) 2;
@@ -232,6 +252,7 @@
     }
 
     #modo:focus-visible,
+    #formas:focus-visible,
     #telaCheia:focus-visible,
     #botoes button:focus-visible,
     #acao:focus-visible {
@@ -249,6 +270,7 @@
         background-color: #00796b;
       }
 
+      #formas[aria-pressed="false"]:hover,
       #telaCheia:hover {
         color: white;
       }
@@ -308,6 +330,7 @@
         column-gap: 12px;
       }
 
+      #formas,
       #telaCheia {
         height: 36px;
         margin: -4px 0;
@@ -343,6 +366,13 @@
   <header>
     <h1><select id="modo" aria-label="Quantidade de cores"></select></h1>
     <div id="placar">Jogadas: <b id="jogadas"></b> &nbsp; Vitórias: <b id="vitorias"></b></div>
+    <button id="formas" aria-pressed="false" title="Mostrar uma forma em cada cor" aria-label="Mostrar uma forma em cada cor">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2l4.5 8h-9zM12.5 13.5h7v7h-7z" />
+        <circle cx="16" cy="6" r="4" />
+        <circle cx="6" cy="17" r="4" />
+      </svg>
+    </button>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
@@ -380,17 +410,33 @@
     const CAPACIDADE = 4;
     const TUBOS_VAZIOS = 2;
 
+    // A estrela de 5 pontas, centrada em (0, 0)
+    const estrela = Array.from({ length: 10 }, (_, i) => {
+      const raio = i % 2 ? 4.6 : 11, angulo = Math.PI / 5 * i - Math.PI / 2;
+      return `${(raio * Math.cos(angulo)).toFixed(2)} ${(raio * Math.sin(angulo) + 1).toFixed(2)}`;
+    });
+    const cruz = 'M-3 -10H3V-3H10V3H3V10H-3V3H-10V-3H-3Z';
+
+    // Cada cor tem uma forma, para quem confunde as cores. Cores parecidas (vermelho e rosa,
+    // azul e ciano, amarelo e laranja) ficam com formas bem diferentes. Desenhadas em
+    // volta de (0, 0), cabendo na bola.
     const CORES = [
-      { nome: 'vermelho', hex: '#e53935' },
-      { nome: 'azul', hex: '#1e88e5' },
-      { nome: 'verde', hex: '#43a047' },
-      { nome: 'amarelo', hex: '#fdd835' },
-      { nome: 'roxo', hex: '#8e24aa' },
-      { nome: 'laranja', hex: '#fb8c00' },
-      { nome: 'rosa', hex: '#f48fb1' },
-      { nome: 'ciano', hex: '#26c6da' },
-      { nome: 'branco', hex: '#eeeeee' },
-      { nome: 'marrom', hex: '#8d6e63' }
+      { nome: 'vermelho', hex: '#e53935', forma: { nome: 'quadrado', d: 'M-8 -8H8V8H-8Z' } },
+      { nome: 'azul', hex: '#1e88e5', forma: { nome: 'triângulo', d: 'M0 -10L10.5 8H-10.5Z' } },
+      { nome: 'verde', hex: '#43a047', forma: { nome: 'cruz', d: cruz } },
+      {
+        nome: 'amarelo', hex: '#fdd835',
+        forma: { nome: 'anel', d: 'M0 -9A9 9 0 1 1 0 9A9 9 0 1 1 0 -9ZM0 -4.5A4.5 4.5 0 1 0 0 4.5A4.5 4.5 0 1 0 0 -4.5Z' }
+      },
+      { nome: 'roxo', hex: '#8e24aa', forma: { nome: 'losango', d: 'M0 -11L9 0L0 11L-9 0Z' } },
+      { nome: 'laranja', hex: '#fb8c00', forma: { nome: 'xis', d: cruz, transform: 'rotate(45)' } },
+      { nome: 'rosa', hex: '#f48fb1', forma: { nome: 'estrela', d: 'M' + estrela.join('L') + 'Z' } },
+      {
+        nome: 'ciano', hex: '#26c6da',
+        forma: { nome: 'coração', d: 'M0 9C-6 4.5 -10 1 -10 -3.5C-10 -7 -7 -9.5 -4.5 -9.5C-2.5 -9.5 -1 -8.5 0 -6.5C1 -8.5 2.5 -9.5 4.5 -9.5C7 -9.5 10 -7 10 -3.5C10 1 6 4.5 0 9Z' }
+      },
+      { nome: 'branco', hex: '#eeeeee', forma: { nome: 'lua', d: 'M7 -9A10 10 0 1 0 7 9A9.5 9.5 0 0 1 7 -9Z' } },
+      { nome: 'marrom', hex: '#8d6e63', forma: { nome: 'duas barras', d: 'M-9 -6.5H9V-1.5H-9ZM-9 1.5H9V6.5H-9Z' } }
     ];
 
     const MODOS = [3, 4, 5, 6, 7, 8, 9, 10].map(cores => ({ id: String(cores), cores, nome: `${cores} cores` }));
@@ -642,11 +688,13 @@
     }
 
     function criarBola(cor) {
+      const { d, transform = '' } = CORES[cor].forma;
       const bola = elemento('g', { class: 'bola' });
       const pulo = elemento('g', { class: 'pulo' });
       pulo.append(
         elemento('circle', { r: RAIO, fill: `url(#cor${cor})` }),
-        elemento('ellipse', { cx: -7, cy: -9, rx: 6, ry: 3.5, fill: 'white', opacity: 0.45, transform: 'rotate(-35 -7 -9)' })
+        elemento('ellipse', { cx: -7, cy: -9, rx: 6, ry: 3.5, fill: 'white', opacity: 0.45, transform: 'rotate(-35 -7 -9)' }),
+        elemento('path', { class: 'forma', 'fill-rule': 'evenodd', d, transform })
       );
       bola.append(pulo);
       return bola;
@@ -1001,6 +1049,17 @@
       $('telaCheia').addEventListener('click', alternarTelaCheia);
       document.addEventListener('fullscreenchange', atualizarTelaCheia);
     }
+
+    // ------------------------------------------------------------------ Formas
+    // A escolha fica salva, para quem precisa não ter que ligar de novo a cada visita
+    function mostrarFormas(ligar) {
+      $('jogo').classList.toggle('comFormas', ligar);
+      $('formas').setAttribute('aria-pressed', ligar);
+      salvar('formas', ligar ? '1' : '0');
+    }
+
+    $('formas').addEventListener('click', () => mostrarFormas(!$('jogo').classList.contains('comFormas')));
+    mostrarFormas(ler('formas') === '1');
 
     // ----------------------------------------------------------------- Início
     $('desfazer').addEventListener('click', () => irPara(posicao - 1));

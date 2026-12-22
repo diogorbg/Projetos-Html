@@ -18,7 +18,9 @@ Para mover, toque em um tubo e depois no tubo de destino. Ao tocar no primeiro, 
 
 Se a jogada não valer, o tubo tocado passa a ser o escolhido. Para soltar o tubo sem jogar, toque nele de novo ou aperte **Esc**.
 
-O botão ao lado do placar abre o jogo em tela cheia. Ele só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
+Para quem confunde as cores, o botão com as formas, ao lado do placar, põe um símbolo em cada cor: quadrado no vermelho, triângulo no azul, cruz no verde, anel no amarelo, losango no roxo, xis no laranja, estrela no rosa, coração no ciano, lua no branco e duas barras no marrom. As cores mais parecidas entre si ficam com formas bem diferentes. A escolha fica salva para as próximas visitas.
+
+O outro botão abre o jogo em tela cheia. Ele só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
 
 ## Níveis
 
@@ -77,7 +79,7 @@ Cada bola é um elemento que acompanha a cor dela na posição (`bolasSvg`). Qua
 
 | Onde | O que muda |
 | --- | --- |
-| `CORES` | Nome e tom de cada cor |
+| `CORES` | Nome, tom e forma de cada cor |
 | `MODOS` | Quais níveis aparecem no título |
 | `CAPACIDADE` | Bolas por tubo; a altura do tubo acompanha |
 | `TUBOS_VAZIOS` | Tubos vazios além dos de cada cor |
