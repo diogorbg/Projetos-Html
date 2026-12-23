@@ -50,6 +50,7 @@ const JOGOS = [
     pagina: 'quebraCabeca/quebraCabeca.html',
     descricao: 'Arraste as peças até encaixar. Com dentes, mosaico ou colmeia.',
     arquivos: [
+      'emGrupo.js', '../dotsAndBoxes/qrCode.js',
       'imagens/familiaPicnic.webp', 'imagens/cachorroFofo.webp', 'imagens/gatoFofo.webp',
       'imagens/praia.webp', 'imagens/elefante.webp', 'imagens/halloween.webp',
       'imagens/caminhada.webp', 'imagens/trilha.webp', 'imagens/fundoMar.webp', 'imagens/passaro.webp',

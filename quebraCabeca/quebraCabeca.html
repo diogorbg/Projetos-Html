@@ -100,6 +100,46 @@
       display: none;
     }
 
+    /* Montar em grupo: fora de uma sala, o botão diz "Conectar"; numa sala, mostra uma
+       bolinha da cor de cada aparelho que está nela */
+    #conectar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #conectar[hidden],
+    #textoConectar[hidden] {
+      display: none;
+    }
+
+    #bolinhas {
+      display: flex;
+      gap: 4px;
+    }
+
+    #bolinhas:empty {
+      display: none;
+    }
+
+    .bolinha {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--cor);
+    }
+
     /* ------------------------------------------------------------- Quadro */
     /* O palco fica com todo o espaço que sobra; o quadro é o maior que cabe nele,
        e o resto do palco é mesa para as peças soltas */
@@ -187,10 +227,11 @@
       stroke: none;
     }
 
-    /* Só a peça que sai da bandeja fica verde; o grupo da montagem livre mantém o contorno
-       claro, para não atrapalhar a comparar as cores nas bordas */
+    /* Só a peça que sai da bandeja ganha a cor (verde, ou a do jogador numa sala: --cor, posta
+       por emGrupo.js); o grupo da montagem livre mantém o contorno claro, para não atrapalhar
+       a comparar as cores nas bordas */
     #flutuante > .borda {
-      stroke: #22ff1e;
+      stroke: var(--cor, #22ff1e);
       stroke-width: 2.5px;
     }
 
@@ -201,7 +242,7 @@
     }
 
     .celula.alvo .borda {
-      stroke: #22ff1e;
+      stroke: var(--cor, #22ff1e);
       stroke-width: 2.5px;
     }
 
@@ -273,7 +314,7 @@
 
     @keyframes encaixou {
       from {
-        stroke: #22ff1e;
+        stroke: var(--cor, #22ff1e);
         stroke-width: 3px;
       }
     }
@@ -438,7 +479,7 @@
     }
 
     #bandeja.alvo {
-      outline: 2px dashed #22ff1e;
+      outline: 2px dashed var(--cor, #22ff1e);
       outline-offset: -2px;
     }
 
@@ -527,7 +568,14 @@
       cursor: default;
     }
 
+    #modo:disabled {
+      cursor: default;
+      background-image: none;
+      padding-right: 12px;
+    }
+
     #modo:focus-visible,
+    #conectar:focus-visible,
     #escolherImagem:focus-visible,
     #telaCheia:focus-visible,
     #botoes button:focus-visible,
@@ -600,10 +648,126 @@
       height: 1px;
     }
 
+    #opcoes[hidden] {
+      display: none;
+    }
+
     #fecharGaleria {
       display: block;
       width: 100%;
       margin-top: 14px;
+    }
+
+    /* ------------------------------------------------------- Montar em grupo */
+    dialog .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    dialog h2 {
+      margin: 0;
+      font-size: 1.3em;
+      color: white;
+    }
+
+    dialog .fechar {
+      width: 44px;
+      margin: -8px -8px -8px 0;
+      padding: 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    dialog .principal {
+      color: black;
+      font-weight: bold;
+      background-color: #ffc107;
+    }
+
+    #escolherSala,
+    #salaAberta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    #escolherSala[hidden],
+    #salaAberta[hidden],
+    #voltarSala[hidden],
+    #qr[hidden] {
+      display: none;
+    }
+
+    #janelaSala p {
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    #janelaSala p:empty {
+      display: none;
+    }
+
+    #erroSala {
+      color: #ffc107;
+    }
+
+    .entrada {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .entrada button {
+      padding: 0 20px;
+    }
+
+    #codigo {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      font: bold 1.3em monospace;
+      letter-spacing: 0.3em;
+      text-align: center;
+      text-transform: uppercase;
+      color: white;
+      border: 2px solid #757575;
+      border-radius: 5px;
+      background-color: #363636;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    #codigoSala {
+      font: bold 2.6em monospace;
+      letter-spacing: 0.2em;
+      text-indent: 0.2em;
+      text-align: center;
+      color: white;
+    }
+
+    #qr {
+      justify-self: center;
+      width: min(220px, 100%, 100dvh - 330px);
+      border-radius: 8px;
+      background-color: white;
+    }
+
+    #jogadoresSala {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #jogadoresSala li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     @media (hover: hover) {
@@ -614,8 +778,18 @@
       }
 
       #telaCheia:hover,
+      #conectar:hover,
       #zoom button:hover {
         color: white;
+      }
+
+      dialog .principal:hover {
+        background-color: #ffcd38;
+      }
+
+      dialog .fechar:hover {
+        color: white;
+        background: none;
       }
 
       .opcao:hover {
@@ -720,6 +894,14 @@
     <button id="escolherImagem" title="Ver ou trocar a imagem" aria-label="Ver ou trocar a imagem">
       <img id="miniImagem" alt="">
     </button>
+    <button id="conectar" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="7" cy="6.5" r="3" />
+        <path d="M1.5 17.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M13.5 3.8a3 3 0 0 1 0 5.4M15.5 12.3c1.8.8 3 2.7 3 5.2" />
+      </svg>
+      <span id="textoConectar">Conectar</span>
+      <span id="bolinhas"></span>
+    </button>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
@@ -802,11 +984,42 @@
 
   <dialog id="galeria" aria-label="Imagem do quebra-cabeça">
     <img id="previa" alt="">
-    <p>Escolha outra imagem para começar de novo:</p>
+    <p id="textoGaleria">Escolha outra imagem para começar de novo:</p>
     <div id="opcoes"></div>
     <button id="fecharGaleria">Voltar ao jogo</button>
   </dialog>
 
+  <dialog id="janelaSala" aria-labelledby="tituloSala">
+    <form>
+      <div class="topo">
+        <h2 id="tituloSala">Montar em grupo</h2>
+        <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
+      </div>
+      <div id="escolherSala">
+        <p>Até 6 pessoas montam o mesmo quebra-cabeça, cada uma no seu aparelho.</p>
+        <p id="erroSala" role="alert"></p>
+        <button type="button" id="criarSala" class="principal">Criar sala com este quebra-cabeça</button>
+        <button type="button" id="voltarSala"></button>
+        <div>
+          <label for="codigo">Ou digite o código de uma sala:</label>
+          <div class="entrada">
+            <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button id="entrar">Entrar</button>
+          </div>
+        </div>
+      </div>
+      <div id="salaAberta">
+        <output id="codigoSala" aria-label="Código da sala"></output>
+        <svg id="qr" role="img" aria-label="QR code com o link da sala"><path /></svg>
+        <p id="avisoSala" role="status"></p>
+        <ul id="jogadoresSala" aria-label="Quem está na sala"></ul>
+        <button type="button" id="sairSala"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../dotsAndBoxes/qrCode.js"></script>
+  <script src="emGrupo.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const SVG = 'http://www.w3.org/2000/svg';
@@ -1130,6 +1343,7 @@
     let vista = { x: 0, y: 0, w: LADO, h: LADO, k: 1 }; // o pedaço do SVG que aparece, e px por unidade
     let escalaMiniatura = 1;
     let fotoUrl = null;       // a foto do aparelho, como endereço blob:
+    let fotoDados = null;     // a mesma foto, como endereço data:, para mandar a outro aparelho
     let grupos = [];          // na montagem livre: { pecas, tx, ty, r, el } das peças unidas
     let camera = null;        // na montagem livre: { cx, cy, k }, o centro da vista e px por unidade
     let cameraNoSvg = null;   // durante um gesto na mesa: a câmera que ficou no viewBox
@@ -1148,10 +1362,15 @@
         : encaixadas.length > 0 || $('soltas').children.length > 0;
     const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele.
+    // Quem entrou numa sala monta a partida do grupo, que fica na sessionStorage: a dele
+    // continua na localStorage, intocada, até ele sair da sala (veja emGrupo.js)
+    const DA_PARTIDA = ['partida', 'modo', 'imagem', 'foto'];
+    const guardaDe = nome => DA_PARTIDA.includes(nome) && convidado() ? sessionStorage : localStorage;
+
     function ler(nome) {
       try {
-        return localStorage.getItem('quebraCabeca.' + nome);
+        return guardaDe(nome).getItem('quebraCabeca.' + nome);
       } catch (e) {
         return null;
       }
@@ -1159,7 +1378,7 @@
 
     function salvar(nome, valor) {
       try {
-        localStorage.setItem('quebraCabeca.' + nome, valor);
+        guardaDe(nome).setItem('quebraCabeca.' + nome, valor);
         return true;
       } catch (e) {
         return false;
@@ -1168,35 +1387,51 @@
 
     function apagar(nome) {
       try {
-        localStorage.removeItem('quebraCabeca.' + nome);
+        guardaDe(nome).removeItem('quebraCabeca.' + nome);
       } catch (e) { }
     }
 
-    function salvarPartida() {
+    function dadosDaPartida() {
       if (ehTroca()) {
-        salvar('partida', JSON.stringify({
+        return {
           modo: modo.id, imagem: imagem.id, semente, lugares, trocas, terminado,
           tempo: Math.round(tempoAtual()), placar: [certasMostradas, Math.round(placarEm)]
-        }));
-        return;
+        };
       }
       if (ehLivre()) {
-        salvar('partida', JSON.stringify({
+        return {
           modo: modo.id, imagem: imagem.id, semente, encaixadas, terminado,
           grupos: grupos.map(g => [numero(g.tx), numero(g.ty), g.r, ...g.pecas]),
           tempo: Math.round(tempoAtual())
-        }));
-        return;
+        };
       }
       const bandeja = [...$('bandeja').children].map(el => Number(el.dataset.id));
       const mesa = [...$('soltas').children].map(el => {
         const { dx, dy } = posicoes[el.dataset.id];
         return [Number(el.dataset.id), numero(dx), numero(dy)];
       });
-      salvar('partida', JSON.stringify({
+      return {
         modo: modo.id, imagem: imagem.id, semente, bandeja, mesa, encaixadas, terminado,
         tempo: Math.round(tempoAtual())
-      }));
+      };
+    }
+
+    function salvarPartida() {
+      salvar('partida', JSON.stringify(dadosDaPartida()));
+    }
+
+    // A partida salva, ou recebida de outro aparelho, tem cada peça uma vez só
+    function partidaValida(modoDela, partida) {
+      if (!partida || !Number.isInteger(partida.semente)) return false;
+      const total = gerarPecas(modoDela, partida.semente).length;
+      const lista = v => Array.isArray(v) ? v : [];
+      const ids = modoDela.tipo === 'colmeia' ? lista(partida.lugares)
+        : modoDela.tipo === 'livre' ? [
+          ...lista(partida.grupos).flatMap(g => Array.isArray(g) ? g.slice(3) : [-1]),
+          ...lista(partida.encaixadas)]
+          : [...lista(partida.bandeja), ...lista(partida.mesa).map(m => Array.isArray(m) ? m[0] : -1),
+          ...lista(partida.encaixadas)];
+      return ids.length === total && new Set(ids).size === total && ids.every(id => Number.isInteger(id) && id >= 0 && id < total);
     }
 
     // ------------------------------------------------------------- Relógio
@@ -1287,11 +1522,13 @@
       }));
     }
 
-    // Embaralha as vagas de modo que nenhuma peça comece no lugar certo
+    // Embaralha as vagas de modo que nenhuma peça comece no lugar certo. O sorteio sai da
+    // semente, para os aparelhos de uma sala começarem com a mesma grade
     function embaralharLugares(n) {
+      const sorte = sorteador(semente ^ 0x5bd1e995);
       let lista;
       for (let tentativa = 0; tentativa < 100; tentativa++) {
-        lista = embaralhar([...Array(n).keys()]);
+        lista = embaralhar([...Array(n).keys()], sorte);
         if (lista.every((id, vaga) => id !== vaga)) break;
       }
       return lista;
@@ -2498,7 +2735,8 @@
       terminado = true;
       pararRelogio();
       const tempo = tempoAtual();
-      const chave = 'recorde.' + modo.id;
+      // Montando junto com outros aparelhos, o recorde é outro
+      const chave = (juntos() ? 'recordeEmGrupo.' : 'recorde.') + modo.id;
       const recorde = Number(ler(chave)) || 0;
       const novoRecorde = !recorde || tempo < recorde;
       if (novoRecorde) salvar(chave, Math.round(tempo));
@@ -2512,7 +2750,9 @@
         'Novo jogo', abrirGaleria);
     }
 
-    function comecar(novoModo, novaImagem, partida = null) {
+    // Com uma partida, ela continua de onde estava. Sem ela, começa uma nova, com a semente dada
+    // (a que o anfitrião de uma sala sorteou) ou uma sorteada aqui
+    function comecar(novoModo, novaImagem, partida = null, novaSemente = null) {
       cancelarGesto();
       toques.clear();
       soltarCamera();
@@ -2523,7 +2763,7 @@
       modo = novoModo;
       imagem = novaImagem;
       $('modo').value = modo.id;
-      semente = partida ? partida.semente : Math.floor(Math.random() * 2 ** 32);
+      semente = partida ? partida.semente : novaSemente ?? Math.floor(Math.random() * 2 ** 32);
       pecas = gerarPecas(modo, semente);
       posicoes = pecas.map(() => ({ onde: 'bandeja', dx: 0, dy: 0 }));
       grupos = [];
@@ -2601,6 +2841,7 @@
       salvar('modo', modo.id);
       salvar('imagem', imagem.id);
       salvarPartida();
+      partidaComecou(!partida);
     }
 
     const comecarNovo = () => comecar(modo, imagem);
@@ -2648,6 +2889,10 @@
       doAparelho.innerHTML = '<span>Do<br>aparelho</span><input type="file" accept="image/*">';
       doAparelho.querySelector('input').addEventListener('change', e => abrirFoto(e.target.files[0]));
       $('opcoes').replaceChildren(...botoes, doAparelho);
+      // Numa sala, só quem a criou troca a imagem; os outros veem a atual, como referência
+      $('opcoes').hidden = convidado();
+      $('textoGaleria').textContent = convidado() ? 'Quem criou a sala escolhe a imagem.'
+        : 'Escolha outra imagem para começar de novo:';
       $('previa').src = imagem.arquivo;
       $('previa').alt = imagem.nome;
     }
@@ -2690,6 +2935,12 @@
       const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
       if (fotoUrl) URL.revokeObjectURL(fotoUrl);
       fotoUrl = URL.createObjectURL(new Blob([bytes], { type: cabecalho.slice(5, -7) }));
+      fotoDados = dados;
+    }
+
+    function esquecerFoto() {
+      if (fotoUrl) URL.revokeObjectURL(fotoUrl);
+      fotoUrl = fotoDados = null;
     }
 
     // ------------------------------------------------------------- Tela cheia
@@ -2781,16 +3032,18 @@
 
     for (const m of MODOS) $('modo').append(new Option(m.nome, m.id));
 
-    // Continua a partida salva, se houver uma que ainda faça sentido
-    (function iniciar() {
+    // Continua a partida salva, se houver uma que ainda faça sentido. Roda ao abrir a página e
+    // quando o jogador sai de uma sala e volta para a montagem dele
+    function continuarPartidaSalva() {
       const foto = ler('foto');
+      esquecerFoto();
       if (foto) {
         try {
           usarFoto(foto);
         } catch (e) { }
       }
       const acharImagem = id => id === 'foto' && fotoUrl
-        ? { id: 'foto', nome: 'Sua foto', arquivo: fotoUrl }
+        ? { id: 'foto', nome: convidado() ? 'Foto do grupo' : 'Sua foto', arquivo: fotoUrl }
         : IMAGENS.find(i => i.id === id);
       let partida = null;
       try {
@@ -2798,22 +3051,17 @@
       } catch (e) { }
       const modoSalvo = partida && MODOS.find(m => m.id === partida.modo);
       const imagemSalva = partida && acharImagem(partida.imagem);
-      if (modoSalvo && imagemSalva) {
-        const total = gerarPecas(modoSalvo, partida.semente).length;
-        const lista = v => Array.isArray(v) ? v : [];
-        const ids = modoSalvo.tipo === 'colmeia' ? partida.lugares || []
-          : modoSalvo.tipo === 'livre' ? [
-            ...lista(partida.grupos).flatMap(g => Array.isArray(g) ? g.slice(3) : [-1]),
-            ...lista(partida.encaixadas)]
-            : [...partida.bandeja || [], ...(partida.mesa || []).map(m => m[0]), ...partida.encaixadas || []];
-        if (Array.isArray(ids) && ids.length === total && new Set(ids).size === total && ids.every(id => id >= 0 && id < total)) {
-          comecar(modoSalvo, imagemSalva, partida);
-          return;
-        }
+      if (modoSalvo && imagemSalva && partidaValida(modoSalvo, partida)) {
+        comecar(modoSalvo, imagemSalva, partida);
+        return;
       }
       comecar(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL),
         acharImagem(ler('imagem')) || IMAGENS.find(i => i.id === IMAGEM_INICIAL) || IMAGENS[0]);
-    })();
+    }
+
+    prepararSala();
+    continuarPartidaSalva();
+    iniciarSala();
   </script>
 </body>
 
