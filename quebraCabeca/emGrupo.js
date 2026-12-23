@@ -128,7 +128,7 @@ function sairDaSala(aviso = '', guardar = false) {
   esquecerSala('sessionStorage');
   if (!guardar) esquecerSala('localStorage');
   sala = null;
-  fotoChegando = [];
+  pararRecebimento();
   semServidor = redeBloqueada = false;
   travaDaTela?.release();
   travaDaTela = null;
@@ -317,6 +317,7 @@ function perderLigacao(l) {
     atualizarPresentes();
   } else {
     sala.presentes = [];
+    pararRecebimento(); // o anfitrião manda a foto inteira de novo quando a ligação voltar
     conectar();
   }
   desenharSala();
@@ -373,23 +374,51 @@ function enviarPartida(para, nova) {
 }
 
 function receberPedacoDaFoto({ parte, total, dados }) {
+  if (!Number.isInteger(total) || total < 1) return;
   if (parte === 0) fotoChegando = [];
-  if (parte === fotoChegando.length && typeof dados === 'string') fotoChegando.push(dados);
+  // Um pedaço fora de ordem, como o resto de uma foto cuja ligação caiu, fica de fora
+  if (parte !== fotoChegando.length || typeof dados !== 'string') return;
+  fotoChegando.push(dados);
   fotoChegando.total = total;
+  mostrarRecebimento();
+}
+
+// Quanto da foto já chegou, de 10 em 10 (para o leitor de tela não anunciar cada pedaço),
+// ou null quando não há foto chegando
+function fotoRecebida() {
+  if (!fotoChegando.total) return null;
+  return Math.floor(10 * fotoChegando.length / fotoChegando.total) * 10;
+}
+
+const RECEBENDO = 'Recebendo a imagem…';
+const textoRecebendo = () => `${RECEBENDO} ${fotoRecebida()}%`;
+
+// Na janela da sala, antes de entrar, o texto dela; com o jogo à vista, o aviso do jogo
+function mostrarRecebimento() {
+  if ($('janelaSala').open) desenharSala();
+  else if ($('mensagem').textContent !== textoRecebendo()) avisar(textoRecebendo());
+}
+
+// A foto chegou, ficou pela metade ou a ligação caiu: o aviso sai
+function pararRecebimento() {
+  fotoChegando = [];
+  if ($('mensagem').textContent.startsWith(RECEBENDO)) avisar('');
+  if (sala) desenharSala();
 }
 
 function receberPartida({ nova, partida }) {
+  const pedacos = fotoChegando;
+  pararRecebimento();
   const recebido = MODOS.find(m => m.id === partida?.modo);
   if (!recebido || !Number.isInteger(partida.semente)) return;
   if (!nova && !partidaValida(recebido, partida)) return;
   let foto = null;
   if (partida.imagem === 'foto') {
-    if (fotoChegando.length !== fotoChegando.total) return; // a foto não chegou inteira
-    foto = fotoChegando.join('');
+    if (pedacos.length !== pedacos.total) return; // a foto não chegou inteira
+    foto = pedacos.join('');
   } else if (!IMAGENS.some(i => i.id === partida.imagem)) {
     return;
   }
-  fotoChegando = [];
 
   if (!sala.recebeu) {
     // A montagem dele fica guardada como estava, e a partir daqui a guarda é a sessionStorage
@@ -446,6 +475,7 @@ const temLink = () => location.protocol.startsWith('http');
 const corDe = lugar => CORES[lugar % CORES.length];
 
 function textoDaSala() {
+  if (sala.lugar !== 0 && juntos() && fotoRecebida() !== null) return textoRecebendo();
   if (sala.lugar !== 0 && juntos()) return 'Vocês estão montando o mesmo quebra-cabeça.';
   if (redeBloqueada && !juntos()) {
     return 'Os aparelhos se acharam, mas a rede não deixa um falar com o outro. ' +
