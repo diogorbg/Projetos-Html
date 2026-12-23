@@ -1129,7 +1129,7 @@
 
   <div id="botoes">
     <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
-    <button id="organizar" title="Afasta as peças umas das outras, sem perder nenhuma de vista">Organizar</button>
+    <button id="organizar" title="Afasta as peças umas das outras, sem perder nenhuma de vista. De novo, junta as peças para caberem melhor na tela">Organizar</button>
     <button id="atrair" title="Atrair por cor: toque numa cor e as peças soltas parecidas vêm até ela" aria-label="Atrair por cor" aria-pressed="false">
       <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke-width="3.4" aria-hidden="true">
         <path d="M4.5 5.5v4.5a5.5 5.5 0 0 0 11 0V5.5" stroke="currentColor" />
@@ -3140,33 +3140,58 @@
     // que se sobrepõe menos, cada uma para o lado em que já estava (então uma nunca passa
     // para o outro lado da outra), e a maior anda menos. Quem não se sobrepõe a ninguém não
     // sai do lugar, e os montes que o jogador separou continuam separados. Um item `fixo` não
-    // anda: só empurra os outros.
+    // anda: só empurra os outros. Um décimo de unidade a mais ou a menos não aparece, e sem
+    // essa tolerância as peças bem apertadas ficariam se empurrando por quase nada até o fim.
     function relaxar(itens) {
+      // Na ordem do x, cada caixa só é comparada com as seguintes até onde ainda pode tocar
+      // nelas; a ordem é refeita a cada rodada, e a última (sem nada a mexer) confere todos os pares
+      const alcance = Math.max(0, ...itens.map(i => i.w)) / 2 + Math.max(0, ...itens.map(i => i.folga));
+      const ordem = itens.map((item, k) => ({ item, k }));
       for (let rodada = 0; rodada < 400; rodada++) {
         let mexeu = false;
-        for (let a = 0; a < itens.length; a++) {
-          for (let b = a + 1; b < itens.length; b++) {
-            const A = itens[a], B = itens[b];
+        ordem.sort((p, q) => p.item.x - q.item.x);
+        for (let a = 0; a < ordem.length; a++) {
+          const A = ordem[a].item;
+          for (let b = a + 1; b < ordem.length; b++) {
+            const B = ordem[b].item;
+            if (B.x - A.x > A.w / 2 + alcance) break;
             if (A.fixo && B.fixo) continue;
             const folga = Math.max(A.folga, B.folga);
             const dx = B.x - A.x, dy = B.y - A.y;
             const ox = (A.w + B.w) / 2 + folga - Math.abs(dx);
             const oy = (A.h + B.h) / 2 + folga - Math.abs(dy);
-            if (ox <= 0 || oy <= 0) continue;
+            if (ox <= 0.1 || oy <= 0.1) continue;
             mexeu = true;
             const pa = A.fixo ? 0 : B.fixo ? 1 : B.m / (A.m + B.m), pb = 1 - pa;
+            const par = Math.max(ordem[a].k, ordem[b].k) % 2 ? 1 : -1; // empate: um lado qualquer, sempre o mesmo
             if (ox < oy) {
-              const s = dx > 0 ? 1 : dx < 0 ? -1 : (b % 2 ? 1 : -1);
+              const s = dx > 0 ? 1 : dx < 0 ? -1 : par;
               A.x -= s * ox * pa;
               B.x += s * ox * pb;
             } else {
-              const s = dy > 0 ? 1 : dy < 0 ? -1 : (b % 2 ? 1 : -1);
+              const s = dy > 0 ? 1 : dy < 0 ? -1 : par;
               A.y -= s * oy * pa;
               B.y += s * oy * pb;
             }
           }
         }
         if (!mexeu) break;
+      }
+    }
+
+    // Aperta a arrumação até caber numa área pouco maior que a soma das peças, no formato da
+    // tela: as distâncias até o meio encolhem, em cada eixo o quanto precisar, e o relaxar()
+    // desfaz depois o que se sobrepôs. Ninguém troca de lado com ninguém.
+    function apertar(itens) {
+      const area = itens.reduce((soma, i) => soma + (i.w + i.folga) * (i.h + i.folga), 0) * 1.6;
+      const { width, height } = $('palco').getBoundingClientRect();
+      const largura = Math.sqrt(area * (width && height ? width / height : 1)), altura = area / largura;
+      const c = uniaoDeCaixas(itens.map(i => ({ x: i.x - i.w / 2, y: i.y - i.h / 2, w: i.w, h: i.h })));
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      const sx = Math.min(1, largura / c.w), sy = Math.min(1, altura / c.h);
+      for (const i of itens) {
+        i.x = cx + (i.x - cx) * sx;
+        i.y = cy + (i.y - cy) * sy;
       }
     }
 
@@ -3257,28 +3282,44 @@
     // Afasta as peças só o bastante para nenhuma ficar sobre outra e traz para perto as que
     // ficaram muito longe, sem mudar a arrumação do jogador. Os grupos já montados ganham mais
     // espaço em volta. No fim a câmera mostra tudo.
+    // Organizar de novo, sem nada ter mudado na mesa, junta as peças: a mesma arrumação, apertada
+    // no formato da tela, para caber melhor nela. O segundo toque de um toque duplo, que chega
+    // no meio da animação do primeiro, espera ela acabar.
+    let organizadaComo = null; // a mesa logo depois de Organizar
+    let organizando = false, organizarDepois = false;
+
+    const retratoDaMesa = () => grupos.map(g => `${g.pecas[0]} ${numero(g.tx)} ${numero(g.ty)} ${g.r}`).join(';');
+
     function organizar() {
-      if (animandoMesa || grupos.length < 2) return;
+      if (grupos.length < 2) return;
+      if (animandoMesa) {
+        if (organizando) organizarDepois = true;
+        return;
+      }
       cancelarGesto();
+      const juntar = organizadaComo === retratoDaMesa();
       const lado = LADO / modo.n;
       const itens = grupos.map(g => {
         const c = caixaDoGrupo(g);
         const x = c.x + c.w / 2, y = c.y + c.h / 2;
         return {
           g, x, y, x0: x, y0: y, w: c.w, h: c.h, m: g.pecas.length,
-          folga: g.pecas.length > 1 ? lado * 0.6 : lado * 0.15
+          folga: g.pecas.length > 1 ? lado * (juntar ? 0.3 : 0.6) : lado * (juntar ? 0.12 : 0.15)
         };
       });
+      if (juntar) apertar(itens);
       relaxar(itens);
-      aproximar(itens, lado);
+      aproximar(itens, juntar ? lado * 0.3 : lado);
       const desvios = itens.map(i => {
         i.g.tx += i.x - i.x0;
         i.g.ty += i.y - i.y0;
         return [i.g, i.x - i.x0, i.y - i.y0];
       });
+      organizadaComo = retratoDaMesa();
       const cam0 = { ...camera }, cam1 = cameraPara(caixaDaMesa());
       animandoMesa++;
       animacaoCamera++;
+      organizando = true;
       $('jogo').classList.add('animando');
       animar(450, s => {
         const e = suaveIdaVolta(s);
@@ -3287,9 +3328,16 @@
         aplicarCamera();
       }, () => {
         animandoMesa--;
+        organizando = false;
         $('jogo').classList.remove('animando');
         tentarUnioes();
+        if (organizarDepois) {
+          organizarDepois = false;
+          organizar();
+        }
       });
+      avisar(juntar ? '' : (matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique') +
+        ' de novo em Organizar para juntar mais as peças.');
       salvarPartida();
     }
 
@@ -3629,6 +3677,8 @@
       soltarCamera();
       geracao++; // as animações da partida anterior param aqui
       animandoMesa = 0;
+      organizadaComo = null;
+      organizando = organizarDepois = false;
       $('jogo').classList.remove('animando');
       $('soltas').classList.remove('inteiro');
       modo = novoModo;
