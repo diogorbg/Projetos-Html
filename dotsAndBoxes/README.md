@@ -62,14 +62,15 @@ Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, é um
 
 ## Como o código funciona
 
-É HTML, CSS e JavaScript puros, sem dependências nem instalação: basta abrir o `dotsAndBoxes.html` no navegador, com os outros dois arquivos `.js` na mesma pasta.
+É HTML, CSS e JavaScript puros, sem dependências nem instalação: basta abrir o `dotsAndBoxes.html` no navegador, com o `doisCelulares.js` na mesma pasta e a pasta [comum](../comum/) ao lado.
 
 | Arquivo | O que tem |
 | --- | --- |
 | [dotsAndBoxes.html](dotsAndBoxes.html) | O jogo: regras, tabuleiro, toques e visual |
-| [doisCelulares.js](doisCelulares.js) | A sala e a conexão entre dois celulares |
-| [qrCode.js](qrCode.js) | Gerador de QR code, independente do jogo |
-| [servidor/](servidor/) | O servidor que apresenta um celular ao outro |
+| [doisCelulares.js](doisCelulares.js) | A partida em comum nos dois celulares |
+| [../comum/conexao.js](../comum/conexao.js) | A sala e a ligação entre os aparelhos, que o Quebra-Cabeça também usa |
+| [../comum/qrCode.js](../comum/qrCode.js) | Gerador de QR code, independente dos jogos |
+| [../servidor/](../servidor/) | O servidor que apresenta um celular ao outro, comum a todos os jogos |
 
 Os scripts são comuns, e não módulos, porque o navegador não carrega módulos em uma página aberta direto do disco.
 
@@ -122,6 +123,7 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 | `MODO_INICIAL` | Modo de quem abre o jogo pela primeira vez |
 | `MOVIMENTO_MINIMO`, `ENCAIXE`, `RAIO_PONTO` e `RAIO_DESTINO` | Sensibilidade dos toques |
 | `TEMPO_COMPUTADOR` e `TEMPO_FECHANDO` | Pausa antes de cada jogada do computador |
+| `SERVIDOR` (em [conexao.js](../comum/conexao.js)) | O endereço do servidor de salas, para todos os jogos; vazio esconde o botão **Dois celulares** |
 
 ## Como funciona a conexão de dois celulares
 
@@ -130,6 +132,10 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 1. Os dois celulares precisam de internet. Funciona melhor com os dois no **mesmo Wi-Fi**, mas um no Wi-Fi e outro no 4G também costumam se achar.
 2. Em um deles, abra as opções, escolha o tabuleiro e toque em **Dois celulares** e em **Criar sala**.
 3. No outro, aponte a câmera para o QR code. Também dá para abrir o jogo, tocar em **Dois celulares** e digitar o código de 4 letras ou números.
+
+Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho. Nesse caso, entre pelo código.
+
+Quem sai da sala avisa o outro, e cada celular volta para a partida que tinha antes.
 
 ### O que acontece por trás
 
@@ -151,10 +157,12 @@ sequenceDiagram
     B->>S: Meus dados de conexão
     S->>A: Dados do celular 2
     A->>B: Conexão direta
-    Note over A,B: Os dois saem do servidor e jogam
+    Note over A,B: O celular 2 sai do servidor, e os dois jogam
 ```
 
-Depois de ligados, as jogadas vão direto de um celular para o outro, sem passar pelo servidor. Ele guarda só o código da sala e a identificação sorteada de cada jogador, por até 4 horas, e recusa um terceiro aparelho.
+Depois de ligados, as jogadas vão direto de um celular para o outro, sem passar pelo servidor. O celular que criou a sala continua falando com o servidor, para o outro poder voltar depois de uma queda. O servidor guarda só o código da sala e a identificação sorteada de cada jogador, por até 4 horas, e recusa um terceiro aparelho.
+
+A sala e a ligação ficam em [conexao.js](../comum/conexao.js), que o Quebra-Cabeça também usa; lá a sala tem até 6 vagas, e aqui, 2. O que é só do Pontinho, a troca da partida, fica em [doisCelulares.js](doisCelulares.js).
 
 Para descobrir os endereços em que pode ser encontrado, cada celular também consulta um servidor STUN público da Cloudflare.
 
@@ -166,16 +174,20 @@ Com isso, não há jogada perdida para recuperar: depois de uma queda, basta os 
 
 ### Quando a conexão cai
 
-- A cada 2 segundos, um celular avisa ao outro que continua ali. Com 7 segundos de silêncio, ele volta ao servidor e refaz a ligação sozinho, na mesma sala e no mesmo lugar.
+- A cada 2 segundos, um celular avisa ao outro que continua ali. Com 7 segundos de silêncio, o celular 2 volta ao servidor e refaz a ligação sozinho, na mesma sala e no mesmo lugar; o celular 1 espera por ele lá.
 - Recarregar a página também volta para a partida. Quem fechou a aba encontra o botão **Voltar à sala**.
 - Durante o jogo, a tela fica acesa nos navegadores que permitem, porque apagá-la derruba a conexão.
+
+### Segurança
+
+- **Códigos errados:** para ninguém achar a sala dos outros tentando códigos, cada endereço de internet pode errar 10 códigos a cada 10 minutos. Passado isso, o jogo avisa "Muitas tentativas" e pede para esperar. Quem já está na sala continua podendo voltar.
+- **O que o outro celular vê:** o endereço de internet do seu aparelho, como em qualquer ligação direta. O endereço da rede da sua casa fica escondido pelo navegador. A conversa com o servidor e a ligação entre os celulares são criptografadas.
 
 ### Limites
 
 - **Internet:** é necessária para os celulares se encontrarem e para voltarem de uma queda. Durante a partida, a conversa é só entre os dois.
-- **Rede:** algumas redes, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular, não deixam um aparelho falar com o outro. Nesse caso, ponham os dois no mesmo Wi-Fi, ou usem o roteador pessoal de um dos celulares.
-- **Distância:** o modo foi feito para jogar lado a lado. Não há um servidor que repasse as jogadas quando a ligação direta não é possível, então, de redes diferentes, às vezes a ligação não acontece.
+- **Rede:** cada um pode estar numa rede, até longe, mas algumas redes, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular, não deixam um aparelho falar direto com o outro. Não há um servidor que repasse as jogadas nesse caso, então ponham os dois no mesmo Wi-Fi, ou usem o roteador pessoal de um dos celulares.
 
 ### Usar o seu próprio servidor
 
-O servidor roda no plano gratuito do Cloudflare Workers, e as instruções para publicar estão em [servidor/README.md](servidor/README.md). O endereço fica em `SERVIDOR`, no começo de [doisCelulares.js](doisCelulares.js). Se ele ficar vazio, o botão **Dois celulares** some, e o resto do jogo funciona normalmente, sem internet.
+O servidor roda no plano gratuito do Cloudflare Workers, e as instruções para publicar estão em [servidor/README.md](../servidor/README.md), na raiz do projeto. O endereço fica em `SERVIDOR`, no começo de [conexao.js](../comum/conexao.js), e vale para todos os jogos. Se ele ficar vazio, o botão **Dois celulares** some, e o resto do jogo funciona normalmente, sem internet.

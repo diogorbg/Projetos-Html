@@ -23,13 +23,13 @@ O primeiro comando abre o navegador para você autorizar. O segundo mostra o end
 
 O endereço continua com o nome `pontinho`, que vem do `wrangler.toml`. Trocar o nome muda o endereço, e os jogos teriam de ser atualizados.
 
-Em `doisCelulares.js`, na pasta do jogo, preencha o endereço, trocando `https` por `wss`:
+Em `comum/conexao.js`, na raiz do projeto, preencha o endereço, trocando `https` por `wss`. Ele vale para todos os jogos:
 
 ```js
 const SERVIDOR = 'wss://pontinho.seu-nome.workers.dev';
 ```
 
-Enquanto ele estiver vazio, o botão "Dois celulares" não aparece, e o resto do jogo funciona normalmente.
+Enquanto ele estiver vazio, os botões "Dois celulares" e "Conectar" não aparecem, e o resto dos jogos funciona normalmente.
 
 Se o jogo for publicado em outro site, inclua o endereço em `ORIGENS`, no `sala.js`, e publique de novo.
 

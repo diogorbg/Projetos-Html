@@ -87,7 +87,7 @@ A partida em andamento fica salva no navegador. Ao fechar e abrir a página, o q
 
 ## Como o código funciona
 
-O jogo está em [quebraCabeca.html](quebraCabeca.html). A sala e as ligações entre os aparelhos ficam em [emGrupo.js](emGrupo.js), e o QR code vem do [qrCode.js](../dotsAndBoxes/qrCode.js) do Pontinho. As imagens ficam na pasta [imagens](imagens), em WebP. Não há dependências nem instalação: basta abrir no navegador.
+O jogo está em [quebraCabeca.html](quebraCabeca.html). A partida em grupo fica em [emGrupo.js](emGrupo.js). A sala e as ligações entre os aparelhos vêm do [conexao.js](../comum/conexao.js), e o QR code do [qrCode.js](../comum/qrCode.js), os dois na pasta [comum](../comum/), que o Pontinho também usa. As imagens ficam na pasta [imagens](imagens), em WebP. Não há dependências nem instalação: basta abrir no navegador.
 
 A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (cerca de 160 KB, contando os arquivos do jogo em grupo) e a imagem escolhida (de 25 a 330 KB).
 
@@ -126,7 +126,7 @@ Cada grupo de peças unidas guarda só um giro (`r`, em quartos de volta) e um d
 
 ### Em grupo por dentro
 
-O servidor fica na pasta [servidor](../dotsAndBoxes/servidor) do Pontinho, e o README de lá explica como publicá-lo. Ele só apresenta os aparelhos uns aos outros: as jogadas vão direto de um aparelho para outro, por WebRTC. As ligações formam uma estrela: quem cria a sala (o **anfitrião**) se liga a cada um que entra, e os outros só se ligam a ele. O anfitrião continua falando com o servidor durante a partida, para receber quem chegar depois.
+O servidor fica na pasta [servidor](../servidor), na raiz do projeto, e o README de lá explica como publicá-lo. Ele só apresenta os aparelhos uns aos outros: as jogadas vão direto de um aparelho para outro, por WebRTC. As ligações formam uma estrela: quem cria a sala (o **anfitrião**) se liga a cada um que entra, e os outros só se ligam a ele. O anfitrião continua falando com o servidor durante a partida, para receber quem chegar depois.
 
 - **A partida de quem entra:** ao se ligar pela primeira vez, ele recebe a partida inteira do anfitrião. Daí em diante, a partida do grupo fica na `sessionStorage`, e a dele continua na `localStorage`, intocada (`guardaDe`). Uma partida nova vai só com a semente, porque as peças saem dela; a foto do aparelho vai em pedaços de 16 KB.
 - **Jogadas:** o jogo chama `jogou()` ao montar alguma coisa. Quem entrou manda ao anfitrião, e o anfitrião manda a todos; uma jogada de outro aparelho chega ao jogo por `aplicarJogada()`. O anfitrião sabe quem jogou pela ligação por onde a jogada chegou, então ninguém se passa por outro.
@@ -144,7 +144,7 @@ O servidor fica na pasta [servidor](../dotsAndBoxes/servidor) do Pontinho, e o R
 | `MARGEM` | Espaço mínimo em volta do quadro |
 | `ALTURA_MINIATURA` | Tamanho das peças na bandeja |
 | `LADO_DA_FOTO` | Resolução máxima da foto do aparelho |
-| `SERVIDOR` (em `emGrupo.js`) | O endereço do servidor de salas; vazio esconde o botão **Conectar** |
+| `SERVIDOR` (em `../comum/conexao.js`) | O endereço do servidor de salas; vazio esconde o botão **Conectar** |
 | `VAGAS` (em `emGrupo.js`) | Quantos aparelhos cabem numa sala (o servidor aceita até 6) |
 | `CORES` (em `emGrupo.js`) | A cor de cada lugar da sala |
 

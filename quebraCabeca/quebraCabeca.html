@@ -1075,7 +1075,8 @@
     </form>
   </dialog>
 
-  <script src="../dotsAndBoxes/qrCode.js"></script>
+  <script src="../comum/qrCode.js"></script>
+  <script src="../comum/conexao.js"></script>
   <script src="emGrupo.js"></script>
   <script>
     const $ = id => document.getElementById(id);
@@ -3496,7 +3497,7 @@
         acharImagem(ler('imagem')) || IMAGENS.find(i => i.id === IMAGEM_INICIAL) || IMAGENS[0]);
     }
 
-    prepararSala();
+    prepararGrupo();
     continuarPartidaSalva();
     iniciarSala();
   </script>
