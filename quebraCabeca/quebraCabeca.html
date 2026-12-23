@@ -490,6 +490,30 @@
       display: none;
     }
 
+    /* Montado numa sala: quantas peças cada um montou, na cor de cada um */
+    #placarGrupo {
+      flex-basis: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px 14px;
+      font-weight: normal;
+    }
+
+    #placarGrupo[hidden] {
+      display: none;
+    }
+
+    #placarGrupo > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #placarGrupo .voce {
+      font-weight: bold;
+    }
+
     /* ------------------------------------------------------------ Bandeja */
     #bandeja {
       flex: none;
@@ -988,6 +1012,7 @@
     </svg>
     <div id="aviso" hidden>
       <span id="mensagem" aria-live="polite"></span>
+      <span id="placarGrupo" hidden></span>
       <button id="acao" hidden></button>
     </div>
     <div id="zoom">
@@ -1382,6 +1407,7 @@
     let trocasVistas = {};    // na colmeia, no anfitrião: por lugar, o número da última troca que ele decidiu
     let trocasEnviadas = 0;   // na colmeia, nos outros: as trocas mandadas ao anfitrião
     let trocaPendente = 0;    // o número da última, até o anfitrião contar que a decidiu
+    let autores = [];         // numa sala: por peça, o lugar de quem a montou (o anfitrião tem a palavra final)
     let camera = null;        // na montagem livre: { cx, cy, k }, o centro da vista e px por unidade
     let cameraNoSvg = null;   // durante um gesto na mesa: a câmera que ficou no viewBox
     let geracao = 0;          // muda a cada partida, e as animações da anterior param
@@ -1432,14 +1458,14 @@
       if (ehTroca()) {
         return {
           modo: modo.id, imagem: imagem.id, semente, lugares, trocas, terminado,
-          tempo: Math.round(tempoAtual()), placar: [certasMostradas, Math.round(placarEm)]
+          tempo: Math.round(tempoAtual()), autores: listaDeAutores(), placar: [certasMostradas, Math.round(placarEm)]
         };
       }
       if (ehLivre()) {
         return {
           modo: modo.id, imagem: imagem.id, semente, encaixadas, terminado,
           grupos: grupos.map(g => [numero(g.tx), numero(g.ty), g.r, ...g.pecas]),
-          tempo: Math.round(tempoAtual())
+          tempo: Math.round(tempoAtual()), autores: listaDeAutores()
         };
       }
       const bandeja = [...$('bandeja').children].map(el => Number(el.dataset.id));
@@ -1449,7 +1475,7 @@
       });
       return {
         modo: modo.id, imagem: imagem.id, semente, bandeja, mesa, encaixadas, terminado,
-        tempo: Math.round(tempoAtual())
+        tempo: Math.round(tempoAtual()), autores: listaDeAutores()
       };
     }
 
@@ -1743,6 +1769,7 @@
 
     // -------------------------------------------------------------- Avisos
     function avisar(texto, textoAcao, acao) {
+      $('placarGrupo').hidden = true;
       $('mensagem').textContent = texto;
       $('aviso').hidden = !texto;
       $('acao').hidden = !acao;
@@ -2004,12 +2031,13 @@
       const [x, y] = caixaComFolga(pecas[id]);
       pousar(x, y, () => {
         if (posicoes[id].onde === 'quadro') return; // outro aparelho a encaixou primeiro
-        porNoQuadro(id);
+        porNoQuadro(id, '', meuLugar());
         jogou({ tipo: 'encaixe', id });
       });
     }
 
-    function porNoQuadro(id, cor = '') {
+    function porNoQuadro(id, cor = '', por = null) {
+      creditar([id], por);
       posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
       encaixadas.push(id);
       desenharEncaixadas();
@@ -2031,6 +2059,10 @@
     // Uma jogada de outro aparelho, que aparece aqui na cor dele. Diz se mudou alguma coisa (ou
     // vai mudar, se espera um grupo ficar livre), para o anfitrião repassar aos outros.
     function aplicarJogada(jogada, cor, por) {
+      if (jogada?.tipo === 'placar') {
+        if (!anfitriao()) adotarAutores(jogada.autores, true);
+        return false;
+      }
       if (ehTroca()) {
         if (anfitriao()) decidirNaColmeia(jogada, por);
         else if (jogada?.tipo === 'seguras') receberSeguras(jogada.seguras);
@@ -2040,13 +2072,51 @@
       if (ehLivre()) {
         const ids = jogada?.pecas;
         return jogada?.tipo === 'uniao' && Array.isArray(ids) &&
-          ids.every(id => Number.isInteger(id) && pecas[id]) && unirDeFora(ids, cor);
+          ids.every(id => Number.isInteger(id) && pecas[id]) && unirDeFora(ids, cor, por);
       }
-      return encaixarDeFora(jogada, cor);
+      return encaixarDeFora(jogada, cor, por);
+    }
+
+    // ------------------------------------------------------------- Placar
+    // Cada peça conta para quem a encaixou, para quem a uniu a outra pela primeira vez (na
+    // montagem livre), ou para quem a pôs no lugar certo por último (na colmeia). Cada aparelho
+    // anota o que vê; quando dois fazem a mesma coisa juntos, vale o que o anfitrião anotou, e
+    // ele manda a lista dele a todos quando o quebra-cabeça fica pronto.
+    function creditar(ids, lugar) {
+      if (Number.isInteger(lugar)) for (const id of ids) autores[id] = lugar;
+    }
+
+    const listaDeAutores = () => autores.some(Number.isInteger)
+      ? pecas.map(p => Number.isInteger(autores[p.id]) ? autores[p.id] : null) : undefined;
+
+    // A lista do anfitrião: inteira, no fim; ao voltar de uma queda, só o que ele já sabe
+    function adotarAutores(lista, inteira) {
+      if (!Array.isArray(lista)) return;
+      if (inteira) autores = [];
+      lista.forEach((lugar, id) => {
+        if (pecas[id] && Number.isInteger(lugar) && lugar >= 0) autores[id] = lugar;
+      });
+      if (terminado) mostrarPlacarGrupo();
+    }
+
+    function mostrarPlacarGrupo() {
+      const conta = new Map();
+      for (const lugar of autores) if (Number.isInteger(lugar)) conta.set(lugar, (conta.get(lugar) || 0) + 1);
+      if (!emGrupo() || !conta.size) return;
+      const eu = meuLugar();
+      $('placarGrupo').replaceChildren(...[...conta].sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(([lugar, n]) => {
+        const item = document.createElement('span');
+        item.title = `${nomeDe(lugar)}: ${n} ${n === 1 ? 'peça' : 'peças'}`;
+        item.className = lugar === eu ? 'voce' : '';
+        item.append(bolinha(lugar), lugar === eu ? `Você: ${n}` : String(n));
+        return item;
+      }));
+      $('placarGrupo').setAttribute('aria-label', [...conta].map(([lugar, n]) => `${nomeDe(lugar)}: ${n}`).join(', '));
+      $('placarGrupo').hidden = false;
     }
 
     // Uma peça encaixada em outro aparelho. Se ela estava na mão de quem joga aqui, voa até o lugar
-    function encaixarDeFora(jogada, cor) {
+    function encaixarDeFora(jogada, cor, por = null) {
       const id = jogada?.id;
       if (ehTroca() || ehLivre() || jogada?.tipo !== 'encaixe' || !Number.isInteger(id) ||
         !pecas[id] || posicoes[id].onde === 'quadro') return false;
@@ -2063,12 +2133,13 @@
       miniaturaDe(id)?.remove();
       soltaDe(id)?.remove();
       ligarRelogio();
-      porNoQuadro(id, cor);
+      porNoQuadro(id, cor, por);
       return true;
     }
 
     // De volta à mesma partida depois de uma queda: cada lado fica com o que os dois encaixaram
     function juntarPartida(partida) {
+      adotarAutores(partida.autores, false);
       if (ehLivre()) {
         // Montado, a partida não tem grupos: todas as peças estão numa união só
         const todas = pecas.map(p => p.id);
@@ -2148,6 +2219,7 @@
         lugares[destino] = id;
         lugares[origem] = outra;
         trocas++;
+        creditar([id, outra].filter(p => lugares[p] === p), meuLugar());
         atualizarPlacar();
         // A outra peça desliza até a vaga que ficou livre
         posicionar(outra);
@@ -2241,7 +2313,7 @@
         novos[vaga] = id;
         novos[origem] = outra;
         trocas++;
-        aplicarGrade(novos, corDe(por));
+        aplicarGrade(novos, corDe(por), por);
       }
       contarGrade(por); // mesmo recusada: quem trocou precisa saber como a grade ficou
     }
@@ -2268,15 +2340,16 @@
       if (!Array.isArray(novos) || novos.length !== pecas.length || new Set(novos).size !== pecas.length ||
         !novos.every(id => Number.isInteger(id) && pecas[id])) return;
       if (Number.isInteger(total)) trocas = total;
-      aplicarGrade(novos, cor ?? (Number.isInteger(autor) ? corDe(autor) : ''));
+      aplicarGrade(novos, cor ?? (Number.isInteger(autor) ? corDe(autor) : ''), autor);
     }
 
     // As peças que mudaram de vaga deslizam até a nova e brilham na cor de quem as trocou. A
     // que está na mão de quem joga aqui (ou voando para a vaga) só muda nos dados.
-    function aplicarGrade(novos, cor) {
+    function aplicarGrade(novos, cor, autor = null) {
       if (terminado) return;
       const mudaram = novos.filter((id, vaga) => lugares[vaga] !== id);
       lugares = novos.slice();
+      creditar(mudaram.filter(id => lugares[id] === id), autor);
       for (const id of mudaram) {
         const de = posicoes[id];
         posicionar(id);
@@ -2791,6 +2864,7 @@
     function juntar(g) {
       const limiar = LADO / modo.n * 0.25;
       let juntou = false;
+      const sozinhas = g.pecas.length === 1 ? [...g.pecas] : []; // as que se unem pela primeira vez
       for (; ;) {
         const dentro = new Set(g.pecas);
         let alvo = null, melhor = limiar;
@@ -2807,11 +2881,13 @@
           g.tx = alvo.tx;
           g.ty = alvo.ty;
         }
+        if (alvo.pecas.length === 1) sozinhas.push(...alvo.pecas);
         g.pecas.push(...alvo.pecas);
         removerGrupo(alvo);
         juntou = true;
       }
       if (!juntou) return false;
+      creditar(sozinhas, meuLugar());
       desenharGrupo(g);
       aplicarGrupo(g);
       $('soltas').append(g.el);
@@ -2838,16 +2914,17 @@
     // Peças unidas em outro aparelho. O maior grupo fica onde está, e os outros deslizam até
     // ele e passam a girar como ele. Se algum deles está na mão de quem joga aqui, girando ou
     // no meio de uma animação, a união espera ele ficar livre.
-    function unirDeFora(ids, cor) {
+    function unirDeFora(ids, cor, por = null) {
       if (terminado) return false;
       const envolvidos = [...new Set(ids.map(grupoDe))].filter(Boolean);
       if (envolvidos.length < 2) return false;
       ligarRelogio();
       if (animandoMesa || envolvidos.some(g => g.girando || gesto?.grupo === g)) {
-        unioesEsperando.push([ids, cor]);
+        unioesEsperando.push([ids, cor, por]);
         return true;
       }
       const alvo = envolvidos.reduce((a, b) => b.pecas.length > a.pecas.length ? b : a);
+      creditar(envolvidos.filter(g => g.pecas.length === 1).map(g => g.pecas[0]), por);
       // Os dados já ficam unidos (a partida salva também); só o desenho anima, com o grupo
       // de destino parado até o fim
       const voos = envolvidos.filter(g => g !== alvo).map(g => {
@@ -2891,7 +2968,7 @@
     function tentarUnioes() {
       const lista = unioesEsperando;
       unioesEsperando = [];
-      for (const [ids, cor] of lista) unirDeFora(ids, cor);
+      for (const [ids, cor, por] of lista) unirDeFora(ids, cor, por);
     }
 
     // Montado: o quebra-cabeça desvira, vai para o lugar do quadro e vira a imagem inteira,
@@ -3099,6 +3176,8 @@
       // Depois de montado, o novo jogo começa pela escolha da imagem
       avisar(`Parabéns! Montado em ${formatarTempo(tempo)}${detalhe}${novoRecorde && recorde ? ', novo recorde!' : '.'}`,
         'Novo jogo', abrirGaleria);
+      mostrarPlacarGrupo();
+      if (anfitriao()) jogou({ tipo: 'placar', autores: listaDeAutores() ?? [] });
     }
 
     // Com uma partida, ela continua de onde estava. Sem ela, começa uma nova, com a semente dada
@@ -3109,6 +3188,7 @@
       seguras = new Map();
       trocasVistas = {};
       trocasEnviadas = trocaPendente = 0;
+      autores = [];
       toques.clear();
       soltarCamera();
       geracao++; // as animações da partida anterior param aqui
@@ -3129,6 +3209,7 @@
       calcularLayout();
 
       encaixadas = [];
+      if (partida) adotarAutores(partida.autores, true);
       terminado = partida ? Boolean(partida.terminado) : false;
       tempoAcumulado = partida ? partida.tempo || 0 : 0;
       if (ehTroca()) {
@@ -3184,6 +3265,7 @@
       if (terminado) {
         $('jogo').classList.add('montado');
         avisar('Montado! Que tal outro?', 'Novo jogo', abrirGaleria);
+        mostrarPlacarGrupo();
       } else if (ehLivre() && !partida) {
         avisar(''); // a dica aparece depois que as peças explodem
       } else if (emAndamento()) {

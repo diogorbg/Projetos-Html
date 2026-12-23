@@ -1,6 +1,6 @@
 # Quebra-Cabeça
 
-Quebra-cabeça de montar arrastando as peças, direto no navegador, sem propagandas nem microtransações. As peças são desenhadas na hora, então cada partida tem formatos novos.
+Quebra-cabeça de montar arrastando as peças, direto no navegador, sem propagandas nem microtransações. As peças são desenhadas na hora, então cada partida tem formatos novos. Até 6 pessoas podem montar o mesmo quebra-cabeça juntas, cada uma no seu aparelho.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/quebraCabeca/quebraCabeca.html)**
 
@@ -26,9 +26,11 @@ O modo é escolhido no título do jogo.
 | --- | --- | --- |
 | **3×3 a 6×6** | 9, 16, 25 ou 36 | As peças clássicas, com dentes para dentro ou para fora |
 | **Mosaico** | 20 ou 40 | Polígonos irregulares, como um vitral |
-| **Colmeia** | 23 | Hexágonos iguais; só a imagem diz onde cada um entra |
+| **Colmeia** | 18, 23 ou 39 | Hexágonos iguais; só a imagem diz onde cada um entra |
 | **Livre** | 16, 36 ou 64 | As peças clássicas, sem quadro e com rotação |
 | **Livre sem borda** | 64 ou 100 | Como o livre, mas nenhuma peça tem lado reto |
+
+Na colmeia não há bandeja: as peças começam embaralhadas na grade, nenhuma no lugar certo, e se arrasta uma peça sobre outra para as duas trocarem de lugar. Nada trava quando uma peça acerta o lugar, e o placar só confere as peças certas a cada 30 segundos (o círculo ao lado dele mostra quanto falta), para não dar a resposta a cada troca.
 
 Na colmeia, a imagem é maior que o quadro. Logo em volta da grade, uma moldura mostra a imagem nas cores reais, para comparar com as peças; mais para fora, ela continua esmaecida, como uma pista do que falta montar.
 
@@ -45,6 +47,29 @@ Quando tudo se une, o quebra-cabeça desvira sozinho e vira a imagem inteira.
 
 No modo **sem borda**, a volta do quadro também tem dentes, todos para fora. Assim não dá para começar separando as peças de canto e de borda pelo lado reto: cada peça só se acha pela imagem. A borda fina aparece só no fim: quando tudo se une, a faixa da imagem que nenhuma peça cobre, nos vãos entre os dentes da volta, surge por baixo e completa a imagem inteira.
 
+## Montar em grupo
+
+O botão **Conectar**, no alto, junta até 6 aparelhos no mesmo quebra-cabeça. Os aparelhos precisam estar no mesmo Wi-Fi (ou um deles servindo de roteador para os outros), porque as peças vão direto de um para o outro.
+
+- **Criar a sala:** o quebra-cabeça que está na tela passa a ser o da sala. Aparecem um código de 4 letras e um QR code. A sala continua aberta para quem chegar depois, mesmo com a janela fechada; o código e o QR code ficam no mesmo botão.
+- **Entrar:** aponte a câmera para o QR code, ou toque em **Conectar** e digite o código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.
+- **Cores:** cada um ganha uma cor, que aparece nas bolinhas do botão **Conectar**, na peça que arrasta e no brilho do que monta. Quem monta sozinho continua com o verde.
+- **Quem escolhe:** só quem criou a sala troca a imagem, o modo ou começa um jogo novo, e todos acompanham.
+
+Para um não atrapalhar o outro, só passa para os outros aparelhos o que foi montado. A bandeja, a mesa, o zoom e a arrumação de cada um são só dele.
+
+| Modo | O que passa para os outros |
+| --- | --- |
+| **Encaixe e mosaico** | Cada peça que entra no quadro. Se outro encaixa a peça que você está arrastando, ela sai da sua mão e desliza até o lugar. |
+| **Livre** | Cada união. O grupo menor desliza até o maior e passa a girar como ele. Onde cada grupo está e para que lado gira continua sendo de cada um. Se você está segurando um dos grupos, a união espera você soltar. |
+| **Colmeia** | Toda troca, porque a grade é uma só. A peça que alguém está segurando aparece com a borda na cor dessa pessoa, e ninguém mais consegue pegá-la nem trocar outra com ela. |
+
+Se a ligação cai, cada aparelho tenta voltar sozinho. No encaixe, no mosaico e no livre, dá para continuar montando enquanto isso, e na volta cada lado recebe o que o outro montou. Na colmeia, quem entrou espera a ligação voltar para trocar peças, porque uma troca desfaz o que os outros montaram; ao voltar, vale a grade de quem criou a sala. Recarregar a página também volta para a sala.
+
+Quando quem criou a sala sai, a sala acaba, e cada um volta para a sua montagem. O aviso traz o botão **Continuar a do grupo**, para quem quiser terminar sozinho.
+
+No fim, além do tempo, aparece quantas peças cada um montou, com a cor de cada um. No encaixe e no mosaico conta quem encaixou a peça; no livre, quem a uniu a outra pela primeira vez; na colmeia, quem a pôs no lugar certo por último.
+
 ## Imagens
 
 O botão com a miniatura da imagem, ao lado do título, abre a galeria. Ela mostra a imagem atual em tamanho grande, para servir de referência durante a montagem, e as opções para trocar:
@@ -56,15 +81,15 @@ Trocar a imagem começa uma partida nova, no mesmo modo.
 
 ## Tempo e recorde
 
-O relógio começa quando a primeira peça sai da bandeja (na montagem livre, no primeiro toque numa peça) e para quando a página sai da tela. Ao terminar, o jogo mostra quanto tempo a montagem levou e avisa se foi um novo recorde. Cada modo tem o seu recorde. O botão **Novo jogo** que aparece no fim abre a galeria, para escolher a próxima imagem.
+O relógio começa quando a primeira peça sai da bandeja (na montagem livre, no primeiro toque numa peça) e para quando a página sai da tela. Ao terminar, o jogo mostra quanto tempo a montagem levou e avisa se foi um novo recorde. Cada modo tem o seu recorde, e montar em grupo tem outro, separado, para não misturar com o de quem monta sozinho. O botão **Novo jogo** que aparece no fim abre a galeria, para escolher a próxima imagem.
 
 A partida em andamento fica salva no navegador. Ao fechar e abrir a página, o quebra-cabeça continua do mesmo jeito: as mesmas peças, no mesmo lugar.
 
 ## Como o código funciona
 
-O jogo está em um único arquivo, [quebraCabeca.html](quebraCabeca.html). As imagens ficam na pasta [imagens](imagens), em WebP. Não há dependências nem instalação: basta abrir no navegador.
+O jogo está em [quebraCabeca.html](quebraCabeca.html). A sala e as ligações entre os aparelhos ficam em [emGrupo.js](emGrupo.js), e o QR code vem do [qrCode.js](../dotsAndBoxes/qrCode.js) do Pontinho. As imagens ficam na pasta [imagens](imagens), em WebP. Não há dependências nem instalação: basta abrir no navegador.
 
-A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (50 KB) e a imagem escolhida (de 25 a 330 KB).
+A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (cerca de 160 KB, contando os arquivos do jogo em grupo) e a imagem escolhida (de 25 a 330 KB).
 
 ### Peças
 
@@ -72,7 +97,7 @@ Na versão Godot, as peças vinham de moldes desenhados à mão: um SVG em que c
 
 - **Encaixe** (`gerarEncaixe`): a grade é cortada por linhas que atravessam o quadro de borda a borda. Cada lado interno ganha um dente, para um lado ou para o outro, com pequenas variações de posição e tamanho. O desenho do dente segue o [gerador de Draradech](https://draradech.github.io/jigsaw/jigsaw.html), o mesmo usado para os moldes da versão Godot. Dois lados seguidos da mesma linha continuam a curva um do outro, sem quebra na emenda. No modo sem borda, as quatro linhas da volta também viram dentes, sempre para fora, e a imagem passa um pouco do quadro (`areaDaImagem`) para cobri-los. Essas linhas são sorteadas depois das de dentro, então os outros modos continuam com as mesmas peças para a mesma semente.
 - **Mosaico** (`gerarMosaico`): as células de um diagrama de Voronoi. Os centros são espalhados por igual, porque cada um é o mais distante dos outros entre 12 candidatos, e depois são puxados duas vezes para o centro da própria célula. Isso deixa as peças com tamanhos parecidos.
-- **Colmeia** (`gerarColmeia`): 23 hexágonos em fileiras de 5, 4, 5, 4 e 5.
+- **Colmeia** (`gerarColmeia`): hexágonos em fileiras que alternam entre um número de colunas e um a menos: 4, 3, 4, 3 e 4 dão 18 peças; 5, 4, 5, 4 e 5 dão 23; sete fileiras de 6 e 5 dão 39. O embaralhamento inicial também sai da semente, para todos os aparelhos de uma sala começarem com a mesma grade.
 
 O sorteio usa um gerador com semente (`sorteador`): a mesma semente dá sempre as mesmas peças. Por isso a partida salva guarda só a semente e onde cada peça está, e não o desenho de cada uma.
 
@@ -99,6 +124,16 @@ Cada grupo de peças unidas guarda só um giro (`r`, em quartos de volta) e um d
 - **Organizar** (`relaxar` e `aproximar`): primeiro, a cada rodada, cada par que se sobrepõe é empurrado pelo lado em que se sobrepõe menos, cada um para o lado em que já estava, e o grupo maior anda menos. Como ninguém é puxado para lugar nenhum, as peças só se mexem o necessário e nunca trocam de lado uma com a outra. Depois, `aproximar` projeta as caixas em cada eixo e encolhe as faixas vazias maiores que uma peça: tudo o que está depois de uma faixa anda junto, a mesma distância, então a ordem não muda e nenhuma peça cai sobre outra. A peça do meio fica parada.
 - **Câmera:** o `viewBox` do SVG segue um centro e um zoom (`camera`). `ZOOM_MIN` e `ZOOM_MAX` limitam o zoom em relação ao que mostra o quadro inteiro.
 
+### Em grupo por dentro
+
+O servidor fica na pasta [servidor](../dotsAndBoxes/servidor) do Pontinho, e o README de lá explica como publicá-lo. Ele só apresenta os aparelhos uns aos outros: as jogadas vão direto de um aparelho para outro, por WebRTC. As ligações formam uma estrela: quem cria a sala (o **anfitrião**) se liga a cada um que entra, e os outros só se ligam a ele. O anfitrião continua falando com o servidor durante a partida, para receber quem chegar depois.
+
+- **A partida de quem entra:** ao se ligar pela primeira vez, ele recebe a partida inteira do anfitrião. Daí em diante, a partida do grupo fica na `sessionStorage`, e a dele continua na `localStorage`, intocada (`guardaDe`). Uma partida nova vai só com a semente, porque as peças saem dela; a foto do aparelho vai em pedaços de 16 KB.
+- **Jogadas:** o jogo chama `jogou()` ao montar alguma coisa. Quem entrou manda ao anfitrião, e o anfitrião manda a todos; uma jogada de outro aparelho chega ao jogo por `aplicarJogada()`. O anfitrião sabe quem jogou pela ligação por onde a jogada chegou, então ninguém se passa por outro.
+- **Encaixe, mosaico e livre:** encaixar e unir só somam peças, então a ordem em que as jogadas chegam não importa, e dois aparelhos nunca ficam diferentes. A união leva todas as peças do grupo que resultou dela, e aplicá-la de novo não muda nada. Na volta depois de uma queda, `juntarPartida()` soma os dois lados.
+- **Colmeia:** como as trocas não só somam, o anfitrião decide. Quem entrou troca na hora, manda a troca numerada e ignora a grade que chega até o anfitrião contar que decidiu aquele número. O anfitrião recusa a troca se alguém segura uma das peças (`seguras`), e manda a grade inteira a todos depois de cada troca, aceita ou não.
+- **Placar:** cada aparelho anota quem montou cada peça (`autores`). Quando dois fazem a mesma coisa quase juntos, cada um anota quem viu primeiro; no fim, o anfitrião manda a lista dele, e ela vale para todos.
+
 ### O que dá para ajustar
 
 | Onde | O que muda |
@@ -109,5 +144,8 @@ Cada grupo de peças unidas guarda só um giro (`r`, em quartos de volta) e um d
 | `MARGEM` | Espaço mínimo em volta do quadro |
 | `ALTURA_MINIATURA` | Tamanho das peças na bandeja |
 | `LADO_DA_FOTO` | Resolução máxima da foto do aparelho |
+| `SERVIDOR` (em `emGrupo.js`) | O endereço do servidor de salas; vazio esconde o botão **Conectar** |
+| `VAGAS` (em `emGrupo.js`) | Quantos aparelhos cabem numa sala (o servidor aceita até 6) |
+| `CORES` (em `emGrupo.js`) | A cor de cada lugar da sala |
 
 O desenho do dente fica em `gerarEncaixe`: `DENTE` é o tamanho e `VARIACAO` é o quanto cada um pode fugir do padrão.
