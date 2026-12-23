@@ -1362,6 +1362,7 @@
     let fotoUrl = null;       // a foto do aparelho, como endereço blob:
     let fotoDados = null;     // a mesma foto, como endereço data:, para mandar a outro aparelho
     let grupos = [];          // na montagem livre: { pecas, tx, ty, r, el } das peças unidas
+    let unioesEsperando = []; // na montagem livre, numa sala: uniões de outro aparelho que esperam um grupo ficar livre
     let camera = null;        // na montagem livre: { cx, cy, k }, o centro da vista e px por unidade
     let cameraNoSvg = null;   // durante um gesto na mesa: a câmera que ficou no viewBox
     let geracao = 0;          // muda a cada partida, e as animações da anterior param
@@ -1999,12 +2000,23 @@
 
     // ------------------------------------------------------------ Em grupo
     // Numa sala, no encaixe e no mosaico, só o que vai para o quadro passa de um aparelho
-    // para outro: a bandeja e a mesa de cada um são só dele. Encaixar só soma, então dois
-    // aparelhos nunca discordam, mesmo que encaixem a mesma peça ao mesmo tempo.
+    // para outro: a bandeja e a mesa de cada um são só dele. Na montagem livre, só as uniões:
+    // onde cada grupo está e para que lado gira é de cada um. Encaixar e unir só somam, então
+    // dois aparelhos nunca discordam, mesmo que façam a mesma coisa ao mesmo tempo.
 
-    // Uma peça encaixada em outro aparelho, na cor dele. Se ela estava na mão de quem joga
-    // aqui, voa até o lugar. Diz se mudou alguma coisa, para o anfitrião repassar aos outros.
+    // Uma jogada de outro aparelho, que aparece aqui na cor dele. Diz se mudou alguma coisa (ou
+    // vai mudar, se espera um grupo ficar livre), para o anfitrião repassar aos outros.
     function aplicarJogada(jogada, cor) {
+      if (ehLivre()) {
+        const ids = jogada?.pecas;
+        return jogada?.tipo === 'uniao' && Array.isArray(ids) &&
+          ids.every(id => Number.isInteger(id) && pecas[id]) && unirDeFora(ids, cor);
+      }
+      return encaixarDeFora(jogada, cor);
+    }
+
+    // Uma peça encaixada em outro aparelho. Se ela estava na mão de quem joga aqui, voa até o lugar
+    function encaixarDeFora(jogada, cor) {
       const id = jogada?.id;
       if (ehTroca() || ehLivre() || jogada?.tipo !== 'encaixe' || !Number.isInteger(id) ||
         !pecas[id] || posicoes[id].onde === 'quadro') return false;
@@ -2027,7 +2039,19 @@
 
     // De volta à mesma partida depois de uma queda: cada lado fica com o que os dois encaixaram
     function juntarPartida(partida) {
-      if (ehTroca() || ehLivre()) return;
+      if (ehLivre()) {
+        // Montado, a partida não tem grupos: todas as peças estão numa união só
+        const todas = pecas.map(p => p.id);
+        const deLa = partida.terminado ? [todas] : partida.grupos.map(g => g.slice(3));
+        for (const ids of deLa) if (ids.length > 1) unirDeFora(ids, 'white');
+        const grupoLa = new Map();
+        deLa.forEach((ids, i) => ids.forEach(id => grupoLa.set(id, i)));
+        for (const ids of terminado ? [todas] : grupos.map(g => g.pecas)) {
+          if (new Set(ids.map(id => grupoLa.get(id))).size > 1) jogou({ tipo: 'uniao', pecas: ids });
+        }
+        return;
+      }
+      if (ehTroca()) return;
       const daqui = encaixadas.filter(id => !partida.encaixadas.includes(id));
       // Não se sabe quem encaixou as que faltavam aqui, então elas brilham em branco
       for (const id of partida.encaixadas) aplicarJogada({ tipo: 'encaixe', id }, 'white');
@@ -2526,16 +2550,19 @@
       atualizarPlacar();
       atualizarBotoes();
       salvarPartida();
+      tentarUnioes();
     }
 
     function cancelarLivre() {
       const g = gesto, grupo = g.grupo;
       gesto = null;
       document.body.classList.remove('arrastando');
-      if (!g.erguida) return;
-      grupo.tx = g.t0[0];
-      grupo.ty = g.t0[1];
-      pousarGrupo(grupo);
+      if (g.erguida) {
+        grupo.tx = g.t0[0];
+        grupo.ty = g.t0[1];
+        pousarGrupo(grupo);
+      }
+      tentarUnioes();
     }
 
     // Solta fora do palco (sobre os botões, por exemplo), a peça volta para dentro da vista
@@ -2570,6 +2597,7 @@
         atualizarPlacar();
         atualizarBotoes();
         salvarPartida();
+        tentarUnioes();
       });
     }
 
@@ -2603,13 +2631,83 @@
       desenharGrupo(g);
       aplicarGrupo(g);
       $('soltas').append(g.el);
-      // O brilho verde roda uma vez só. A classe sai no fim: se ficasse, o brilho voltaria
-      // sempre que o grupo saísse da mesa e voltasse (ao ir para o #flutuante e ao ser solto)
-      g.el.classList.add('encaixou');
-      g.el.addEventListener('animationend', () => g.el.classList.remove('encaixou'), { once: true });
+      brilharGrupo(g);
       if (navigator.vibrate) navigator.vibrate(12);
+      jogou({ tipo: 'uniao', pecas: g.pecas });
       if (g.pecas.length === pecas.length) concluirLivre(g);
       return true;
+    }
+
+    // O brilho roda uma vez só, na cor de quem uniu. A classe sai no fim: se ficasse, o brilho
+    // voltaria sempre que o grupo saísse da mesa e voltasse (ao ir para o #flutuante e ao ser solto)
+    function brilharGrupo(g, cor = '') {
+      g.el.style.setProperty('--cor', cor);
+      g.el.classList.add('encaixou');
+      g.el.addEventListener('animationend', () => {
+        g.el.classList.remove('encaixou');
+        g.el.style.removeProperty('--cor');
+      }, { once: true });
+    }
+
+    const grupoDe = id => grupos.find(g => g.pecas.includes(id));
+
+    // Peças unidas em outro aparelho. O maior grupo fica onde está, e os outros deslizam até
+    // ele e passam a girar como ele. Se algum deles está na mão de quem joga aqui, girando ou
+    // no meio de uma animação, a união espera ele ficar livre.
+    function unirDeFora(ids, cor) {
+      if (terminado) return false;
+      const envolvidos = [...new Set(ids.map(grupoDe))].filter(Boolean);
+      if (envolvidos.length < 2) return false;
+      ligarRelogio();
+      if (animandoMesa || envolvidos.some(g => g.girando || gesto?.grupo === g)) {
+        unioesEsperando.push([ids, cor]);
+        return true;
+      }
+      const alvo = envolvidos.reduce((a, b) => b.pecas.length > a.pecas.length ? b : a);
+      // Os dados já ficam unidos (a partida salva também); só o desenho anima, com o grupo
+      // de destino parado até o fim
+      const voos = envolvidos.filter(g => g !== alvo).map(g => {
+        const centro = pecas[g.pecas[0]].centro, a0 = g.r * 90;
+        const p0 = girarPonto(centro, a0), p1 = girarPonto(centro, alvo.r * 90);
+        const voltas = quarto(alvo.r - g.r);
+        alvo.pecas.push(...g.pecas);
+        grupos.splice(grupos.indexOf(g), 1);
+        $('soltas').append(g.el);
+        return {
+          g, centro, a0, giro: (voltas === 3 ? -1 : voltas) * 90,
+          de: [g.tx + p0[0], g.ty + p0[1]], para: [alvo.tx + p1[0], alvo.ty + p1[1]]
+        };
+      });
+      alvo.girando = true;
+      animar(400, s => {
+        const e = suaveIdaVolta(s);
+        for (const v of voos) {
+          const a = v.a0 + v.giro * e, q = girarPonto(v.centro, a);
+          aplicarGrupo(v.g, v.de[0] + (v.para[0] - v.de[0]) * e - q[0], v.de[1] + (v.para[1] - v.de[1]) * e - q[1], a);
+        }
+      }, () => {
+        for (const v of voos) v.g.el.remove();
+        alvo.girando = false;
+        desenharGrupo(alvo);
+        aplicarGrupo(alvo);
+        $('soltas').append(alvo.el);
+        brilharGrupo(alvo, cor);
+        atualizarPlacar();
+        atualizarBotoes();
+        if (alvo.pecas.length === pecas.length) concluirLivre(alvo);
+        else tentarUnioes();
+      });
+      atualizarPlacar();
+      atualizarBotoes();
+      salvarPartida();
+      return true;
+    }
+
+    // Um grupo ficou livre: as uniões que esperavam tentam de novo
+    function tentarUnioes() {
+      const lista = unioesEsperando;
+      unioesEsperando = [];
+      for (const [ids, cor] of lista) unirDeFora(ids, cor);
     }
 
     // Montado: o quebra-cabeça desvira, vai para o lugar do quadro e vira a imagem inteira,
@@ -2756,6 +2854,7 @@
         $('jogo').classList.remove('animando');
         for (const v of voos) aplicarGrupo(v.g);
         avisar(dicaLivre());
+        tentarUnioes();
       });
     }
 
@@ -2793,6 +2892,7 @@
       }, () => {
         animandoMesa--;
         $('jogo').classList.remove('animando');
+        tentarUnioes();
       });
       salvarPartida();
     }
@@ -2820,6 +2920,7 @@
     // Com uma partida, ela continua de onde estava. Sem ela, começa uma nova, com a semente dada
     // (a que o anfitrião de uma sala sorteou) ou uma sorteada aqui
     function comecar(novoModo, novaImagem, partida = null, novaSemente = null) {
+      unioesEsperando = []; // antes de soltar o gesto, que as tentaria na partida que acaba
       cancelarGesto();
       toques.clear();
       soltarCamera();
