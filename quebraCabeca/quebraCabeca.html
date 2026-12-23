@@ -3463,8 +3463,8 @@
       if (!cor) return;
       mostrarCor(tocado.x, tocado.y, cor.rgb);
       const n = ehLivre() ? atrairNaLivre(tocado, cor, c) : atrairNaMesa(tocado, cor, c);
-      avisar(n ? `${n} ${n === 1 ? 'peça veio' : 'peças vieram'} para perto. Use o ímã de novo aqui para trazer mais.`
-        : 'Não há mais peças soltas para trazer.');
+      avisar(n ? `${n} ${n === 1 ? 'peça veio' : 'peças vieram'} para perto.`
+        : 'Não há outras peças soltas para trazer.');
       ligarRelogio();
     }
 
@@ -3478,7 +3478,7 @@
 
     // As peças vão para as casas livres de uma grade em volta de (cx, cy), da casa mais perto do
     // meio para fora, e as mais parecidas ficam mais perto. Uma casa está ocupada se o que fica
-    // parado (a peça tocada, as que vieram antes, um grupo) entra nela, mesmo que um pouco: se a
+    // parado (a peça tocada, outra solta, um grupo) entra nela, mesmo que um pouco: se a
     // peça fosse para lá, ficaria espremida. Depois, as que ainda ficaram sobre outra são
     // afastadas o mínimo.
     function arrumarEmVolta(cx, cy, moveis, fixas) {
@@ -3516,36 +3516,17 @@
     const maisParecidas = (lista, nota) => lista.map(i => ({ i, nota: nota(i) }))
       .sort((a, b) => b.nota - a.nota).slice(0, ATRAIR).map(a => a.i);
 
-    // O monte que se forma em volta de um ponto: as peças que já vieram para ele (e a tocada)
-    // não contam de novo, e assim cada toque no mesmo lugar, ou numa peça do monte, traz as
-    // próximas ATRAIR. Uma peça que o jogador levou para longe do monte volta a contar.
-    let monte = null; // { geracao, x, y, ids }
-
-    function monteEm({ x, y }, idTocada) {
-      const mesmo = monte && monte.geracao === geracao &&
-        (Math.hypot(monte.x - x, monte.y - y) <= ladoMedio() || monte.ids.has(idTocada));
-      if (!mesmo) monte = { geracao, x, y, ids: new Set(Number.isInteger(idTocada) ? [idTocada] : []) };
-      return monte;
-    }
-
-    const noMonte = (m, id, item) => m.ids.has(id) && Math.hypot(item.x - m.x, item.y - m.y) < 6 * ladoMedio();
-
+    // A peça ou o grupo tocado fica parado, e as atraídas vêm para a volta do ponto tocado
     function atrairNaLivre(tocado, cor, c) {
       const ancora = grupos.includes(tocado.grupo) ? tocado.grupo : null;
       const itens = grupos.map(g => itemDaCaixa(caixaDoGrupo(g), { g, fixo: true, m: g.pecas.length }));
-      // Tocou uma peça solta: as outras vêm em volta dela. Tocou um grupo: em volta do ponto
-      const solta = ancora && ancora.pecas.length === 1 ? ancora.pecas[0] : null;
-      const m = monteEm((solta !== null && itens.find(i => i.g === ancora)) || tocado, solta);
-      const moveis = maisParecidas(itens.filter(i => i.g !== ancora && i.g.pecas.length === 1 && !i.g.girando &&
-        !noMonte(m, i.g.pecas[0], i)), i => semelhanca(c, i.g.pecas[0], cor));
+      const moveis = maisParecidas(itens.filter(i => i.g !== ancora && i.g.pecas.length === 1 && !i.g.girando),
+        i => semelhanca(c, i.g.pecas[0], cor));
       if (!moveis.length) return 0;
-      for (const i of moveis) {
-        i.fixo = false;
-        m.ids.add(i.g.pecas[0]);
-      }
+      for (const i of moveis) i.fixo = false;
       const fixas = itens.filter(i => i.fixo);
       const inicio = moveis.map(i => [i.x, i.y]);
-      arrumarEmVolta(m.x, m.y, moveis, fixas);
+      arrumarEmVolta(tocado.x, tocado.y, moveis, fixas);
       const desvios = moveis.map((i, k) => {
         const dx = i.x - inicio[k][0], dy = i.y - inicio[k][1];
         i.g.tx += dx;
@@ -3583,16 +3564,11 @@
         const id = Number(el.dataset.id), { x, y, w, h } = pecas[id].caixa;
         return itemDaCaixa({ x: x + posicoes[id].dx, y: y + posicoes[id].dy, w, h }, { id, fixo: true });
       });
-      const ancora = itens.find(i => i.id === tocado.id);
-      const m = monteEm(ancora || tocado, ancora ? ancora.id : null);
-      const moveis = maisParecidas(itens.filter(i => i !== ancora && !noMonte(m, i.id, i)), i => semelhanca(c, i.id, cor));
+      const moveis = maisParecidas(itens.filter(i => i.id !== tocado.id), i => semelhanca(c, i.id, cor));
       if (!moveis.length) return 0;
-      for (const i of moveis) {
-        i.fixo = false;
-        m.ids.add(i.id);
-      }
+      for (const i of moveis) i.fixo = false;
       const fixas = itens.filter(i => i.fixo);
-      arrumarEmVolta(m.x, m.y, moveis, fixas);
+      arrumarEmVolta(tocado.x, tocado.y, moveis, fixas);
       const voos = moveis.map(i => {
         const { x, y, w, h } = pecas[i.id].caixa;
         const de = posicoes[i.id];
