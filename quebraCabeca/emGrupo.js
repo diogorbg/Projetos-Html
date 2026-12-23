@@ -9,9 +9,13 @@
 // montagem dele não se perde: enquanto ele estiver na sala, a partida do grupo é gravada na
 // sessionStorage, e a dele continua na localStorage, intocada, até ele sair.
 //
+// Depois disso, só passa de um aparelho para outro o que foi montado (jogou(), daqui, e
+// aplicarJogada(), do jogo). Ao voltar à mesma partida depois de uma queda, o jogo junta o que
+// os dois lados montaram (juntarPartida()).
+//
 // É carregado antes do script de quebraCabeca.html e divide com ele as mesmas variáveis. O jogo
-// chama daqui prepararSala(), iniciarSala(), convidado(), emGrupo(), juntos() e partidaComecou().
-// Fora das funções, este arquivo não pode usar nada do jogo.
+// chama daqui prepararSala(), iniciarSala(), convidado(), emGrupo(), juntos(), partidaComecou()
+// e jogou(). Fora das funções, este arquivo não pode usar nada do jogo.
 
 const SERVIDOR = 'wss://pontinho.diogorbg.workers.dev';   // vazio esconde o botão "Conectar"
 const VAGAS = 6;
@@ -319,6 +323,8 @@ function receber(l, recebido) {
   if (recebido.tipo === 'tchau') {
     if (sala.lugar === 0) perderLigacao(l);
     else anfitriaoSaiu();
+  } else if (recebido.tipo === 'jogada') {
+    receberJogada(l, recebido);
   } else if (sala.lugar !== 0) {
     if (recebido.tipo === 'foto') receberPedacoDaFoto(recebido);
     else if (recebido.tipo === 'partida') receberPartida(recebido);
@@ -384,7 +390,8 @@ function receberPartida({ nova, partida }) {
     guardarSala();
     $('janelaSala').close();
   } else if (!nova && partida.semente === semente && partida.modo === modo.id && partida.imagem === imagem.id) {
-    return; // é a mesma partida, que continua como está aqui
+    juntarPartida(partida); // é a mesma: soma o que cada lado montou enquanto estavam separados
+    return;
   }
   if (foto) {
     usarFoto(foto);
@@ -393,6 +400,26 @@ function receberPartida({ nova, partida }) {
   const escolhida = foto ? { id: 'foto', nome: 'Foto do grupo', arquivo: fotoUrl } : IMAGENS.find(i => i.id === partida.imagem);
   comecar(recebido, escolhida, nova ? null : partida, nova ? partida.semente : null);
   desenharSala();
+}
+
+// O jogo chama quando monta algo que vale para todos. Quem entrou conta ao anfitrião, e o
+// anfitrião conta a todos. Longe do anfitrião, a jogada não vai a lugar nenhum: ao voltar,
+// juntarPartida() a manda. A semente diz de que partida ela é.
+function jogou(jogada) {
+  if (!emGrupo()) return;
+  const mensagem = { tipo: 'jogada', semente, por: sala.lugar, jogada };
+  const para = sala.lugar === 0 ? ligadas() : ligadas().filter(l => l.com === 0);
+  for (const l of para) enviar(l, mensagem);
+}
+
+// O anfitrião confere quem jogou pela ligação por onde a jogada chegou, e a repassa aos outros
+// só se ela mudou alguma coisa: se não mudou, eles já a receberam dele
+function receberJogada(l, { semente: dela, por, jogada }) {
+  if (!emGrupo() || dela !== semente) return;
+  if (sala.lugar === 0) por = l.com;
+  else if (!Number.isInteger(por) || por < 0 || por >= VAGAS) return;
+  if (!aplicarJogada(jogada, corDe(por)) || sala.lugar !== 0) return;
+  for (const outra of ligadas()) if (outra !== l) enviar(outra, { tipo: 'jogada', semente, por, jogada });
 }
 
 // Enquanto um monta, a tela dos outros não pode apagar, porque isso derruba a ligação

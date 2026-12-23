@@ -319,6 +319,22 @@
       }
     }
 
+    /* A peça que acabou de encaixar no quadro brilha na cor de quem a encaixou */
+    .clarao {
+      fill: none;
+      pointer-events: none;
+      stroke: var(--cor, #22ff1e);
+      stroke-width: 3px;
+      stroke-linejoin: round;
+      animation: clarao 0.9s ease-in both;
+    }
+
+    @keyframes clarao {
+      to {
+        opacity: 0;
+      }
+    }
+
     /* Durante as animações da mesa as sombras somem: desfocar dezenas delas a cada quadro pesa */
     .animando .sombra {
       display: none;
@@ -946,6 +962,7 @@
       <image id="imagemBorda" preserveAspectRatio="none" clip-path="url(#corteBorda)" />
       <image id="imagemEncaixadas" preserveAspectRatio="none" clip-path="url(#corteEncaixadas)" />
       <path id="linhasEncaixadas" />
+      <g id="claroes"></g>
       <rect id="contornoBorda" />
       <g clip-path="url(#corteQuadro)">
         <g transform="rotate(20)">
@@ -1650,6 +1667,7 @@
       escalaMiniatura = ALTURA_MINIATURA / maior;
       $('bandeja').replaceChildren();
       $('soltas').replaceChildren();
+      $('claroes').replaceChildren();
     }
 
     // ------------------------------------------------------------- Layout
@@ -1903,6 +1921,8 @@
       const g = gesto;
       if (g.erguida) {
         terminarGesto();
+        // Outro aparelho a encaixou enquanto ela voava até o quadro: ela já está lá
+        if (posicoes[g.id]?.onde === 'quadro') return;
         if (g.origem === 'bandeja') porNaBandeja(g.id, g.antesDe && g.antesDe.isConnected ? g.antesDe : null);
         else if (g.origem === 'grade') mostrarNaGrade(g.id);
         else porNaMesa(g.id, g.antes.dx, g.antes.dy);
@@ -1958,13 +1978,60 @@
     function encaixar(id) {
       const [x, y] = caixaComFolga(pecas[id]);
       pousar(x, y, () => {
-        posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
-        encaixadas.push(id);
-        desenharEncaixadas();
-        atualizarBotoes();
-        if (encaixadas.length === pecas.length) comemorar();
-        salvarPartida();
+        if (posicoes[id].onde === 'quadro') return; // outro aparelho a encaixou primeiro
+        porNoQuadro(id);
+        jogou({ tipo: 'encaixe', id });
       });
+    }
+
+    function porNoQuadro(id, cor = '') {
+      posicoes[id] = { onde: 'quadro', dx: 0, dy: 0 };
+      encaixadas.push(id);
+      desenharEncaixadas();
+      const clarao = elemento('path', { class: 'clarao', d: pecas[id].d });
+      if (cor) clarao.style.setProperty('--cor', cor);
+      clarao.addEventListener('animationend', () => clarao.remove());
+      $('claroes').append(clarao);
+      atualizarBotoes();
+      if (encaixadas.length === pecas.length) comemorar();
+      salvarPartida();
+    }
+
+    // ------------------------------------------------------------ Em grupo
+    // Numa sala, no encaixe e no mosaico, só o que vai para o quadro passa de um aparelho
+    // para outro: a bandeja e a mesa de cada um são só dele. Encaixar só soma, então dois
+    // aparelhos nunca discordam, mesmo que encaixem a mesma peça ao mesmo tempo.
+
+    // Uma peça encaixada em outro aparelho, na cor dele. Se ela estava na mão de quem joga
+    // aqui, voa até o lugar. Diz se mudou alguma coisa, para o anfitrião repassar aos outros.
+    function aplicarJogada(jogada, cor) {
+      const id = jogada?.id;
+      if (ehTroca() || ehLivre() || jogada?.tipo !== 'encaixe' || !Number.isInteger(id) ||
+        !pecas[id] || posicoes[id].onde === 'quadro') return false;
+      if (gesto?.id === id && gesto.erguida) {
+        // Ainda no dedo; se o dedo já soltou, ela está voando para o mesmo lugar
+        if (gesto.ponteiro !== null) {
+          $('bandeja').classList.remove('alvo');
+          document.body.classList.remove('arrastando');
+          pousar(...caixaComFolga(pecas[id]).slice(0, 2), () => { });
+        }
+      } else if (gesto?.id === id) {
+        gesto.id = gesto.mini = null; // o dedo na bandeja passa a só rolar
+      }
+      miniaturaDe(id)?.remove();
+      soltaDe(id)?.remove();
+      ligarRelogio();
+      porNoQuadro(id, cor);
+      return true;
+    }
+
+    // De volta à mesma partida depois de uma queda: cada lado fica com o que os dois encaixaram
+    function juntarPartida(partida) {
+      if (ehTroca() || ehLivre()) return;
+      const daqui = encaixadas.filter(id => !partida.encaixadas.includes(id));
+      // Não se sabe quem encaixou as que faltavam aqui, então elas brilham em branco
+      for (const id of partida.encaixadas) aplicarJogada({ tipo: 'encaixe', id }, 'white');
+      for (const id of daqui) jogou({ tipo: 'encaixe', id });
     }
 
     // ------------------------------------------------------------- Colmeia
