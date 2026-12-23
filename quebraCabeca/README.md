@@ -53,7 +53,7 @@ O botão **Conectar**, no alto, junta até 6 aparelhos no mesmo quebra-cabeça. 
 
 - **Criar a sala:** o quebra-cabeça que está na tela passa a ser o da sala. Aparecem um código de 4 letras e um QR code. A sala continua aberta para quem chegar depois, mesmo com a janela fechada; o código e o QR code ficam no mesmo botão.
 - **Entrar:** aponte a câmera para o QR code, ou toque em **Conectar** e digite o código. Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho; entre pelo código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. Enquanto a foto chega, o jogo mostra "Recebendo a imagem…" com a porcentagem. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.
-- **Cores:** cada um ganha uma cor, que aparece nas bolinhas do botão **Conectar**, na peça que arrasta e no brilho do que monta. Quem monta sozinho continua com o verde.
+- **Cores:** cada um tem uma cor, que aparece nas bolinhas do botão **Conectar**, na peça que arrasta e no brilho do que monta. Ela se escolhe no alto da janela do **Conectar**, em **Sua cor**, e fica guardada no aparelho: vale também para quem monta sozinho. Sem escolha, quem monta sozinho fica com o verde, e numa sala cada lugar tem a sua. Na sala não há duas cores iguais: a de outra pessoa aparece apagada, e quem pede uma que já foi pegada fica com a que tinha (quem criou a sala decide).
 - **Quem escolhe:** só quem criou a sala troca a imagem, o modo ou começa um jogo novo, e todos acompanham.
 
 Para um não atrapalhar o outro, só passa para os outros aparelhos o que foi montado. A bandeja, a mesa, o zoom e a arrumação de cada um são só dele.
@@ -153,6 +153,7 @@ O código fica dividido em dois arquivos:
 | `LADO_DA_FOTO` | Resolução máxima da foto do aparelho |
 | `SERVIDOR` (em `../comum/conexao.js`) | O endereço do servidor de salas; vazio esconde o botão **Conectar** |
 | `VAGAS` (em `emGrupo.js`) | Quantos aparelhos cabem numa sala (o servidor aceita até 6) |
-| `CORES` (em `emGrupo.js`) | A cor de cada lugar da sala |
+| `PALETA` (em `emGrupo.js`) | As cores que dá para escolher, com o nome de cada uma; a primeira é a de quem monta sozinho sem ter escolhido |
+| `CORES` (em `emGrupo.js`) | A cor de cada lugar da sala, para quem não escolheu |
 
 O desenho do dente fica em `gerarEncaixe`: `DENTE` é o tamanho e `VARIACAO` é o quanto cada um pode fugir do padrão.

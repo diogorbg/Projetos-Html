@@ -741,6 +741,42 @@
       background-color: #ffc107;
     }
 
+    /* A cor de quem joga aqui: a marcada tem um anel branco; a de outra pessoa da sala fica
+       apagada e não se escolhe */
+    #suaCor {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-top: 12px;
+    }
+
+    #cores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    dialog .amostra,
+    dialog .amostra:hover {
+      width: 32px;
+      min-height: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      background-color: var(--cor);
+    }
+
+    dialog .amostra[aria-pressed="true"] {
+      outline: 3px solid white;
+      outline-offset: 2px;
+    }
+
+    dialog .amostra:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
     #escolherSala,
     #salaAberta {
       display: grid;
@@ -1051,6 +1087,10 @@
       <div class="topo">
         <h2 id="tituloSala">Montar em grupo</h2>
         <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
+      </div>
+      <div id="suaCor" role="group" aria-labelledby="tituloCor">
+        <span id="tituloCor">Sua cor:</span>
+        <div id="cores"></div>
       </div>
       <div id="escolherSala">
         <p>Até 6 pessoas montam o mesmo quebra-cabeça, cada uma no seu aparelho.</p>
@@ -2390,6 +2430,12 @@
       if (!ehTroca()) return null;
       trocasVistas[lugar] = 0;
       return { tipo: 'seguras', seguras: [...seguras] };
+    }
+
+    // Alguém da sala trocou de cor: o que já estava na cor dele passa para a nova
+    function coresMudaram() {
+      marcarSeguras();
+      if (terminado) mostrarPlacarGrupo();
     }
 
     // As peças que ele segurava ficam livres
