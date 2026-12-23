@@ -8,6 +8,15 @@ workers_dev = true
 name = "SALAS"
 class_name = "Sala"
 
+# Cada endereço que pede para entrar tem um Porteiro, que conta os códigos errados
+[[durable_objects.bindings]]
+name = "PORTEIROS"
+class_name = "Porteiro"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Sala"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Porteiro"]

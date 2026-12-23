@@ -9,6 +9,9 @@
 // O segredo é sorteado por cada aparelho e marca o lugar dele. Com ele, quem perdeu a conexão
 // volta para o mesmo lugar, e um aparelho a mais não entra.
 //
+// Quem erra muitos códigos seguidos fica um tempo sem poder entrar em salas novas para ele
+// (o Porteiro, no fim do arquivo), para ninguém achar a sala dos outros tentando códigos.
+//
 // As ligações são em estrela: quem criou a sala fica no lugar 0, o anfitrião, e cada um que
 // entra é apresentado só a ele. Com duas vagas, como no Jogo do Pontinho, dá no mesmo que antes.
 //
@@ -40,9 +43,15 @@ const TAMANHO_MAXIMO = 16 * 1024;     // os dados de conexão têm cerca de 1 KB
 const SUBSTITUIDA = 4000;
 const NAO_EXISTE = 4404;
 const CHEIA = 4409;
+const MUITAS_TENTATIVAS = 4429;
+
+// Entradas recusadas (sala que não existe ou cheia) que um endereço pode ter na janela de tempo.
+// Passado o limite, ele só volta às salas onde já tem lugar, até as recusas antigas saírem da janela.
+const ERROS_PERMITIDOS = 10;
+const JANELA_ERROS = 10 * 60 * 1000;
 
 export default {
-  async fetch(pedido, env) {
+  async fetch(pedido, env, ctx) {
     const url = new URL(pedido.url);
     if (pedido.headers.get('Upgrade') !== 'websocket') {
       return new Response('Servidor de salas dos jogos em vários aparelhos.');
@@ -54,8 +63,8 @@ export default {
     const segredo = url.searchParams.get('segredo') || '';
     if (!SEGREDO.test(segredo)) return new Response('Pedido inválido.', { status: 400 });
 
-    const entrar = (codigo, nova, vagas = '') => env.SALAS.get(env.SALAS.idFromName(codigo))
-      .fetch(`https://sala/?${new URLSearchParams({ codigo, segredo, nova, vagas })}`, { headers: pedido.headers });
+    const entrar = (codigo, nova, vagas = '', bloqueado = false) => env.SALAS.get(env.SALAS.idFromName(codigo))
+      .fetch(`https://sala/?${new URLSearchParams({ codigo, segredo, nova, vagas, bloqueado })}`, { headers: pedido.headers });
 
     if (url.pathname === '/nova') {
       const pedidas = Number(url.searchParams.get('vagas') || VAGAS_PADRAO);
@@ -69,9 +78,27 @@ export default {
       return new Response('Nenhum código livre.', { status: 503 });
     }
     const sala = url.pathname.match(CODIGO);
-    return sala ? entrar(sala[1], false) : new Response('Não encontrado.', { status: 404 });
+    if (!sala) return new Response('Não encontrado.', { status: 404 });
+
+    const porteiro = env.PORTEIROS.get(env.PORTEIROS.idFromName(endereco(pedido)));
+    const resposta = await entrar(sala[1], false, '', await porteiro.bloqueado());
+    const recusa = Number(resposta.headers.get('X-Recusa'));
+    if (recusa === NAO_EXISTE || recusa === CHEIA) ctx.waitUntil(porteiro.errou());
+    return new Response(null, { status: 101, webSocket: resposta.webSocket });
   }
 };
+
+// Quem pede: o endereço IPv4 inteiro, ou os primeiros 64 bits do IPv6, porque uma casa costuma
+// receber um bloco inteiro deles e poderia trocar de endereço a cada tentativa
+function endereco(pedido) {
+  const ip = pedido.headers.get('CF-Connecting-IP') || 'local';
+  if (!ip.includes(':')) return ip;
+  const [inicio, fim = ''] = ip.split('::');
+  const partes = inicio.split(':').filter(Boolean);
+  const resto = fim.split(':').filter(Boolean);
+  const cheio = [...partes, ...Array(Math.max(0, 8 - partes.length - resto.length)).fill('0'), ...resto];
+  return cheio.slice(0, 4).map(p => p.toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
 
 function sortearCodigo() {
   const sorteio = crypto.getRandomValues(new Uint32Array(TAMANHO_CODIGO));
@@ -89,9 +116,13 @@ export class Sala extends DurableObject {
   }
 
   async fetch(pedido) {
-    const { codigo, segredo, nova, vagas: pedidas } = Object.fromEntries(new URL(pedido.url).searchParams);
+    const { codigo, segredo, nova, vagas: pedidas, bloqueado } = Object.fromEntries(new URL(pedido.url).searchParams);
     const guardado = await this.ctx.storage.get(['lugares', 'vagas', 'tentativa']);
     const lugares = guardado.get('lugares') || []; // o segredo de cada jogador
+    // Bloqueado, só volta quem já tem lugar. A resposta é a mesma exista a sala ou não
+    if (bloqueado === 'true' && !lugares.includes(segredo)) {
+      return this.recusar(MUITAS_TENTATIVAS, 'Muitas tentativas.');
+    }
     if (nova === 'true' && lugares.length) return new Response('Código em uso.', { status: 409 });
     if (nova !== 'true' && !lugares.length) return this.recusar(NAO_EXISTE, 'A sala não existe.');
     // As salas criadas antes de haver vagas não as guardaram, e eram de dois
@@ -130,11 +161,12 @@ export class Sala extends DurableObject {
     return this.ctx.getWebSockets(String(lugar)).filter(c => c.readyState === WebSocket.OPEN);
   }
 
+  // O número vai também num cabeçalho, para a entrada saber que foi recusada e contar ao Porteiro
   recusar(numero, motivo) {
     const { 0: cliente, 1: servidor } = new WebSocketPair();
     servidor.accept();
     servidor.close(numero, motivo);
-    return new Response(null, { status: 101, webSocket: cliente });
+    return new Response(null, { status: 101, webSocket: cliente, headers: { 'X-Recusa': String(numero) } });
   }
 
   // O que um aparelho manda vai, com "de" acrescentado, para o lugar em "para". O aviso
@@ -169,6 +201,29 @@ export class Sala extends DurableObject {
   // Passada a validade, a sala some e o código volta a ficar livre
   async alarm() {
     for (const conexao of this.ctx.getWebSockets()) conexao.close(NAO_EXISTE, 'A sala expirou.');
+    await this.ctx.storage.deleteAll();
+  }
+}
+
+// Um Porteiro para cada endereço: guarda quando ele teve uma entrada recusada
+export class Porteiro extends DurableObject {
+  async recentes() {
+    const desde = Date.now() - JANELA_ERROS;
+    return ((await this.ctx.storage.get('erros')) || []).filter(quando => quando > desde);
+  }
+
+  async bloqueado() {
+    return (await this.recentes()).length >= ERROS_PERMITIDOS;
+  }
+
+  async errou() {
+    const erros = [...(await this.recentes()), Date.now()].slice(-ERROS_PERMITIDOS);
+    await this.ctx.storage.put('erros', erros);
+    await this.ctx.storage.setAlarm(Date.now() + JANELA_ERROS);
+  }
+
+  // Sem erros na janela, o Porteiro esquece o endereço
+  async alarm() {
     await this.ctx.storage.deleteAll();
   }
 }

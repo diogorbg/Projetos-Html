@@ -32,7 +32,8 @@ const CORES = ['#3d8bff', '#ff8a1e', '#ff4fa3', '#b46bff', '#ffd21e', '#19d3da']
 const RECUSAS = {                      // números que o servidor usa ao fechar a conexão
   4000: 'Esta sala foi aberta em outra aba.',
   4404: 'Essa sala não existe ou já acabou. Confira o código.',
-  4409: 'Essa sala já está cheia.'
+  4409: 'Essa sala já está cheia.',
+  4429: 'Muitas tentativas com códigos que não existem. Espere alguns minutos e tente de novo.'
 };
 
 let sala = null;        // { codigo, segredo, lugar, recebeu, presentes }
@@ -485,7 +486,7 @@ function textoDaSala() {
   if (!sala.codigo) return sala.lugar === 0 ? 'Criando a sala…' : 'Entrando na sala…';
   if (sala.lugar === 0) {
     return (temLink() ? 'Para entrar, aponte a câmera do outro aparelho para o QR code, ou toque em "Conectar" nele e digite o código.'
-      : 'Para entrar, toque em "Conectar" no outro aparelho e digite o código.') + ' Usem o mesmo Wi-Fi.';
+      : 'Para entrar, toque em "Conectar" no outro aparelho e digite o código.') + ' Funciona melhor no mesmo Wi-Fi.';
   }
   return sala.recebeu ? 'Esperando o aparelho de quem criou a sala voltar…' : 'Esperando o aparelho de quem criou a sala…';
 }

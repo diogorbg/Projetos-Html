@@ -49,7 +49,7 @@ No modo **sem borda**, a volta do quadro também tem dentes, todos para fora. As
 
 ## Montar em grupo
 
-O botão **Conectar**, no alto, junta até 6 aparelhos no mesmo quebra-cabeça. Os aparelhos precisam estar no mesmo Wi-Fi (ou um deles servindo de roteador para os outros), porque as peças vão direto de um para o outro.
+O botão **Conectar**, no alto, junta até 6 aparelhos no mesmo quebra-cabeça. As peças vão direto de um aparelho para o outro pela internet, então eles não precisam estar na mesma rede: um no Wi-Fi e outro no 4G também se acham. Funciona melhor no mesmo Wi-Fi, porque algumas redes não deixam essa ligação direta acontecer, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular. Se os aparelhos não se ligarem, ponham todos no mesmo Wi-Fi, ou usem um celular como roteador para os outros.
 
 - **Criar a sala:** o quebra-cabeça que está na tela passa a ser o da sala. Aparecem um código de 4 letras e um QR code. A sala continua aberta para quem chegar depois, mesmo com a janela fechada; o código e o QR code ficam no mesmo botão.
 - **Entrar:** aponte a câmera para o QR code, ou toque em **Conectar** e digite o código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. Enquanto a foto chega, o jogo mostra "Recebendo a imagem…" com a porcentagem. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.

@@ -127,7 +127,7 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 
 ### Para jogar
 
-1. Conecte os dois celulares no **mesmo Wi-Fi**, com internet.
+1. Os dois celulares precisam de internet. Funciona melhor com os dois no **mesmo Wi-Fi**, mas um no Wi-Fi e outro no 4G também costumam se achar.
 2. Em um deles, abra as opções, escolha o tabuleiro e toque em **Dois celulares** e em **Criar sala**.
 3. No outro, aponte a câmera para o QR code. Também dá para abrir o jogo, tocar em **Dois celulares** e digitar o código de 4 letras ou números.
 
@@ -173,8 +173,8 @@ Com isso, não há jogada perdida para recuperar: depois de uma queda, basta os 
 ### Limites
 
 - **Internet:** é necessária para os celulares se encontrarem e para voltarem de uma queda. Durante a partida, a conversa é só entre os dois.
-- **Rede:** alguns Wi-Fis, como os de visitantes e de empresas, não deixam um aparelho falar com o outro. Nesse caso, use o roteador pessoal de um dos celulares.
-- **Distância:** o modo foi feito para jogar lado a lado. Não há um servidor que repasse as jogadas quando a ligação direta não é possível, então jogar de redes diferentes pode não funcionar.
+- **Rede:** algumas redes, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular, não deixam um aparelho falar com o outro. Nesse caso, ponham os dois no mesmo Wi-Fi, ou usem o roteador pessoal de um dos celulares.
+- **Distância:** o modo foi feito para jogar lado a lado. Não há um servidor que repasse as jogadas quando a ligação direta não é possível, então, de redes diferentes, às vezes a ligação não acontece.
 
 ### Usar o seu próprio servidor
 

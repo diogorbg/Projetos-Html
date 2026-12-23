@@ -1,8 +1,14 @@
 # Servidor de salas
 
-Apresenta os aparelhos uns aos outros, para jogar em mais de um: o Jogo do Pontinho em dois celulares e o Quebra-Cabeça montado em grupo. Depois que eles se ligam, a conversa é direta, pela rede local, e o servidor não participa da partida. Ele guarda só o código da sala e a marca de cada jogador, por até 4 horas.
+Apresenta os aparelhos uns aos outros, para jogar em mais de um: o Jogo do Pontinho em dois celulares e o Quebra-Cabeça montado em grupo. Depois que eles se ligam, a conversa vai direto de um aparelho ao outro, e o servidor não participa da partida. Ele guarda só o código da sala e a marca de cada jogador, por até 4 horas.
 
 Uma sala tem de 2 a 6 vagas, escolhidas por quem a cria; sem escolha, são 2, como no Pontinho. Quem cria a sala é o anfitrião, e cada um que entra é apresentado só a ele: as ligações formam uma estrela, com o anfitrião no meio.
+
+## Códigos errados
+
+Para ninguém achar a sala dos outros tentando códigos, cada endereço pode ter 10 entradas recusadas (sala que não existe ou cheia) a cada 10 minutos. Passado esse limite, o servidor responde "muitas tentativas" a qualquer código, exista a sala ou não, até as recusas antigas saírem da janela. Quem já tem lugar numa sala continua podendo voltar para ela, e criar sala continua livre. No IPv6, contam juntos os endereços do mesmo bloco /64, que costuma ser o de uma casa inteira.
+
+Quem conta é o `Porteiro`, um Durable Object para cada endereço, que guarda só os horários das recusas e se apaga quando a janela passa. Os números ficam em `ERROS_PERMITIDOS` e `JANELA_ERROS`, no `sala.js`.
 
 ## Publicar
 

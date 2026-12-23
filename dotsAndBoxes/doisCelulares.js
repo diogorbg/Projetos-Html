@@ -17,7 +17,8 @@ const INTERVALO_PING = 30000;     // para a rede não derrubar quem espera
 const RECUSAS = {                 // números que o servidor usa ao fechar a conexão
   4000: 'Esta sala foi aberta em outra aba.',
   4404: 'Essa sala não existe ou já acabou. Confira o código.',
-  4409: 'Essa sala já tem dois jogadores.'
+  4409: 'Essa sala já tem dois jogadores.',
+  4429: 'Muitas tentativas com códigos que não existem. Espere alguns minutos e tente de novo.'
 };
 
 let sala = null;        // { codigo, segredo, lugar, versao, modo, automatico, comeca, iniciais, jogadas, automaticas }
@@ -296,8 +297,8 @@ function textoDaSala() {
   if (!sala.codigo) return 'Criando a sala…';
   if (emSala()) return 'Esperando o outro celular voltar…';
   if (sala.lugar === 1) return 'Esperando o outro celular…';
-  return temLink() ? 'Aponte a câmera do outro celular para o QR code ou digite o código nele. Usem o mesmo Wi-Fi.'
-    : 'No outro celular, toque em "Dois celulares" e digite este código. Usem o mesmo Wi-Fi.';
+  return temLink() ? 'Aponte a câmera do outro celular para o QR code ou digite o código nele. Funciona melhor no mesmo Wi-Fi.'
+    : 'No outro celular, toque em "Dois celulares" e digite este código. Funciona melhor no mesmo Wi-Fi.';
 }
 
 const temLink = () => location.protocol.startsWith('http');
