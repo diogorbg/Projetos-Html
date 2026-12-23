@@ -825,7 +825,8 @@
     const TEMPO_LINHAS = 3000;
     // Na colmeia, a largura da moldura em volta da grade, que mostra a imagem nas cores reais
     const MOLDURA = 16;
-    // Na montagem livre, um dedo que cai no vazio pega a peça que estiver até esta distância (px)
+    // Um clique ou toque que cai no vazio pega a peça que estiver até esta distância (px),
+    // em todos os modos, com dedo ou mouse
     const TOLERANCIA_TOQUE = 15;
 
     const MODOS = [
@@ -1512,7 +1513,9 @@
         return;
       }
       if (gesto || e.button > 0) return;
-      const g = e.target.closest('.solta');
+      // Se errou a peça por pouco, pega ela mesmo
+      const alvo = e.target.closest('.solta') ? e.target : pecaPerto(e.clientX, e.clientY, '.solta');
+      const g = alvo && alvo.closest('.solta');
       if (!g) return;
       e.preventDefault();
       gesto = { ponteiro: e.pointerId, origem: ehTroca() ? 'grade' : 'mesa', id: Number(g.dataset.id) };
@@ -2112,9 +2115,9 @@
         return;
       }
       e.preventDefault();
-      // O dedo é largo e cobre o que está embaixo: se errou a peça por pouco, pega ela mesmo
+      // Se errou a peça por pouco (com o dedo ou o mouse), pega ela mesmo
       let alvo = e.target;
-      if (!mouse && !toques.size && !alvo.closest('.grupo')) alvo = pecaPerto(e.clientX, e.clientY) || alvo;
+      if (!toques.size && !alvo.closest('.grupo')) alvo = pecaPerto(e.clientX, e.clientY, '.grupo') || alvo;
       const el = alvo.closest('.grupo');
       const grupo = el && !toques.size ? grupos.find(g => g.el === el) : null;
       if (grupo) {
@@ -2132,14 +2135,14 @@
       }
     }
 
-    // A área de toque da peça mais perto de (x, y), a até TOLERANCIA_TOQUE px. Procura em
-    // anéis cada vez maiores em volta do ponto, então a primeira achada é a mais próxima.
-    function pecaPerto(x, y) {
+    // A área de toque da peça (dentro de `dono`) mais perto de (x, y), a até TOLERANCIA_TOQUE px.
+    // Procura em anéis cada vez maiores em volta do ponto, então a primeira achada é a mais próxima.
+    function pecaPerto(x, y, dono) {
       for (let r = 3; r <= TOLERANCIA_TOQUE; r += 3) {
         for (let k = 0; k < 16; k++) {
           const a = k * Math.PI / 8;
           const el = document.elementFromPoint(x + r * Math.cos(a), y + r * Math.sin(a));
-          if (el && el.classList.contains('toque') && el.closest('.grupo')) return el;
+          if (el && el.classList.contains('toque') && el.closest(dono)) return el;
         }
       }
       return null;
