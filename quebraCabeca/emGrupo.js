@@ -289,8 +289,10 @@ function escolherCor(cor) {
   desenharSala();
 }
 
+// Sem a fileira na página (um quebraCabeca.html antigo, ainda no cache, com este arquivo já
+// novo), o jogo segue sem escolha de cor
 function prepararCores() {
-  $('cores').replaceChildren(...PALETA.map(({ cor, nome }) => {
+  $('cores')?.replaceChildren(...PALETA.map(({ cor, nome }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'amostra';
@@ -306,7 +308,7 @@ function prepararCores() {
 function desenharCores() {
   const minha = minhaCor();
   const ocupadas = sala?.lugar != null ? coresDosOutros(sala.lugar) : [];
-  for (const b of $('cores').children) {
+  for (const b of $('cores')?.children ?? []) {
     const { cor, nome } = b.dataset, deOutro = ocupadas.includes(cor);
     b.setAttribute('aria-pressed', String(cor === minha));
     b.disabled = deOutro;
