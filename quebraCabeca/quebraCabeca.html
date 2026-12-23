@@ -308,8 +308,23 @@
       opacity: 0;
     }
 
-    .grupo.encaixou .borda {
+    .grupo.encaixou .borda,
+    .celula.encaixou .borda {
       animation: encaixou 0.6s ease-out;
+    }
+
+    /* Na colmeia, numa sala: a peça que outro jogador segura fica com a cor dele e não se pega */
+    .celula.segura {
+      cursor: not-allowed;
+    }
+
+    .celula.segura .borda {
+      stroke: var(--corDono);
+      stroke-width: 3px;
+    }
+
+    .celula.segura image {
+      opacity: 0.7;
     }
 
     @keyframes encaixou {
@@ -1363,6 +1378,10 @@
     let fotoDados = null;     // a mesma foto, como endereço data:, para mandar a outro aparelho
     let grupos = [];          // na montagem livre: { pecas, tx, ty, r, el } das peças unidas
     let unioesEsperando = []; // na montagem livre, numa sala: uniões de outro aparelho que esperam um grupo ficar livre
+    let seguras = new Map();  // na colmeia, numa sala: peça → lugar de quem a segura (o anfitrião decide)
+    let trocasVistas = {};    // na colmeia, no anfitrião: por lugar, o número da última troca que ele decidiu
+    let trocasEnviadas = 0;   // na colmeia, nos outros: as trocas mandadas ao anfitrião
+    let trocaPendente = 0;    // o número da última, até o anfitrião contar que a decidiu
     let camera = null;        // na montagem livre: { cx, cy, k }, o centro da vista e px por unidade
     let cameraNoSvg = null;   // durante um gesto na mesa: a câmera que ficou no viewBox
     let geracao = 0;          // muda a cada partida, e as animações da anterior param
@@ -1774,9 +1793,11 @@
       const g = alvo && alvo.closest('.solta');
       if (!g) return;
       e.preventDefault();
+      if (ehTroca() && !podePegarNaGrade(Number(g.dataset.id))) return;
       gesto = { ponteiro: e.pointerId, origem: ehTroca() ? 'grade' : 'mesa', id: Number(g.dataset.id) };
       $('jogo').setPointerCapture(e.pointerId);
       erguer(e);
+      if (ehTroca()) jogarNaColmeia({ tipo: 'pegou', id: gesto.id });
     }
 
     // A peça sai da bandeja ou da mesa e passa a seguir o ponteiro, no tamanho real.
@@ -1925,7 +1946,10 @@
         // Outro aparelho a encaixou enquanto ela voava até o quadro: ela já está lá
         if (posicoes[g.id]?.onde === 'quadro') return;
         if (g.origem === 'bandeja') porNaBandeja(g.id, g.antesDe && g.antesDe.isConnected ? g.antesDe : null);
-        else if (g.origem === 'grade') mostrarNaGrade(g.id);
+        else if (g.origem === 'grade') {
+          mostrarNaGrade(g.id);
+          jogarNaColmeia({ tipo: 'soltou', id: g.id });
+        }
         else porNaMesa(g.id, g.antes.dx, g.antes.dy);
         atualizarBotoes();
       }
@@ -2006,7 +2030,13 @@
 
     // Uma jogada de outro aparelho, que aparece aqui na cor dele. Diz se mudou alguma coisa (ou
     // vai mudar, se espera um grupo ficar livre), para o anfitrião repassar aos outros.
-    function aplicarJogada(jogada, cor) {
+    function aplicarJogada(jogada, cor, por) {
+      if (ehTroca()) {
+        if (anfitriao()) decidirNaColmeia(jogada, por);
+        else if (jogada?.tipo === 'seguras') receberSeguras(jogada.seguras);
+        else if (jogada?.tipo === 'grade') receberGrade(jogada);
+        return false; // o anfitrião não repassa: ele conta a todos como ficou
+      }
       if (ehLivre()) {
         const ids = jogada?.pecas;
         return jogada?.tipo === 'uniao' && Array.isArray(ids) &&
@@ -2051,7 +2081,13 @@
         }
         return;
       }
-      if (ehTroca()) return;
+      if (ehTroca()) {
+        // Quem decide as trocas é o anfitrião: a grade dele vale, e a conta das trocas recomeça
+        trocasEnviadas = trocaPendente = 0;
+        if ($('mensagem').textContent === SEM_LIGACAO) avisar('');
+        receberGrade(partida, 'white'); // não se sabe quem trocou
+        return;
+      }
       const daqui = encaixadas.filter(id => !partida.encaixadas.includes(id));
       // Não se sabe quem encaixou as que faltavam aqui, então elas brilham em branco
       for (const id of partida.encaixadas) aplicarJogada({ tipo: 'encaixe', id }, 'white');
@@ -2078,7 +2114,7 @@
 
     // Destaca a peça que vai trocar de lugar com a arrastada
     function marcarAlvo(vaga) {
-      const id = vaga >= 0 && lugares[vaga] !== gesto.id ? lugares[vaga] : null;
+      const id = vaga >= 0 && lugares[vaga] !== gesto.id && !seguraPorOutro(lugares[vaga]) ? lugares[vaga] : null;
       if (id === gesto.alvo) return;
       const antigo = $('soltas').querySelector('.alvo');
       if (antigo) antigo.classList.remove('alvo');
@@ -2102,7 +2138,7 @@
       const id = g.id;
       const origem = lugares.indexOf(id);
       const vaga = vagaSob(g);
-      const destino = vaga < 0 ? origem : vaga;
+      const destino = vaga < 0 || seguraPorOutro(lugares[vaga]) ? origem : vaga;
       const alvo = $('soltas').querySelector('.alvo');
       if (alvo) alvo.classList.remove('alvo');
 
@@ -2124,22 +2160,170 @@
             { transform: `translate(${posicoes[outra].dx}px, ${posicoes[outra].dy}px)` }
           ], { duration: 180, easing: 'ease-out' });
         }
+        // Numa sala, quem decide é o anfitrião: a troca de quem entrou vale aqui até ele responder
+        if (anfitriao()) contarGrade(0);
+        else if (convidado() && jogou({ tipo: 'troca', id, vaga: destino, n: trocasEnviadas + 1 })) {
+          trocaPendente = ++trocasEnviadas;
+        }
       }
+      jogarNaColmeia({ tipo: 'soltou', id });
       posicionar(id);
       salvarPartida();
 
       const [x, y] = caixaComFolga(pecas[id]);
       pousar(x + posicoes[id].dx, y + posicoes[id].dy, () => {
+        if (terminado) return;
         mostrarNaGrade(id);
-        if (lugares.every((p, i) => p === i)) {
-          // Montado: a grade vira a imagem inteira, como nos outros modos
-          $('soltas').replaceChildren();
-          encaixadas = pecas.map(p => p.id);
-          desenharEncaixadas();
-          comemorar();
-          salvarPartida();
-        }
+        // Quem entrou numa sala só vê montado quando o anfitrião confirma
+        if (!convidado() && lugares.every((p, i) => p === i)) montarColmeia();
       });
+    }
+
+    // Montado: a grade vira a imagem inteira, como nos outros modos
+    function montarColmeia() {
+      if (gesto) cancelarGesto();
+      $('soltas').replaceChildren();
+      encaixadas = pecas.map(p => p.id);
+      desenharEncaixadas();
+      comemorar();
+      salvarPartida();
+    }
+
+    // ----------------------------------------------------- Colmeia em grupo
+    // As trocas mudam o que os outros montaram, então numa sala a grade é uma só, e o anfitrião
+    // decide. Quem pega uma peça avisa, e para os outros ela fica na cor dele e não se pega nem
+    // recebe outra por cima. Quem entrou troca na hora, manda a troca ao anfitrião e espera:
+    // ele a aceita, ou a recusa se alguém segurava uma das peças, e conta a todos como a grade
+    // ficou. Enquanto espera, quem entrou ignora a grade que chega, que ainda não tem a troca dele.
+    const SEM_LIGACAO = 'Sem ligação com quem criou a sala. Espere voltar para trocar peças.';
+
+    function seguraPorOutro(id) {
+      const dono = seguras.get(id);
+      return dono !== undefined && dono !== meuLugar();
+    }
+
+    function podePegarNaGrade(id) {
+      if (seguraPorOutro(id)) return false;
+      if (convidado() && !juntos()) {
+        avisar(SEM_LIGACAO);
+        return false;
+      }
+      return true;
+    }
+
+    // Pegar e soltar: o anfitrião decide na hora; os outros contam a ele
+    function jogarNaColmeia(jogada) {
+      if (anfitriao()) decidirNaColmeia(jogada, 0);
+      else if (convidado()) jogou(jogada);
+    }
+
+    function decidirNaColmeia(jogada, por) {
+      const id = jogada?.id;
+      if (!Number.isInteger(id) || !pecas[id]) return;
+      if (jogada.tipo === 'pegou') {
+        // Quem pegou primeiro fica com ela; o outro fica sabendo pela lista e a larga
+        if (!seguras.has(id)) seguras.set(id, por);
+        contarSeguras();
+      } else if (jogada.tipo === 'soltou') {
+        if (seguras.get(id) === por) seguras.delete(id);
+        contarSeguras();
+      } else if (jogada.tipo === 'troca') {
+        decidirTroca(jogada, por);
+      }
+    }
+
+    function decidirTroca({ id, vaga, n }, por) {
+      if (Number.isInteger(n)) trocasVistas[por] = Math.max(trocasVistas[por] || 0, n);
+      const origem = lugares.indexOf(id), outra = lugares[vaga];
+      const livre = p => !seguras.has(p) || seguras.get(p) === por;
+      if (!terminado && Number.isInteger(vaga) && outra !== undefined && origem !== vaga && livre(id) && livre(outra)) {
+        const novos = lugares.slice();
+        novos[vaga] = id;
+        novos[origem] = outra;
+        trocas++;
+        aplicarGrade(novos, corDe(por));
+      }
+      contarGrade(por); // mesmo recusada: quem trocou precisa saber como a grade ficou
+    }
+
+    function contarGrade(autor) {
+      jogou({ tipo: 'grade', lugares, trocas, vistas: trocasVistas, autor });
+    }
+
+    function contarSeguras() {
+      marcarSeguras();
+      jogou({ tipo: 'seguras', seguras: [...seguras] });
+    }
+
+    function receberSeguras(lista) {
+      if (!Array.isArray(lista)) return;
+      seguras = new Map(lista.filter(par => Array.isArray(par) && Number.isInteger(par[0]) && Number.isInteger(par[1])));
+      marcarSeguras();
+      // Duas pessoas pegaram a mesma peça ao mesmo tempo, e o anfitrião a deu à outra
+      if (gesto?.origem === 'grade' && gesto.erguida && gesto.ponteiro !== null && seguraPorOutro(gesto.id)) cancelarGesto();
+    }
+
+    function receberGrade({ lugares: novos, trocas: total, vistas, autor }, cor = null) {
+      if ((vistas?.[meuLugar()] ?? 0) < trocaPendente) return;
+      if (!Array.isArray(novos) || novos.length !== pecas.length || new Set(novos).size !== pecas.length ||
+        !novos.every(id => Number.isInteger(id) && pecas[id])) return;
+      if (Number.isInteger(total)) trocas = total;
+      aplicarGrade(novos, cor ?? (Number.isInteger(autor) ? corDe(autor) : ''));
+    }
+
+    // As peças que mudaram de vaga deslizam até a nova e brilham na cor de quem as trocou. A
+    // que está na mão de quem joga aqui (ou voando para a vaga) só muda nos dados.
+    function aplicarGrade(novos, cor) {
+      if (terminado) return;
+      const mudaram = novos.filter((id, vaga) => lugares[vaga] !== id);
+      lugares = novos.slice();
+      for (const id of mudaram) {
+        const de = posicoes[id];
+        posicionar(id);
+        const el = soltaDe(id);
+        if (!el || el.style.visibility === 'hidden') continue;
+        moverSolta(el, id);
+        $('soltas').append(el);
+        if (!semAnimacao()) {
+          el.animate([
+            { transform: `translate(${de.dx}px, ${de.dy}px)` },
+            { transform: `translate(${posicoes[id].dx}px, ${posicoes[id].dy}px)` }
+          ], { duration: 250, easing: 'ease-out' });
+        }
+        brilhar(el, cor);
+      }
+      if (mudaram.length) ligarRelogio();
+      marcarSeguras();
+      atualizarPlacar();
+      salvarPartida();
+      if (lugares.every((p, i) => p === i)) montarColmeia();
+    }
+
+    // A peça que outro segura fica por cima das vizinhas, para a borda colorida aparecer inteira
+    function marcarSeguras() {
+      if (!ehTroca()) return;
+      for (const el of [...$('soltas').children]) {
+        const id = Number(el.dataset.id), outro = seguraPorOutro(id);
+        el.classList.toggle('segura', outro);
+        if (!outro) continue;
+        el.style.setProperty('--corDono', corDe(seguras.get(id)));
+        $('soltas').append(el);
+      }
+    }
+
+    // O anfitrião conta a quem chega quem segura o quê, e passa a contar as trocas dele do zero
+    function chegou(lugar) {
+      if (!ehTroca()) return null;
+      trocasVistas[lugar] = 0;
+      return { tipo: 'seguras', seguras: [...seguras] };
+    }
+
+    // As peças que ele segurava ficam livres
+    function jogadorSaiu(lugar) {
+      if (!ehTroca()) return;
+      let mudou = false;
+      for (const [id, dono] of seguras) if (dono === lugar) mudou = seguras.delete(id);
+      if (mudou) contarSeguras();
     }
 
     // Inércia da bandeja depois de arrastar com o mouse
@@ -2631,7 +2815,7 @@
       desenharGrupo(g);
       aplicarGrupo(g);
       $('soltas').append(g.el);
-      brilharGrupo(g);
+      brilhar(g.el);
       if (navigator.vibrate) navigator.vibrate(12);
       jogou({ tipo: 'uniao', pecas: g.pecas });
       if (g.pecas.length === pecas.length) concluirLivre(g);
@@ -2640,12 +2824,12 @@
 
     // O brilho roda uma vez só, na cor de quem uniu. A classe sai no fim: se ficasse, o brilho
     // voltaria sempre que o grupo saísse da mesa e voltasse (ao ir para o #flutuante e ao ser solto)
-    function brilharGrupo(g, cor = '') {
-      g.el.style.setProperty('--cor', cor);
-      g.el.classList.add('encaixou');
-      g.el.addEventListener('animationend', () => {
-        g.el.classList.remove('encaixou');
-        g.el.style.removeProperty('--cor');
+    function brilhar(el, cor = '') {
+      el.style.setProperty('--cor', cor);
+      el.classList.add('encaixou');
+      el.addEventListener('animationend', () => {
+        el.classList.remove('encaixou');
+        el.style.removeProperty('--cor');
       }, { once: true });
     }
 
@@ -2691,7 +2875,7 @@
         desenharGrupo(alvo);
         aplicarGrupo(alvo);
         $('soltas').append(alvo.el);
-        brilharGrupo(alvo, cor);
+        brilhar(alvo.el, cor);
         atualizarPlacar();
         atualizarBotoes();
         if (alvo.pecas.length === pecas.length) concluirLivre(alvo);
@@ -2922,6 +3106,9 @@
     function comecar(novoModo, novaImagem, partida = null, novaSemente = null) {
       unioesEsperando = []; // antes de soltar o gesto, que as tentaria na partida que acaba
       cancelarGesto();
+      seguras = new Map();
+      trocasVistas = {};
+      trocasEnviadas = trocaPendente = 0;
       toques.clear();
       soltarCamera();
       geracao++; // as animações da partida anterior param aqui

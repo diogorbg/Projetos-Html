@@ -14,8 +14,10 @@
 // os dois lados montaram (juntarPartida()).
 //
 // É carregado antes do script de quebraCabeca.html e divide com ele as mesmas variáveis. O jogo
-// chama daqui prepararSala(), iniciarSala(), convidado(), emGrupo(), juntos(), partidaComecou()
-// e jogou(). Fora das funções, este arquivo não pode usar nada do jogo.
+// chama daqui prepararSala(), iniciarSala(), convidado(), emGrupo(), anfitriao(), meuLugar(),
+// juntos(), corDe(), partidaComecou() e jogou(); daqui se chamam do jogo aplicarJogada(),
+// juntarPartida(), chegou() e jogadorSaiu(). Fora das funções, este arquivo não pode usar nada
+// do jogo.
 
 const SERVIDOR = 'wss://pontinho.diogorbg.workers.dev';   // vazio esconde o botão "Conectar"
 const VAGAS = 6;
@@ -45,6 +47,9 @@ let partidaDeixada = null; // a do grupo, quando o anfitrião sai: dá para cont
 const convidado = () => sala !== null && sala.lugar !== 0 && sala.recebeu;
 // Montando a partida da sala: o anfitrião desde que a cria, os outros desde que a recebem
 const emGrupo = () => sala !== null && (sala.lugar === 0 || sala.recebeu);
+// Quem criou a sala: na colmeia, é ele quem decide as trocas
+const anfitriao = () => sala?.lugar === 0;
+const meuLugar = () => sala?.lugar ?? null;
 const ligadas = () => conexao ? [...conexao.ligacoes.values()].filter(l => l.canal.readyState === 'open') : [];
 // Ligado agora a pelo menos mais um aparelho
 const juntos = () => ligadas().length > 0;
@@ -293,6 +298,8 @@ function ligou(l) {
   redeBloqueada = semServidor = false;
   if (sala.lugar === 0) {
     enviarPartida([l], false);
+    const extra = chegou(l.com); // o que mais o jogo conta a quem chega, como as peças seguradas
+    if (extra) enviar(l, { tipo: 'jogada', semente, por: 0, jogada: extra });
     atualizarPresentes();
   } else {
     fecharSoquete(); // daqui em diante a conversa é só com o anfitrião
@@ -306,6 +313,7 @@ function perderLigacao(l) {
   conexao.ligacoes.delete(l.com);
   setTimeout(() => l.par.close(), 500);
   if (sala.lugar === 0) {
+    jogadorSaiu(l.com);
     atualizarPresentes();
   } else {
     sala.presentes = [];
@@ -405,20 +413,23 @@ function receberPartida({ nova, partida }) {
 // O jogo chama quando monta algo que vale para todos. Quem entrou conta ao anfitrião, e o
 // anfitrião conta a todos. Longe do anfitrião, a jogada não vai a lugar nenhum: ao voltar,
 // juntarPartida() a manda. A semente diz de que partida ela é.
+// Diz se a jogada foi para algum aparelho.
 function jogou(jogada) {
-  if (!emGrupo()) return;
+  if (!emGrupo()) return false;
   const mensagem = { tipo: 'jogada', semente, por: sala.lugar, jogada };
   const para = sala.lugar === 0 ? ligadas() : ligadas().filter(l => l.com === 0);
   for (const l of para) enviar(l, mensagem);
+  return para.length > 0;
 }
 
 // O anfitrião confere quem jogou pela ligação por onde a jogada chegou, e a repassa aos outros
-// só se ela mudou alguma coisa: se não mudou, eles já a receberam dele
+// só se ela mudou alguma coisa: se não mudou, eles já a receberam dele. Na colmeia o jogo
+// não repassa: o anfitrião decide e conta a todos como a grade ficou
 function receberJogada(l, { semente: dela, por, jogada }) {
   if (!emGrupo() || dela !== semente) return;
   if (sala.lugar === 0) por = l.com;
   else if (!Number.isInteger(por) || por < 0 || por >= VAGAS) return;
-  if (!aplicarJogada(jogada, corDe(por)) || sala.lugar !== 0) return;
+  if (!aplicarJogada(jogada, corDe(por), por) || sala.lugar !== 0) return;
   for (const outra of ligadas()) if (outra !== l) enviar(outra, { tipo: 'jogada', semente, por, jogada });
 }
 
