@@ -16,6 +16,8 @@ As peças começam embaralhadas na **bandeja**, embaixo da tela. Deslize a bande
 
 O botão **Recolher** devolve para a bandeja todas as peças soltas na mesa. **Novo jogo** embaralha outra partida; se você já tiver começado a montar, ele pede confirmação antes.
 
+O botão do **ímã** atrai por cor: toque nele e depois numa peça, bem na cor que procura (o céu, a grama, uma roupa). Pode ser uma peça solta, uma já encaixada ou um grupo já montado. As peças soltas que têm bastante dessa cor deslizam para perto do ponto tocado, as mais parecidas mais perto, sem cair umas sobre as outras. Um círculo mostra, por um instante, a cor escolhida. As peças da bandeja ficam onde estão; na montagem livre, contam como soltas as que ainda não se uniram a nenhuma. Para desistir, toque no ímã de novo.
+
 Na tela deitada, a bandeja fica na lateral, à direita do quadro. O botão de tela cheia só aparece nos navegadores que permitem isso; no iPhone, por exemplo, não há essa opção.
 
 ## Modos
@@ -91,7 +93,7 @@ A partida em andamento fica salva no navegador. Ao fechar e abrir a página, o q
 
 O jogo está em [quebraCabeca.html](quebraCabeca.html). A partida em grupo fica em [emGrupo.js](emGrupo.js). A sala e as ligações entre os aparelhos vêm do [conexao.js](../comum/conexao.js), e o QR code do [qrCode.js](../comum/qrCode.js), os dois na pasta [comum](../comum/), que o Pontinho também usa. As imagens ficam na pasta [imagens](imagens), em WebP. Não há dependências nem instalação: basta abrir no navegador.
 
-A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (cerca de 165 KB, contando os arquivos do jogo em grupo) e a imagem escolhida (de 190 a 400 KB).
+A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (cerca de 185 KB, contando os arquivos do jogo em grupo) e a imagem escolhida (de 190 a 400 KB).
 
 ### Peças
 
@@ -124,6 +126,7 @@ Cada grupo de peças unidas guarda só um giro (`r`, em quartos de volta) e um d
 
 - **Explosão** (`explodir`): os lugares finais são sorteados e afastados uns dos outros antes da animação; um quadro de animação move todas as peças juntas, e as sombras somem enquanto isso, para não pesar.
 - **Organizar** (`relaxar` e `aproximar`): primeiro, a cada rodada, cada par que se sobrepõe é empurrado pelo lado em que se sobrepõe menos, cada um para o lado em que já estava, e o grupo maior anda menos. Como ninguém é puxado para lugar nenhum, as peças só se mexem o necessário e nunca trocam de lado uma com a outra. Depois, `aproximar` projeta as caixas em cada eixo e encolhe as faixas vazias maiores que uma peça: tudo o que está depois de uma faixa anda junto, a mesma distância, então a ordem não muda e nenhuma peça cai sobre outra. A peça do meio fica parada.
+- **Atrair por cor** (`atrairCor`): na primeira vez, a imagem é reduzida a 256×256 num canvas e passada para o espaço de cor Lab, em que a distância entre duas cores segue mais o que o olho vê; cada peça é pintada sozinha no canvas para saber quais pixels são dela (`lerCores`). A cor escolhida é a média de um pequeno círculo em volta do toque. As peças vão para as casas de uma grade em volta do ponto, da mais perto para fora, e o mesmo `relaxar` da organização afasta as que caíram sobre outra; o que não foi atraído fica `fixo` e só empurra. Com o jogo aberto direto do arquivo, alguns navegadores não deixam ler a imagem, e o jogo avisa.
 - **Câmera:** o `viewBox` do SVG segue um centro e um zoom (`camera`). `ZOOM_MIN` e `ZOOM_MAX` limitam o zoom em relação ao que mostra o quadro inteiro.
 
 ### Em grupo por dentro
@@ -150,6 +153,8 @@ O código fica dividido em dois arquivos:
 | `ENCAIXE` | A que distância do lugar certo a peça encaixa sozinha |
 | `MARGEM` | Espaço mínimo em volta do quadro |
 | `ALTURA_MINIATURA` | Tamanho das peças na bandeja |
+| `COR_PARECIDA` | No atrair por cor, o quanto uma cor pode fugir da escolhida e ainda contar como parecida |
+| `PARTE_DA_COR` | No atrair por cor, quanto da peça precisa ter a cor escolhida para ela vir |
 | `LADO_DA_FOTO` | Resolução máxima da foto do aparelho |
 | `SERVIDOR` (em `../comum/conexao.js`) | O endereço do servidor de salas; vazio esconde o botão **Conectar** |
 | `VAGAS` (em `emGrupo.js`) | Quantos aparelhos cabem numa sala (o servidor aceita até 6) |

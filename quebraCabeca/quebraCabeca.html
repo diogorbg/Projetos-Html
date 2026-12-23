@@ -247,7 +247,8 @@
     }
 
     body.troca #bandeja,
-    body.troca #recolher {
+    body.troca #recolher,
+    body.troca #atrair {
       display: none;
     }
 
@@ -346,6 +347,42 @@
 
     @keyframes clarao {
       to {
+        opacity: 0;
+      }
+    }
+
+    /* Atrair por cor: enquanto o jogador escolhe a cor, a mesa mostra a mira; o ponto escolhido
+       aparece por um instante, um círculo na cor que ele tocou */
+    body.escolhendoCor #jogo,
+    body.escolhendoCor #jogo * {
+      cursor: crosshair;
+    }
+
+    .marcaCor {
+      pointer-events: none;
+      stroke: white;
+      stroke-width: 2.5px;
+      vector-effect: non-scaling-stroke;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: marcaCor 1.4s ease-out both;
+    }
+
+    @keyframes marcaCor {
+      0% {
+        transform: scale(0.3);
+      }
+
+      20% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      70% {
+        opacity: 1;
+      }
+
+      100% {
         opacity: 0;
       }
     }
@@ -621,6 +658,29 @@
     #botoes button:disabled {
       opacity: 0.4;
       cursor: default;
+    }
+
+    /* Só o ícone, para caber ao lado dos outros na tela em pé; apertado, fica amarelo até a
+       cor ser escolhida */
+    #botoes #atrair {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      padding: 0;
+    }
+
+    #atrair .ponta {
+      stroke: #ffc107;
+    }
+
+    #botoes #atrair[aria-pressed="true"] {
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #atrair[aria-pressed="true"] .ponta {
+      stroke: #00564d;
     }
 
     #modo:disabled {
@@ -1045,6 +1105,7 @@
         </g>
       </g>
       <g id="soltas"></g>
+      <g id="marcas"></g>
     </svg>
     <div id="aviso" hidden>
       <span id="mensagem" aria-live="polite"></span>
@@ -1069,6 +1130,12 @@
   <div id="botoes">
     <button id="recolher" title="Devolve para a bandeja as peças soltas na mesa">Recolher</button>
     <button id="organizar" title="Afasta as peças umas das outras, sem perder nenhuma de vista">Organizar</button>
+    <button id="atrair" title="Atrair por cor: toque numa cor e as peças soltas parecidas vêm até ela" aria-label="Atrair por cor" aria-pressed="false">
+      <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke-width="3.4" aria-hidden="true">
+        <path d="M4.5 5.5v4.5a5.5 5.5 0 0 0 11 0V5.5" stroke="currentColor" />
+        <path class="ponta" d="M4.5 1.5v4M15.5 1.5v4" />
+      </svg>
+    </button>
     <div id="placar">Peças: <b id="contagem"></b><span id="espera" hidden title="Próxima atualização do placar"></span></div>
     <button id="novo">Novo jogo</button>
   </div>
@@ -1139,6 +1206,12 @@
     // Um clique ou toque que cai no vazio pega a peça que estiver até esta distância (px),
     // em todos os modos, com dedo ou mouse
     const TOLERANCIA_TOQUE = 15;
+    // Atrair por cor: dois pontos da imagem têm cor parecida se a distância entre eles no espaço
+    // de cor Lab é menor que COR_PARECIDA (perto de 2 o olho já nota a diferença). Uma peça solta
+    // é atraída se ao menos PARTE_DA_COR dela tem cor parecida com a escolhida.
+    const COR_PARECIDA = 20;
+    const PARTE_DA_COR = 0.25;
+    const LADO_DAS_CORES = 256; // as cores são lidas da imagem reduzida a este lado, em px
 
     const MODOS = [
       { id: 'e3', nome: '3×3 · 9 peças', tipo: 'encaixe', n: 3 },
@@ -1707,6 +1780,9 @@
     function atualizarBotoes() {
       $('recolher').disabled = $('soltas').children.length === 0;
       $('organizar').disabled = terminado || grupos.length < 2;
+      $('atrair').disabled = terminado || ehTroca() ||
+        (ehLivre() ? !grupos.some(g => g.pecas.length === 1) : $('soltas').children.length === 0);
+      if ($('atrair').disabled && escolhendoCor) pararDeEscolher();
       $('zoom').hidden = terminado; // montado, a imagem fica inteira na tela, sem nada por cima
     }
 
@@ -1755,6 +1831,7 @@
       $('bandeja').replaceChildren();
       $('soltas').replaceChildren();
       $('claroes').replaceChildren();
+      $('marcas').replaceChildren();
     }
 
     // ------------------------------------------------------------- Layout
@@ -1835,6 +1912,7 @@
 
     function comecarNaBandeja(e) {
       if (gesto || e.button > 0) return;
+      if (escolhendoCor) pararDeEscolher(); // foi pegar uma peça: desistiu de escolher a cor
       pararInercia();
       const mini = e.target.closest('.miniatura');
       // O ponto da miniatura em que o dedo tocou é o ponto em que a peça fica presa a ele
@@ -1851,11 +1929,18 @@
     }
 
     function comecarNaMesa(e) {
+      // Com o botão de atrair apertado, o toque escolhe a cor em vez de pegar a peça. O botão
+      // direito continua movendo a mesa
+      if (escolhendoCor && e.button <= 0 && !gesto && !toques.size) {
+        e.preventDefault();
+        atrairCor(e);
+        return;
+      }
       if (ehLivre()) {
         comecarLivre(e);
         return;
       }
-      if (gesto || e.button > 0) return;
+      if (gesto || e.button > 0 || animandoMesa) return;
       // Se errou a peça por pouco, pega ela mesmo
       const alvo = e.target.closest('.solta') ? e.target : pecaPerto(e.clientX, e.clientY, '.solta');
       const g = alvo && alvo.closest('.solta');
@@ -3053,20 +3138,22 @@
     // Afasta as caixas que se sobrepõem, o mínimo possível: cada par é empurrado pelo lado em
     // que se sobrepõe menos, cada uma para o lado em que já estava (então uma nunca passa
     // para o outro lado da outra), e a maior anda menos. Quem não se sobrepõe a ninguém não
-    // sai do lugar, e os montes que o jogador separou continuam separados.
+    // sai do lugar, e os montes que o jogador separou continuam separados. Um item `fixo` não
+    // anda: só empurra os outros.
     function relaxar(itens) {
       for (let rodada = 0; rodada < 400; rodada++) {
         let mexeu = false;
         for (let a = 0; a < itens.length; a++) {
           for (let b = a + 1; b < itens.length; b++) {
             const A = itens[a], B = itens[b];
+            if (A.fixo && B.fixo) continue;
             const folga = Math.max(A.folga, B.folga);
             const dx = B.x - A.x, dy = B.y - A.y;
             const ox = (A.w + B.w) / 2 + folga - Math.abs(dx);
             const oy = (A.h + B.h) / 2 + folga - Math.abs(dy);
             if (ox <= 0 || oy <= 0) continue;
             mexeu = true;
-            const pa = B.m / (A.m + B.m), pb = 1 - pa;
+            const pa = A.fixo ? 0 : B.fixo ? 1 : B.m / (A.m + B.m), pb = 1 - pa;
             if (ox < oy) {
               const s = dx > 0 ? 1 : dx < 0 ? -1 : (b % 2 ? 1 : -1);
               A.x -= s * ox * pa;
@@ -3205,6 +3292,296 @@
       salvarPartida();
     }
 
+    // ------------------------------------------------------ Atrair por cor
+    // O botão de atrair espera um toque numa peça (solta, encaixada ou num grupo já montado). A
+    // cor da imagem naquele ponto chama as peças soltas que têm bastante dela: elas deslizam até
+    // perto do ponto, as mais parecidas mais perto, sem cair umas sobre as outras nem sobre o
+    // resto da mesa. Na montagem livre contam como soltas as peças que ainda não se uniram a
+    // nenhuma; no encaixe e no mosaico, as da mesa (as da bandeja ficam onde estão).
+    let escolhendoCor = false;
+    let cores = null; // { chave, promessa }: as cores da imagem, lidas uma vez por partida
+
+    const dicaAtrair = () => (matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique') +
+      ' numa peça, na cor que procura: as peças soltas dessa cor vêm para perto.';
+
+    function alternarAtrair() {
+      if (escolhendoCor) {
+        pararDeEscolher();
+        avisar('');
+        return;
+      }
+      if ($('atrair').disabled || animandoMesa) return;
+      cancelarGesto();
+      escolhendoCor = true;
+      document.body.classList.add('escolhendoCor');
+      $('atrair').setAttribute('aria-pressed', 'true');
+      avisar(dicaAtrair());
+      coresDaImagem().catch(() => { }); // já começa a ler, para o toque responder na hora
+    }
+
+    function pararDeEscolher() {
+      escolhendoCor = false;
+      document.body.classList.remove('escolhendoCor');
+      $('atrair').setAttribute('aria-pressed', 'false');
+    }
+
+    // sRGB para Lab (D65), onde a distância entre duas cores segue mais o que o olho vê
+    const LINEAR = Float32Array.from({ length: 256 }, (_, i) => {
+      const v = i / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+
+    function paraLab(r, g, b) {
+      const R = LINEAR[r], G = LINEAR[g], B = LINEAR[b];
+      const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+      const fx = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+      const fy = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+      const fz = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+      return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+    }
+
+    // A imagem reduzida, em Lab, e por peça a lista dos pixels que ficam dentro dela
+    function coresDaImagem() {
+      const chave = `${imagem.arquivo} ${modo.id} ${semente}`;
+      if (!cores || cores.chave !== chave) cores = { chave, promessa: lerCores(imagem.arquivo, areaDaImagem(modo), pecas) };
+      return cores.promessa;
+    }
+
+    async function lerCores(arquivo, area, lista) {
+      const img = new Image();
+      img.src = arquivo;
+      await img.decode();
+      const L = LADO_DAS_CORES, s = L / area.w;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = L;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, L, L);
+      // Falha se o navegador não deixa ler a imagem (aberta direto do arquivo, por exemplo)
+      const rgb = ctx.getImageData(0, 0, L, L).data;
+      const lab = new Float32Array(L * L * 3);
+      for (let i = 0; i < L * L; i++) lab.set(paraLab(rgb[4 * i], rgb[4 * i + 1], rgb[4 * i + 2]), 3 * i);
+      // Cada peça é pintada sozinha no canvas, e os pixels pintados são os dela
+      const porPeca = lista.map(p => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, L, L);
+        ctx.setTransform(s, 0, 0, s, -area.x * s, -area.y * s);
+        ctx.fill(new Path2D(p.d));
+        const x0 = Math.max(0, Math.floor((p.caixa.x - area.x) * s));
+        const y0 = Math.max(0, Math.floor((p.caixa.y - area.y) * s));
+        const x1 = Math.min(L, Math.ceil((p.caixa.x + p.caixa.w - area.x) * s) + 1);
+        const y1 = Math.min(L, Math.ceil((p.caixa.y + p.caixa.h - area.y) * s) + 1);
+        const alfa = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+        const pixels = [];
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            if (alfa[4 * ((y - y0) * (x1 - x0) + x - x0) + 3] > 127) pixels.push(y * L + x);
+          }
+        }
+        return Int32Array.from(pixels);
+      });
+      return { area, lab, rgb, porPeca };
+    }
+
+    // A cor em volta de um ponto da imagem (em unidades do quadro), em Lab e em RGB
+    function corEm(c, x, y) {
+      const L = LADO_DAS_CORES, s = L / c.area.w;
+      const u = Math.round((x - c.area.x) * s), v = Math.round((y - c.area.y) * s);
+      const lab = [0, 0, 0], rgb = [0, 0, 0];
+      let n = 0;
+      for (let j = -2; j <= 2; j++) {
+        for (let i = -2; i <= 2; i++) {
+          const uu = u + i, vv = v + j;
+          if (i * i + j * j > 5 || uu < 0 || vv < 0 || uu >= L || vv >= L) continue;
+          const k = vv * L + uu;
+          for (let e = 0; e < 3; e++) {
+            lab[e] += c.lab[3 * k + e];
+            rgb[e] += c.rgb[4 * k + e];
+          }
+          n++;
+        }
+      }
+      if (!n) return null;
+      return { lab: lab.map(t => t / n), rgb: `rgb(${rgb.map(t => Math.round(t / n)).join(' ')})` };
+    }
+
+    // A parte dos pixels da peça com cor parecida com a escolhida
+    function parteDaCor(c, id, cor) {
+      const pixels = c.porPeca[id], limite = COR_PARECIDA * COR_PARECIDA;
+      if (!pixels.length) return 0;
+      const [l, a, b] = cor.lab;
+      let parecidos = 0;
+      for (const k of pixels) {
+        const dl = c.lab[3 * k] - l, da = c.lab[3 * k + 1] - a, db = c.lab[3 * k + 2] - b;
+        if (dl * dl + da * da + db * db <= limite) parecidos++;
+      }
+      return parecidos / pixels.length;
+    }
+
+    // O que está sob o toque: o ponto da mesa (x, y), o mesmo ponto na imagem (ix, iy), e a peça
+    // solta ou o grupo tocado, que fica parado. Fora das peças, null.
+    const testeDeCaminho = document.createElement('canvas').getContext('2d');
+
+    function oQueFoiTocado(e) {
+      const [x, y] = paraQuadro(e.clientX, e.clientY);
+      const noToque = e.target.classList?.contains('toque') && e.target.closest('#soltas');
+      const toque = noToque ? e.target : pecaPerto(e.clientX, e.clientY, '#soltas');
+      if (toque && ehLivre()) {
+        const grupo = grupos.find(g => g.el === toque.closest('.grupo'));
+        if (grupo) {
+          const [ix, iy] = girarPonto([x - grupo.tx, y - grupo.ty], -90 * grupo.r);
+          return { x, y, ix, iy, grupo };
+        }
+      } else if (toque) {
+        const id = Number(toque.closest('.solta').dataset.id);
+        return { x, y, ix: x - posicoes[id].dx, iy: y - posicoes[id].dy, id };
+      }
+      if (encaixadas.some(id => testeDeCaminho.isPointInPath(new Path2D(pecas[id].d), x, y))) {
+        return { x, y, ix: x, iy: y };
+      }
+      return null;
+    }
+
+    async function atrairCor(e) {
+      const tocado = oQueFoiTocado(e);
+      if (!tocado) {
+        avisar(dicaAtrair()); // continua esperando a cor
+        return;
+      }
+      pararDeEscolher();
+      const minha = geracao;
+      let c;
+      try {
+        c = await coresDaImagem();
+      } catch (erro) {
+        avisar('Não consegui ler as cores desta imagem.');
+        return;
+      }
+      if (minha !== geracao || terminado || animandoMesa || gesto) return;
+      const cor = corEm(c, tocado.ix, tocado.iy);
+      if (!cor) return;
+      mostrarCor(tocado.x, tocado.y, cor.rgb);
+      const n = ehLivre() ? atrairNaLivre(tocado, cor, c) : atrairNaMesa(tocado, cor, c);
+      avisar(n ? `${n} ${n === 1 ? 'peça veio' : 'peças vieram'} para perto.` : 'Nenhuma peça solta tem essa cor.');
+      ligarRelogio();
+    }
+
+    // Um círculo na cor escolhida, por um instante, no ponto tocado
+    function mostrarCor(x, y, rgb) {
+      const marca = elemento('circle', { class: 'marcaCor', cx: numero(x), cy: numero(y), r: numero(11 / vista.k) });
+      marca.style.fill = rgb;
+      $('marcas').append(marca);
+      setTimeout(() => marca.remove(), 1500);
+    }
+
+    // As peças vão para as casas de uma grade em volta de (cx, cy), da casa mais perto do meio
+    // para fora, e as mais parecidas ficam mais perto. A casa do meio fica para a peça tocada.
+    // Depois, as que caíram sobre outra (ou sobre o que fica parado) são afastadas o mínimo.
+    function arrumarEmVolta(cx, cy, moveis, fixas) {
+      const passo = Math.max(...moveis.map(i => Math.max(i.w, i.h) + i.folga));
+      const raio = Math.ceil(Math.sqrt(moveis.length));
+      const casas = [];
+      for (let j = -raio; j <= raio; j++) {
+        for (let i = -raio; i <= raio; i++) if (i || j) casas.push([i, j]);
+      }
+      casas.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+      moveis.forEach((item, k) => {
+        item.x = cx + casas[k][0] * passo;
+        item.y = cy + casas[k][1] * passo;
+      });
+      relaxar([...moveis, ...fixas]);
+    }
+
+    // O lado de uma peça média, para medir as folgas
+    const ladoMedio = () => Math.sqrt(LADO * LADO / pecas.length);
+
+    // Uma caixa para o relaxar(): o centro (x, y), o tamanho e a folga em volta
+    const itemDaCaixa = (c, extra) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, h: c.h, m: 1, folga: ladoMedio() * 0.15, ...extra });
+
+    // Atraídas, da mais parecida para a menos
+    const maisParecidas = (lista, parte) => lista.map(i => ({ i, parte: parte(i) }))
+      .filter(a => a.parte >= PARTE_DA_COR).sort((a, b) => b.parte - a.parte).map(a => a.i);
+
+    function atrairNaLivre(tocado, cor, c) {
+      const ancora = grupos.includes(tocado.grupo) ? tocado.grupo : null;
+      const atraidos = maisParecidas(grupos.filter(g => g !== ancora && g.pecas.length === 1 && !g.girando),
+        g => parteDaCor(c, g.pecas[0], cor));
+      if (!atraidos.length) return 0;
+      const vem = new Set(atraidos);
+      const moveis = atraidos.map(g => itemDaCaixa(caixaDoGrupo(g), { g }));
+      const fixas = grupos.filter(g => !vem.has(g)).map(g => itemDaCaixa(caixaDoGrupo(g), { g, fixo: true, m: g.pecas.length }));
+      const inicio = moveis.map(i => [i.x, i.y]);
+      // Tocou uma peça solta: as outras vêm em volta dela. Tocou um grupo: em volta do ponto
+      const meio = ancora && ancora.pecas.length === 1 ? fixas.find(i => i.g === ancora) : tocado;
+      arrumarEmVolta(meio.x, meio.y, moveis, fixas);
+      const desvios = moveis.map((i, k) => {
+        const dx = i.x - inicio[k][0], dy = i.y - inicio[k][1];
+        i.g.tx += dx;
+        i.g.ty += dy;
+        $('soltas').append(i.g.el); // por cima das outras
+        return [i.g, dx, dy];
+      });
+      // Se as atraídas não cabem na tela, a câmera afasta até mostrar todas
+      const caixa = uniaoDeCaixas(moveis.map(i => ({ x: i.x - i.w / 2, y: i.y - i.h / 2, w: i.w, h: i.h })));
+      const cabe = caixa.x >= vista.x && caixa.y >= vista.y &&
+        caixa.x + caixa.w <= vista.x + vista.w && caixa.y + caixa.h <= vista.y + vista.h;
+      const cam0 = { ...camera }, cam1 = cabe ? cam0 : cameraPara(uniaoDeCaixas([caixa, vista]));
+      animandoMesa++;
+      animacaoCamera++;
+      $('jogo').classList.add('animando');
+      animar(500, s => {
+        const e = suaveIdaVolta(s);
+        for (const [g, dx, dy] of desvios) aplicarGrupo(g, g.tx - dx * (1 - e), g.ty - dy * (1 - e));
+        if (!cabe) {
+          camera = misturarCamera(cam0, cam1, e);
+          aplicarCamera();
+        }
+      }, () => {
+        animandoMesa--;
+        $('jogo').classList.remove('animando');
+        tentarUnioes();
+      });
+      salvarPartida();
+      return atraidos.length;
+    }
+
+    // No encaixe e no mosaico: as peças da mesa, que ficam sempre dentro da tela
+    function atrairNaMesa(tocado, cor, c) {
+      const naMesa = [...$('soltas').children].map(el => Number(el.dataset.id));
+      const ancora = naMesa.includes(tocado.id) ? tocado.id : null;
+      const atraidas = maisParecidas(naMesa.filter(id => id !== ancora), id => parteDaCor(c, id, cor));
+      if (!atraidas.length) return 0;
+      const caixaNaMesa = id => {
+        const { x, y, w, h } = pecas[id].caixa;
+        return { x: x + posicoes[id].dx, y: y + posicoes[id].dy, w, h };
+      };
+      const moveis = atraidas.map(id => itemDaCaixa(caixaNaMesa(id), { id }));
+      const fixas = naMesa.filter(id => !atraidas.includes(id)).map(id => itemDaCaixa(caixaNaMesa(id), { id, fixo: true }));
+      const meio = ancora !== null ? fixas.find(i => i.id === ancora) : tocado;
+      arrumarEmVolta(meio.x, meio.y, moveis, fixas);
+      const voos = moveis.map(i => {
+        const { x, y, w, h } = pecas[i.id].caixa;
+        const de = posicoes[i.id];
+        const [dx, dy] = dentroDaMesa(pecas[i.id], i.x - w / 2 - x, i.y - h / 2 - y);
+        posicoes[i.id] = { onde: 'mesa', dx, dy };
+        const el = soltaDe(i.id);
+        $('soltas').append(el);
+        return { el, de, dx, dy };
+      });
+      animandoMesa++;
+      $('jogo').classList.add('animando');
+      animar(450, s => {
+        const e = suaveIdaVolta(s);
+        for (const v of voos) {
+          v.el.setAttribute('transform', `translate(${numero(v.de.dx + (v.dx - v.de.dx) * e)} ${numero(v.de.dy + (v.dy - v.de.dy) * e)})`);
+        }
+      }, () => {
+        animandoMesa--;
+        $('jogo').classList.remove('animando');
+      });
+      salvarPartida();
+      return atraidas.length;
+    }
+
     // ------------------------------------------------------------ Partida
     function comemorar() {
       terminado = true;
@@ -3232,6 +3609,7 @@
     function comecar(novoModo, novaImagem, partida = null, novaSemente = null) {
       unioesEsperando = []; // antes de soltar o gesto, que as tentaria na partida que acaba
       cancelarGesto();
+      pararDeEscolher();
       seguras = new Map();
       trocasVistas = {};
       trocasEnviadas = trocaPendente = 0;
@@ -3486,6 +3864,7 @@
 
     $('recolher').addEventListener('click', recolher);
     $('organizar').addEventListener('click', organizar);
+    $('atrair').addEventListener('click', alternarAtrair);
     $('zoomMais').addEventListener('click', () => zoomBotao(1.4));
     $('zoomMenos').addEventListener('click', () => zoomBotao(1 / 1.4));
     $('ajustar').addEventListener('click', mostrarTudo);
@@ -3499,6 +3878,10 @@
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && gesto) cancelarGesto();
+      else if (e.key === 'Escape' && escolhendoCor) {
+        pararDeEscolher();
+        avisar('');
+      }
     });
 
     // O relógio para quando a página sai da tela
