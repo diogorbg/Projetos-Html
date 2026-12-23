@@ -5,24 +5,88 @@ Arquivos que mais de um jogo usa.
 | Arquivo | O que tem | Quem usa |
 | --- | --- | --- |
 | [conexao.js](conexao.js) | A sala e as ligações para jogar em vários aparelhos, e a janela da sala | Jogo do Pontinho, Quebra-Cabeça |
-| [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos | Jogo do Pontinho, Quebra-Cabeça |
+| [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos: `criarQr(texto)` devolve a matriz de quadradinhos | Jogo do Pontinho, Quebra-Cabeça |
+
+Os scripts são comuns, e não módulos, para funcionarem com a página aberta direto do disco. Por isso eles dividem as variáveis com o jogo (veja [Nomes reservados](#nomes-reservados)).
 
 ## Jogar em vários aparelhos
 
 O `conexao.js` cuida de tudo o que não depende do jogo:
-- criar a sala, entrar pelo código ou pelo QR code e voltar depois de recarregar a página;
+- criar a sala, entrar pelo código ou pelo QR code e voltar depois de recarregar a página ou de fechar a aba;
 - ligar os aparelhos por WebRTC, em estrela, com quem criou a sala (o anfitrião) no meio;
 - perceber quando uma ligação cai e refazê-la;
+- manter a tela acesa enquanto há aparelhos ligados;
 - a janela da sala: o código, o QR code, os avisos e os botões.
 
-O jogo decide o que vai pelas ligações: a partida, as jogadas, uma foto. Para isso, ele passa ao `prepararSala()` um objeto com o nome do jogo, o número de vagas e o que fazer a cada acontecimento: um aparelho se ligou, uma mensagem chegou, alguém saiu. A lista completa, com o que cada item faz, está em `JOGO_PADRAO`, no começo do arquivo. Os exemplos são o [doisCelulares.js](../dotsAndBoxes/doisCelulares.js), do Pontinho, com 2 vagas, e o [emGrupo.js](../quebraCabeca/emGrupo.js), do Quebra-Cabeça, com 6.
+O jogo decide o que vai pelas ligações: a partida, as jogadas, uma foto. Os exemplos são o [doisCelulares.js](../dotsAndBoxes/doisCelulares.js), do Pontinho, com 2 vagas, e o [emGrupo.js](../quebraCabeca/emGrupo.js), do Quebra-Cabeça, com 6.
 
-Para um jogo novo:
-1. Copie a janela `janelaSala` de um dos jogos para a página, com os mesmos ids, e crie um botão que chame `abrirJanelaSala()`.
-2. Carregue `../comum/qrCode.js` e `../comum/conexao.js` antes do script do jogo, e inclua os dois na lista de arquivos do jogo em [jogos.js](../jogos.js).
-3. Chame `prepararSala({ ... })` antes de carregar a partida salva, e `iniciarSala()` depois.
+O servidor que apresenta os aparelhos uns aos outros está na pasta [servidor](../servidor), na raiz, e o endereço dele fica em `SERVIDOR`, no começo do `conexao.js`. Vazio, o jogo deve esconder o botão da sala.
+
+### Para um jogo novo
+
+1. Copie a janela `janelaSala` de um dos jogos para a página, com os mesmos ids, e crie um botão que chame `abrirJanelaSala()`. Esconda o botão quando `SERVIDOR` estiver vazio.
+2. Carregue `../comum/qrCode.js` e `../comum/conexao.js` antes do script do jogo, e inclua os dois na lista de arquivos do jogo em [jogos.js](../jogos.js), para funcionarem sem internet.
+3. Chame `prepararSala({ ... })` antes de carregar a partida salva, e `iniciarSala()` depois. Se a página foi recarregada no meio de uma sala, `sala` já volta preenchida em `prepararSala`, e o jogo pode carregar a partida da sala em vez da dele.
 4. Mande mensagens com `enviar(l, mensagem)` ou `enviarATodos(mensagem)`, e receba-as em `aoReceber(l, mensagem)`.
 
-Os scripts são comuns, e não módulos, para funcionarem com a página aberta direto do disco. Por isso eles dividem as variáveis com o jogo, e os nomes do `conexao.js` não podem se repetir no jogo.
+```js
+prepararSala({
+  nome: 'meuJogo',
+  vagas: 4,
+  // Quem chega recebe a partida do anfitrião
+  aoLigar(l) {
+    if (sala.lugar === 0) enviar(l, { tipo: 'partida', partida });
+  },
+  aoReceber(l, mensagem) {
+    if (mensagem.tipo === 'partida') usarPartida(mensagem.partida);
+  },
+});
+carregarPartidaSalva();
+iniciarSala();
+```
 
-O servidor que apresenta os aparelhos uns aos outros está na pasta [servidor](../servidor), na raiz, e o endereço dele fica em `SERVIDOR`, no começo do `conexao.js`.
+Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `oi`, `tchau` e `jogadores` são do `conexao.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
+
+### O objeto do jogo
+
+Tudo é opcional, menos `nome`. O que faltar fica como em `JOGO_PADRAO`, no começo do `conexao.js`.
+
+| Item | Para que serve | Sem ele |
+| --- | --- | --- |
+| `nome` | A sala fica guardada como `<nome>.sala` na sessionStorage e na localStorage | — |
+| `vagas` | De 2 a 6, contando o anfitrião | 2 |
+| `aparelhos` | Como os avisos chamam os aparelhos | "aparelhos" |
+| `novaSala(anfitriao)` | O que o jogo quer guardar na sala desde o começo | nada |
+| `emPartida()` | Se este aparelho já joga a partida da sala. Antes disso, fechar a janela é desistir de entrar | só o anfitrião |
+| `texto()` | O aviso da janela. Pode usar `textoDaConexao()`, que diz o que há de errado com a conexão, ou `null` | um texto genérico |
+| `textoSair()` | O texto do botão de sair | "Encerrar a sala" ou "Sair da sala" |
+| `convidando()` | Se o QR code aparece | só para o anfitrião |
+| `aoEntrar()` | O servidor deu o código e o lugar (`sala.codigo`, `sala.lugar`) | nada |
+| `aoVoltar()` | Voltou a uma sala guardada, pelo botão **Voltar à sala** | nada |
+| `aoGuardar()` | Antes de `guardarSala()`: o jogo pode pôr na sala o que quiser guardar | nada |
+| `aoLigar(l)` | Ligou a outro aparelho, pela primeira vez ou de novo | nada |
+| `aoPerder(l)` | A ligação caiu, ou o outro saiu. O anfitrião espera; os outros tentam de novo sozinhos | nada |
+| `aoTchau(l)` | O outro saiu da sala de propósito | sem o anfitrião, a sala acaba |
+| `aoReceber(l, mensagem)` | Chegou uma mensagem do jogo | nada |
+| `antesDeSair()` | Vai sair da sala, que ainda está aberta | nada |
+| `depoisDeSair(antiga)` | Saiu da sala; `antiga` é a sala que acabou | nada |
+| `aoDesenhar()` | A sala mudou: o jogo redesenha o que mostra dela, como a lista de jogadores | nada |
+
+### O que o jogo pode usar
+
+- **`sala`:** `null` fora de uma sala. Dentro, tem `codigo`, `lugar` (0 é o anfitrião; `null` até o servidor responder), `presentes` (os lugares ligados agora) e o que o jogo puser nela.
+- **Ligações:** `ligadas()` devolve as ligações abertas, e `juntos()` diz se há alguma. Em cada ligação `l`, `l.com` é o lugar do outro aparelho. Quem não é o anfitrião só tem ligação com ele.
+- **Envio:** `enviar(l, mensagem)` e `enviarATodos(mensagem, exceto)`. O anfitrião repassa aos outros o que precisar; o `conexao.js` não repassa nada sozinho.
+- **Sala:** `abrirJanelaSala()`, `sairDaSala(aviso)`, `guardarSala()` e `desenharSala()`.
+- **Textos:** `textoDaConexao()` e `temLink()`, que diz se a página tem um endereço que outro aparelho consegue abrir (aberta direto do arquivo, não tem, e o QR code não aparece).
+
+### Nomes reservados
+
+Como os scripts dividem as variáveis, um jogo não pode declarar no nível de cima um nome que já esteja aqui. Se declarar uma função com o mesmo nome, ela substitui a daqui sem aviso; com `const` ou `let`, a página não carrega.
+
+- **conexao.js:** `SERVIDOR`, `INTERVALO_VIGIA`, `SILENCIO_MAXIMO`, `TEMPO_LIGACAO`, `INTERVALO_PING`, `INTERVALO_RENOVAR`, `JOGO_PADRAO`, `jogoDaSala`, `sala`, `conexao`, `semServidor`, `redeBloqueada`, `travaDaTela`, `ligadas`, `juntos`, `temLink`, `recusas`, `lerSala`, `guardarSala`, `esquecerSala`, `abrirSalaNova`, `entrarNaSala`, `voltarParaSala`, `seguirLink`, `sairDaSala`, `conectarSala`, `fecharSoquete`, `desligarSala`, `vigiarSala`, `receberDoServidor`, `sinalizar`, `ligarAparelho`, `receberSinal`, `aparelhoLigou`, `perderLigacao`, `enviar`, `enviarATodos`, `receberDoAparelho`, `atualizarPresentes`, `manterTelaAcesa`, `textoDaConexao`, `textoPadrao`, `desenharSala`, `abrirJanelaSala`, `prepararSala` e `iniciarSala`.
+- **qrCode.js:** `QR_DADOS`, `QR_CORRECAO`, `QR_FORMATO`, `vezes`, `corrigir` e `criarQr`.
+
+### Testar
+
+As instruções para rodar o servidor no computador estão no [README do servidor](../servidor/README.md#testar-no-computador).

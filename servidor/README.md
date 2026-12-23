@@ -1,8 +1,20 @@
 # Servidor de salas
 
-Apresenta os aparelhos uns aos outros, para jogar em mais de um: o Jogo do Pontinho em dois celulares e o Quebra-Cabeça montado em grupo. Depois que eles se ligam, a conversa vai direto de um aparelho ao outro, e o servidor não participa da partida. Ele guarda só o código da sala e a marca de cada jogador, por até 4 horas.
+Apresenta os aparelhos uns aos outros, para jogar em mais de um: o Jogo do Pontinho em dois celulares e o Quebra-Cabeça montado em grupo. Depois que eles se ligam, a conversa vai direto de um aparelho ao outro, por WebRTC, e o servidor não participa da partida.
+
+Do lado dos jogos, quem conversa com o servidor é o [conexao.js](../comum/conexao.js), na pasta `comum`, que todos os jogos usam. O [README de lá](../comum/README.md) explica como um jogo novo pode usá-lo.
+
+## Como funciona
 
 Uma sala tem de 2 a 6 vagas, escolhidas por quem a cria; sem escolha, são 2, como no Pontinho. Quem cria a sala é o anfitrião, e cada um que entra é apresentado só a ele: as ligações formam uma estrela, com o anfitrião no meio.
+
+- **Código:** 4 letras ou números, sem os que se confundem (I, L, O, 0 e 1).
+- **Lugar de cada um:** cada aparelho sorteia um segredo e o manda ao entrar. Com ele, quem perdeu a conexão ou recarregou a página volta para o mesmo lugar, e um aparelho a mais não entra.
+- **O que fica guardado:** só os segredos de cada lugar e o número de vagas. Os dados de conexão passam direto de um aparelho ao outro, sem ficar gravados.
+- **Validade:** a sala some 4 horas depois da última entrada. Durante a partida, o anfitrião continua ligado ao servidor, para receber quem chegar depois, e avisa a cada 30 minutos que a sala continua em uso.
+- **Quem pode usar:** só páginas do site do projeto (`ORIGENS`, no `sala.js`), de `localhost` e abertas direto do arquivo no computador.
+
+O protocolo, com as mensagens que vão e voltam, está no começo do [sala.js](sala.js).
 
 ## Códigos errados
 
@@ -12,7 +24,7 @@ Quem conta é o `Porteiro`, um Durable Object para cada endereço, que guarda s�
 
 ## Publicar
 
-Você precisa do [Node.js](https://nodejs.org) e de uma conta gratuita na [Cloudflare](https://dash.cloudflare.com/sign-up). Nesta pasta:
+Você precisa do [Node.js](https://nodejs.org) e de uma conta gratuita na [Cloudflare](https://dash.cloudflare.com/sign-up). Nesta pasta, `servidor`, na raiz do projeto:
 
 ```
 npx wrangler login
@@ -21,7 +33,7 @@ npx wrangler deploy
 
 O primeiro comando abre o navegador para você autorizar. O segundo mostra o endereço do servidor, parecido com `https://pontinho.seu-nome.workers.dev`. Abrindo esse endereço no navegador, deve aparecer "Servidor de salas dos jogos em vários aparelhos."
 
-O endereço continua com o nome `pontinho`, que vem do `wrangler.toml`. Trocar o nome muda o endereço, e os jogos teriam de ser atualizados.
+O endereço continua com o nome `pontinho`, que vem do `wrangler.toml`, do tempo em que o servidor era só do Pontinho. Trocar o nome muda o endereço, e os jogos teriam de ser atualizados.
 
 Em `comum/conexao.js`, na raiz do projeto, preencha o endereço, trocando `https` por `wss`. Ele vale para todos os jogos:
 
@@ -33,10 +45,12 @@ Enquanto ele estiver vazio, os botões "Dois celulares" e "Conectar" não aparec
 
 Se o jogo for publicado em outro site, inclua o endereço em `ORIGENS`, no `sala.js`, e publique de novo.
 
+Os jogos e o servidor precisam andar juntos: ao publicar uma mudança no servidor, publique também os jogos, e o contrário.
+
 ## Testar no computador
 
 ```
 npx wrangler dev
 ```
 
-Use `const SERVIDOR = 'ws://localhost:8787';` e abra o jogo em duas abas.
+Em `comum/conexao.js`, use `const SERVIDOR = 'ws://localhost:8787';` e abra o jogo em duas janelas, uma delas anônima, para cada uma ter o seu próprio armazenamento. A página pode estar aberta direto do arquivo ou servida em `localhost`. Antes de publicar os jogos, volte o endereço para o do servidor publicado.

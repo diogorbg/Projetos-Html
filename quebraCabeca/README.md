@@ -52,7 +52,7 @@ No modo **sem borda**, a volta do quadro também tem dentes, todos para fora. As
 O botão **Conectar**, no alto, junta até 6 aparelhos no mesmo quebra-cabeça. As peças vão direto de um aparelho para o outro pela internet, então eles não precisam estar na mesma rede: um no Wi-Fi e outro no 4G também se acham. Funciona melhor no mesmo Wi-Fi, porque algumas redes não deixam essa ligação direta acontecer, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular. Se os aparelhos não se ligarem, ponham todos no mesmo Wi-Fi, ou usem um celular como roteador para os outros.
 
 - **Criar a sala:** o quebra-cabeça que está na tela passa a ser o da sala. Aparecem um código de 4 letras e um QR code. A sala continua aberta para quem chegar depois, mesmo com a janela fechada; o código e o QR code ficam no mesmo botão.
-- **Entrar:** aponte a câmera para o QR code, ou toque em **Conectar** e digite o código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. Enquanto a foto chega, o jogo mostra "Recebendo a imagem…" com a porcentagem. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.
+- **Entrar:** aponte a câmera para o QR code, ou toque em **Conectar** e digite o código. Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho; entre pelo código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. Enquanto a foto chega, o jogo mostra "Recebendo a imagem…" com a porcentagem. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.
 - **Cores:** cada um ganha uma cor, que aparece nas bolinhas do botão **Conectar**, na peça que arrasta e no brilho do que monta. Quem monta sozinho continua com o verde.
 - **Quem escolhe:** só quem criou a sala troca a imagem, o modo ou começa um jogo novo, e todos acompanham.
 
@@ -70,11 +70,13 @@ Quando quem criou a sala sai, a sala acaba, e cada um volta para a sua montagem.
 
 No fim, além do tempo, aparece quantas peças cada um montou, com a cor de cada um. No encaixe e no mosaico conta quem encaixou a peça; no livre, quem a uniu a outra pela primeira vez; na colmeia, quem a pôs no lugar certo por último.
 
+Para ninguém achar a sala dos outros tentando códigos, cada endereço de internet pode errar 10 códigos a cada 10 minutos; passado isso, o jogo avisa "Muitas tentativas" e pede para esperar. Quem já está na sala continua podendo voltar. Os aparelhos ligados entre si veem o endereço de internet um do outro, como em qualquer ligação direta, mas não o da rede da casa, que o navegador esconde. A conversa com o servidor e as ligações entre os aparelhos são criptografadas.
+
 ## Imagens
 
 O botão com a miniatura da imagem, ao lado do título, abre a galeria. Ela mostra a imagem atual em tamanho grande, para servir de referência durante a montagem, e as opções para trocar:
 
-- seis imagens que vêm com o jogo;
+- dez imagens que vêm com o jogo;
 - **Do aparelho:** qualquer foto do celular ou do computador. O jogo usa o quadrado do meio dela e guarda a foto no navegador, para a partida continuar depois.
 
 Trocar a imagem começa uma partida nova, no mesmo modo.
@@ -89,7 +91,7 @@ A partida em andamento fica salva no navegador. Ao fechar e abrir a página, o q
 
 O jogo está em [quebraCabeca.html](quebraCabeca.html). A partida em grupo fica em [emGrupo.js](emGrupo.js). A sala e as ligações entre os aparelhos vêm do [conexao.js](../comum/conexao.js), e o QR code do [qrCode.js](../comum/qrCode.js), os dois na pasta [comum](../comum/), que o Pontinho também usa. As imagens ficam na pasta [imagens](imagens), em WebP. Não há dependências nem instalação: basta abrir no navegador.
 
-A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (cerca de 160 KB, contando os arquivos do jogo em grupo) e a imagem escolhida (de 25 a 330 KB).
+A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes de começar, 38 MB só do motor. Esta, em HTML, CSS e SVG, baixa só a página (cerca de 165 KB, contando os arquivos do jogo em grupo) e a imagem escolhida (de 190 a 400 KB).
 
 ### Peças
 
@@ -127,6 +129,11 @@ Cada grupo de peças unidas guarda só um giro (`r`, em quartos de volta) e um d
 ### Em grupo por dentro
 
 O servidor fica na pasta [servidor](../servidor), na raiz do projeto, e o README de lá explica como publicá-lo. Ele só apresenta os aparelhos uns aos outros: as jogadas vão direto de um aparelho para outro, por WebRTC. As ligações formam uma estrela: quem cria a sala (o **anfitrião**) se liga a cada um que entra, e os outros só se ligam a ele. O anfitrião continua falando com o servidor durante a partida, para receber quem chegar depois.
+
+O código fica dividido em dois arquivos:
+
+- **[conexao.js](../comum/conexao.js),** comum a todos os jogos: a sala, as ligações, a volta depois de uma queda e a janela da sala. O [README da pasta comum](../comum/README.md) explica como outro jogo pode usá-lo.
+- **[emGrupo.js](emGrupo.js),** só deste jogo: a partida, a foto, as jogadas, as cores e a lista de quem está na sala. Ele passa ao `prepararSala()` o objeto `JOGO_EM_GRUPO`, que diz o que fazer quando um aparelho se liga, quando chega uma mensagem e quando alguém sai.
 
 - **A partida de quem entra:** ao se ligar pela primeira vez, ele recebe a partida inteira do anfitrião. Daí em diante, a partida do grupo fica na `sessionStorage`, e a dele continua na `localStorage`, intocada (`guardaDe`). Uma partida nova vai só com a semente, porque as peças saem dela; a foto do aparelho vai em pedaços de 16 KB.
 - **Jogadas:** o jogo chama `jogou()` ao montar alguma coisa. Quem entrou manda ao anfitrião, e o anfitrião manda a todos; uma jogada de outro aparelho chega ao jogo por `aplicarJogada()`. O anfitrião sabe quem jogou pela ligação por onde a jogada chegou, então ninguém se passa por outro.

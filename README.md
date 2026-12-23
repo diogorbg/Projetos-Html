@@ -1,6 +1,8 @@
 # Projetos Rápidos #
 Quando surge aquela ideia cuja implementação parece tão simples que dá para fazer em HTML no mesmo dia, é aí que nasce um projeto!
-Não é um requisito, mas garanto: cada projeto é totalmente funcional localmente e offline.
+Não é um requisito, mas garanto: cada projeto é totalmente funcional localmente e offline. A exceção é jogar com mais de um aparelho, que precisa de internet para os aparelhos se encontrarem.
+
+Todos os jogos também estão reunidos no **[Play](https://diogorbg.github.io/Projetos-Html/)**, que pode ser instalado no celular ou no computador como um aplicativo e funciona sem internet.
 
 ## Bingo - [bingo.html](https://diogorbg.github.io/Projetos-Html/bingo/bingo.html)
 Imagine que você vai organizar um bingo. Que tal exibir os resultados em um telão de forma incrível? Eu tenho a solução!
@@ -28,7 +30,7 @@ Aquele quebra-cabeça de separar bolinhas coloridas em tubos de ensaio, ótimo p
 ![Ball Sort](ballSort/ballSort.png)
 
 ## Quebra-Cabeça - [quebraCabeca.html](https://diogorbg.github.io/Projetos-Html/quebraCabeca/quebraCabeca.html)
-Um quebra-cabeça de verdade, de arrastar as peças, só que sem perder nenhuma embaixo do sofá. Puxe as peças da bandeja e solte perto do lugar certo para elas encaixarem sozinhas, ou deixe-as espalhadas pela mesa enquanto procura onde vão. São três formatos: as peças clássicas com dentes (de 9 a 36), um mosaico que parece vitral e uma colmeia de hexágonos, em que só a imagem diz onde cada peça entra. As peças são desenhadas na hora, então nenhuma partida se repete, e dá para montar até uma foto do seu celular. Quer saber como funciona? Está tudo [explicado aqui](quebraCabeca/README.md).\
+Um quebra-cabeça de verdade, de arrastar as peças, só que sem perder nenhuma embaixo do sofá. Puxe as peças da bandeja e solte perto do lugar certo para elas encaixarem sozinhas, ou deixe-as espalhadas pela mesa enquanto procura onde vão. São quatro formatos: as peças clássicas com dentes (de 9 a 36), um mosaico que parece vitral, uma colmeia de hexágonos, em que só a imagem diz onde cada peça entra, e a montagem livre, sem quadro, em que as peças giram e se unem umas às outras em qualquer lugar da mesa. As peças são desenhadas na hora, então nenhuma partida se repete, e dá para montar até uma foto do seu celular. E dá para montar junto: até 6 pessoas, cada uma no seu aparelho, cada uma com a sua cor, sem uma atrapalhar a outra. Quer saber como funciona? Está tudo [explicado aqui](quebraCabeca/README.md).\
 ![Quebra-Cabeça](quebraCabeca/quebraCabeca.png)
 
 ## Torre de Hanói - [torreHanoi.html](https://diogorbg.github.io/Projetos-Html/torreHanoi/torreHanoi.html)
@@ -42,3 +44,13 @@ Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma band
 ## Sumô de Bolinhas - [sumoBolinhas.html](https://diogorbg.github.io/Projetos-Html/sumoBolinhas/sumoBolinhas.html)
 Uma arena hexagonal, 14 bolinhas para cada lado e um objetivo: empurrar 6 bolinhas do adversário para fora. Na sua vez, mova até 3 bolinhas em linha, em fila ou de lado. Para empurrar as do adversário, você precisa ter mais bolinhas na linha: 2 empurram 1, e 3 empurram 1 ou 2. Toque para escolher e siga as setas, ou simplesmente arraste a bolinha de trás. Jogue a dois no mesmo aparelho ou contra o computador, em três níveis, com a arrumação clássica ou a "margarida", que já começa com as bolinhas se encarando. Quer saber como funciona? Está tudo [explicado aqui](sumoBolinhas/README.md).\
 ![Sumô de Bolinhas](sumoBolinhas/sumoBolinhas.png)
+
+## Por dentro
+
+Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além deles:
+
+| Onde | O que tem |
+| --- | --- |
+| [index.html](index.html), [jogos.js](jogos.js) e [sw.js](sw.js) | O Play: a página inicial, a lista de jogos e o service worker que guarda tudo para uso sem internet. Um jogo novo entra na lista em `jogos.js`, e cada publicação troca a `VERSAO` de lá |
+| [comum/](comum/README.md) | O que mais de um jogo usa: a conexão para jogar em vários aparelhos e o gerador de QR code |
+| [servidor/](servidor/README.md) | O servidor de salas, que apresenta os aparelhos uns aos outros; depois disso, eles conversam direto. Roda no plano gratuito do Cloudflare Workers |
