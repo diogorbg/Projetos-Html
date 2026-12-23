@@ -28,6 +28,7 @@ O modo é escolhido no título do jogo.
 | **Mosaico** | 20 ou 40 | Polígonos irregulares, como um vitral |
 | **Colmeia** | 23 | Hexágonos iguais; só a imagem diz onde cada um entra |
 | **Livre** | 16, 36 ou 64 | As peças clássicas, sem quadro e com rotação |
+| **Livre sem borda** | 64 ou 100 | Como o livre, mas nenhuma peça tem lado reto |
 
 Na colmeia, a imagem é maior que o quadro. Logo em volta da grade, uma moldura mostra a imagem nas cores reais, para comparar com as peças; mais para fora, ela continua esmaecida, como uma pista do que falta montar.
 
@@ -41,6 +42,8 @@ Na colmeia, a imagem é maior que o quadro. Logo em volta da grade, uma moldura 
 - A mesa não tem fim. Para andar, arraste com **dois dedos** (no computador, com o **botão direito** do mouse). Um dedo sozinho não move a mesa: quase sempre a intenção era pegar uma peça. Para aproximar e afastar, faça pinça com os dois dedos, use a roda do mouse ou os botões no canto: **+**, **−** e o que mostra todas as peças.
 
 Quando tudo se une, o quebra-cabeça desvira sozinho e vira a imagem inteira.
+
+No modo **sem borda**, a volta do quadro também tem dentes, todos para fora. Assim não dá para começar separando as peças de canto e de borda pelo lado reto: cada peça só se acha pela imagem. A borda fina aparece só no fim: quando tudo se une, a faixa da imagem que nenhuma peça cobre, nos vãos entre os dentes da volta, surge por baixo e completa a imagem inteira.
 
 ## Imagens
 
@@ -67,7 +70,7 @@ A primeira versão deste jogo foi feita com o motor Godot e baixava 43 MB antes 
 
 Na versão Godot, as peças vinham de moldes desenhados à mão: um SVG em que cada peça tinha uma de quatro cores, lido por um shader que recortava a imagem pela cor. Aqui, cada peça é um **caminho SVG** usado como `clip-path` sobre a imagem inteira, e os caminhos são gerados por código:
 
-- **Encaixe** (`gerarEncaixe`): a grade é cortada por linhas que atravessam o quadro de borda a borda. Cada lado interno ganha um dente, para um lado ou para o outro, com pequenas variações de posição e tamanho. O desenho do dente segue o [gerador de Draradech](https://draradech.github.io/jigsaw/jigsaw.html), o mesmo usado para os moldes da versão Godot. Dois lados seguidos da mesma linha continuam a curva um do outro, sem quebra na emenda.
+- **Encaixe** (`gerarEncaixe`): a grade é cortada por linhas que atravessam o quadro de borda a borda. Cada lado interno ganha um dente, para um lado ou para o outro, com pequenas variações de posição e tamanho. O desenho do dente segue o [gerador de Draradech](https://draradech.github.io/jigsaw/jigsaw.html), o mesmo usado para os moldes da versão Godot. Dois lados seguidos da mesma linha continuam a curva um do outro, sem quebra na emenda. No modo sem borda, as quatro linhas da volta também viram dentes, sempre para fora, e a imagem passa um pouco do quadro (`areaDaImagem`) para cobri-los. Essas linhas são sorteadas depois das de dentro, então os outros modos continuam com as mesmas peças para a mesma semente.
 - **Mosaico** (`gerarMosaico`): as células de um diagrama de Voronoi. Os centros são espalhados por igual, porque cada um é o mais distante dos outros entre 12 candidatos, e depois são puxados duas vezes para o centro da própria célula. Isso deixa as peças com tamanhos parecidos.
 - **Colmeia** (`gerarColmeia`): 23 hexágonos em fileiras de 5, 4, 5, 4 e 5.
 

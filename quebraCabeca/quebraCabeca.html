@@ -330,6 +330,27 @@
       opacity: 0;
     }
 
+    /* Sem borda: quando o quadro fica pronto, a faixa fina da imagem que nenhuma peça cobre
+       (os vãos entre os dentes da volta) aparece por baixo e completa a imagem inteira */
+    #imagemBorda,
+    #contornoBorda {
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.2s;
+    }
+
+    #contornoBorda {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.35);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .montado #imagemBorda,
+    .montado #contornoBorda {
+      opacity: 1;
+    }
+
     #brilho {
       opacity: 0;
     }
@@ -715,6 +736,9 @@
         <clipPath id="corteQuadro">
           <path id="caminhoQuadro" />
         </clipPath>
+        <clipPath id="corteBorda">
+          <path id="caminhoBorda" />
+        </clipPath>
         <radialGradient id="degradeFundo">
           <stop offset="0.55" stop-color="white" />
           <stop offset="1" stop-color="black" />
@@ -737,8 +761,10 @@
       <rect id="contornoMoldura" rx="6" />
       <path id="vagas" class="vagas" />
       <path id="linhasVagas" class="oculto" />
+      <image id="imagemBorda" preserveAspectRatio="none" clip-path="url(#corteBorda)" />
       <image id="imagemEncaixadas" preserveAspectRatio="none" clip-path="url(#corteEncaixadas)" />
       <path id="linhasEncaixadas" />
+      <rect id="contornoBorda" />
       <g clip-path="url(#corteQuadro)">
         <g transform="rotate(20)">
           <rect id="brilho" x="0" y="-200" width="140" height="760" fill="url(#degradeBrilho)" />
@@ -814,7 +840,10 @@
       { id: 'h39', nome: 'Colmeia · 39 peças', tipo: 'colmeia', colunas: 6, fileiras: 7 },
       { id: 'l16', nome: 'Livre · 16 peças', tipo: 'livre', n: 4 },
       { id: 'l36', nome: 'Livre · 36 peças', tipo: 'livre', n: 6 },
-      { id: 'l64', nome: 'Livre · 64 peças', tipo: 'livre', n: 8 }
+      { id: 'l64', nome: 'Livre · 64 peças', tipo: 'livre', n: 8 },
+      // Sem borda: nenhuma peça tem lado reto, então não dá para começar separando a volta
+      { id: 'lb64', nome: 'Livre sem borda · 64 peças', tipo: 'livre', n: 8, semBorda: true },
+      { id: 'lb100', nome: 'Livre sem borda · 100 peças', tipo: 'livre', n: 10, semBorda: true }
     ];
     // Montagem livre: o zoom fica entre estas frações e múltiplos do zoom que mostra o quadro inteiro
     const ZOOM_MIN = 0.15, ZOOM_MAX = 5;
@@ -895,19 +924,23 @@
     // Encaixe clássico: a grade n x n com um dente em cada lado interno, para um lado ou
     // para o outro. O desenho do dente, com pequenas variações sorteadas, segue o gerador
     // de quebra-cabeças de Draradech (draradech.github.io/jigsaw).
-    function gerarEncaixe(n, sorte) {
+    // Sem borda, a volta do quadro também ganha dentes, todos para fora: assim nenhuma peça
+    // tem lado reto e nenhuma fica com um buraco que a imagem montada não cobriria.
+    function gerarEncaixe(n, sorte, semBorda = false) {
       const lado = LADO / n;
       const DENTE = 0.1, VARIACAO = 0.04;
       const variar = () => (sorte() * 2 - 1) * VARIACAO;
 
-      // Uma linha de corte inteira, de borda a borda, com n lados seguidos
-      function linha(inicio, passo, normal) {
+      // Uma linha de corte inteira, de borda a borda, com n lados seguidos. Com `fixo`
+      // (1 ou -1), todos os dentes vão para o mesmo lado.
+      function linha(inicio, passo, normal, fixo = 0) {
         const lados = [];
-        let lado = sorte() < 0.5 ? 1 : -1;
+        const sortear = () => fixo || (sorte() < 0.5 ? 1 : -1);
+        let lado = sortear();
         let e = variar();
         for (let i = 0; i < n; i++) {
           const anterior = lado;
-          lado = sorte() < 0.5 ? 1 : -1;
+          lado = sortear();
           // Continua a curva do lado anterior sem quebra na emenda
           const a = i === 0 ? variar() : (lado === anterior ? -e : e);
           const b = variar(), c = variar(), d = variar();
@@ -929,6 +962,13 @@
         horizontais[i] = linha([0, i * lado], [lado, 0], [0, 1]);
         verticais[i] = linha([i * lado, 0], [0, lado], [1, 0]);
       }
+      // Sorteadas depois das de dentro, para os outros modos continuarem com as mesmas peças
+      if (semBorda) {
+        horizontais[0] = linha([0, 0], [lado, 0], [0, 1], -1);
+        horizontais[n] = linha([0, LADO], [lado, 0], [0, 1], 1);
+        verticais[0] = linha([0, 0], [0, lado], [1, 0], -1);
+        verticais[n] = linha([LADO, 0], [0, lado], [1, 0], 1);
+      }
       const curva = p => [p.slice(0, 4), p.slice(3, 7), p.slice(6, 10)];
 
       const pecas = [];
@@ -937,10 +977,10 @@
           const x0 = c * lado, x1 = x0 + lado, y0 = l * lado, y1 = y0 + lado;
           // Os quatro lados (cima, direita, baixo, esquerda), cada um com a peça do outro lado
           const lados = [
-            l === 0 ? [[[x0, y0], [x1, y0]]] : curva(horizontais[l][c]),
-            c === n - 1 ? [[[x1, y0], [x1, y1]]] : curva(verticais[c + 1][l]),
-            l === n - 1 ? [[[x1, y1], [x0, y1]]] : curva([...horizontais[l + 1][c]].reverse()),
-            c === 0 ? [[[x0, y1], [x0, y0]]] : curva([...verticais[c][l]].reverse())
+            l === 0 && !semBorda ? [[[x0, y0], [x1, y0]]] : curva(horizontais[l][c]),
+            c === n - 1 && !semBorda ? [[[x1, y0], [x1, y1]]] : curva(verticais[c + 1][l]),
+            l === n - 1 && !semBorda ? [[[x1, y1], [x0, y1]]] : curva([...horizontais[l + 1][c]].reverse()),
+            c === 0 && !semBorda ? [[[x0, y1], [x0, y0]]] : curva([...verticais[c][l]].reverse())
           ];
           const id = l * n + c;
           const trechos = lados.flat();
@@ -1039,7 +1079,7 @@
 
     function gerarPecas(modo, semente) {
       const sorte = sorteador(semente);
-      const trechos = modo.tipo === 'encaixe' || modo.tipo === 'livre' ? gerarEncaixe(modo.n, sorte)
+      const trechos = modo.tipo === 'encaixe' || modo.tipo === 'livre' ? gerarEncaixe(modo.n, sorte, Boolean(modo.semBorda))
         : modo.tipo === 'mosaico' ? gerarMosaico(modo.n, sorte)
           : gerarColmeia(modo.colunas, modo.fileiras);
       // Vizinhas são as peças que dividem um lado, e então têm ao menos dois pontos do
@@ -1062,10 +1102,14 @@
     }
 
     // Onde a imagem fica, em unidades do quadro. Na colmeia ela passa das bordas do quadro
-    // e aparece esmaecida em volta, e só o miolo vira peças.
-    const areaDaImagem = modo => modo.tipo === 'colmeia'
-      ? { x: -140, y: -140, w: 640, h: 640 }
-      : { x: 0, y: 0, w: LADO, h: LADO };
+    // e aparece esmaecida em volta, e só o miolo vira peças. Sem borda, ela passa um pouco
+    // do quadro para cobrir os dentes da volta, que saem dele menos de um terço do lado da peça.
+    function areaDaImagem(modo) {
+      if (modo.tipo === 'colmeia') return { x: -140, y: -140, w: 640, h: 640 };
+      const m = modo.semBorda ? LADO / modo.n * 0.34 : 0;
+      return { x: -m, y: -m, w: LADO + 2 * m, h: LADO + 2 * m };
+    }
+    const retanguloDe = ({ x, y, w, h }) => `M${numero(x)} ${numero(y)}h${numero(w)}v${numero(h)}h${numero(-w)}Z`;
 
     // -------------------------------------------------------------- Estado
     let modo;
@@ -1277,6 +1321,10 @@
     function desenharEncaixadas() {
       const d = encaixadas.map(id => pecas[id].d).join(' ');
       $('caminhoEncaixadas').setAttribute('d', d);
+      // Sem borda, montado, a imagem inteira aparece por baixo das peças e completa os vãos
+      // entre os dentes da volta. Na montagem livre, ou não há nenhuma encaixada, ou há todas.
+      const semBorda = modo.semBorda && encaixadas.length > 0;
+      $('caminhoBorda').setAttribute('d', semBorda ? retanguloDe(areaDaImagem(modo)) : '');
       $('linhasEncaixadas').setAttribute('d', d);
       if (encaixadas.length) $('linhasVagas').classList.add('oculto');
       atualizarPlacar();
@@ -1330,8 +1378,12 @@
       }));
       $('vagas').setAttribute('d', tudo);
       $('linhasVagas').setAttribute('d', tudo);
-      $('caminhoQuadro').setAttribute('d', tudo);
-      for (const el of [$('imagemEncaixadas'), $('fundoImagem'), $('molduraImagem')]) {
+      $('caminhoQuadro').setAttribute('d', modo.semBorda ? retanguloDe(area) : tudo);
+      for (const id of ['imagemBorda', 'contornoBorda']) $(id).style.display = modo.semBorda ? '' : 'none';
+      for (const [chave, valor] of [['x', area.x], ['y', area.y], ['width', area.w], ['height', area.h]]) {
+        $('contornoBorda').setAttribute(chave, numero(valor));
+      }
+      for (const el of [$('imagemEncaixadas'), $('imagemBorda'), $('fundoImagem'), $('molduraImagem')]) {
         el.setAttribute('href', imagem.arquivo);
         el.setAttribute('x', area.x);
         el.setAttribute('y', area.y);
@@ -1854,7 +1906,10 @@
     }
 
     const limitarZoom = k => Math.min(Math.max(k, zoomBase() * ZOOM_MIN), zoomBase() * ZOOM_MAX);
-    const cameraDoQuadro = () => ({ cx: LADO / 2, cy: LADO / 2, k: zoomBase() });
+    // Sem borda, afasta um pouco, para os dentes que saem do quadro caberem na tela
+    const cameraDoQuadro = () => ({
+      cx: LADO / 2, cy: LADO / 2, k: zoomBase() * (LADO + 2 * MARGEM) / (areaDaImagem(modo).w + 2 * MARGEM)
+    });
 
     // A vista sempre segue a câmera. Fora de um gesto, o viewBox também; durante um gesto, o
     // viewBox continua o do começo (cameraNoSvg) e o CSS leva o desenho até onde a câmera está:
