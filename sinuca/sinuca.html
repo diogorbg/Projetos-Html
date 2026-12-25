@@ -534,17 +534,24 @@
     const $ = id => document.getElementById(id);
 
     // ==================================================================== Mesa
-    // Medidas em centímetros, de uma mesa de bar de 2,40 × 1,30 m. A área de jogo vai de
+    // Medidas em centímetros, de uma mesa de bar com área de jogo de 2,00 × 1,00 m, que vai de
     // (0, 0) a (L, A), com a cabeceira (onde a branca fica na saída) em x = 0.
-    const L = 224, A = 112;
-    const R = 2.6;                         // raio da bola (5,2 cm)
+    const L = 200, A = 100;
+    // A bola é um pouco maior que a de verdade (6 cm, 3% do comprimento), como nos jogos de
+    // sinuca para celular: com a mesa inteira na tela, a bola de 5,4 cm fica pequena demais
+    const R = 3;
     const DIAMETRO2 = 4 * R * R;           // (2R)², a distância ao quadrado em que duas bolas se tocam
     const TABELA = 4;                      // largura da borracha, para fora da área de jogo
     const MOLDURA = 9;                     // madeira em volta
     const BORDA = TABELA + MOLDURA;
-    const BOCA_CANTO = 8.6;                // do canto até onde começa a tabela, em cada lado
-    const BOCA_MEIO = 6.2;                 // meia largura da caçapa do meio
-    const QUEDA_CANTO = 4.4;               // a bola cai quando x + y (a partir do canto) fica menor que isto
+    // As bocas, medidas entre as pontas das tabelas: a do canto tem BOCA_CANTO · √2 ≈ 11,6 cm
+    // (1,9 bola) de largura; a do meio, 2 · BOCA_MEIO = 12 cm (2 bolas). Como nas mesas de
+    // verdade, a do meio é mais larga: a bola quase sempre chega nela de lado, e de lado a
+    // abertura que ela enxerga é menor.
+    const BOCA_CANTO = 8.2;                // do canto até onde começa a tabela, em cada lado
+    const BOCA_MEIO = 6;                   // meia largura da caçapa do meio, na ponta da tabela
+    const FECHA_MEIO = 1;                  // quanto a quina da tabela do meio fecha para trás (~104°)
+    const QUEDA_CANTO = 4.1;               // a bola cai quando x + y (a partir do canto) fica menor que isto
     const QUEDA_MEIO = 0.6 * R;            // ... ou quando o centro passa isto além da linha da tabela
     const CABECEIRA = L / 4;               // a linha atrás da qual a branca fica na saída
     const MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
@@ -556,10 +563,12 @@
     const TABELAS = [];
     const SEGMENTOS = [];
     (function montarTabelas() {
-      const c = BOCA_CANTO, m = BOCA_MEIO, t = TABELA, meio = L / 2;
+      const c = BOCA_CANTO, m = BOCA_MEIO, t = TABELA, meio = L / 2, k = FECHA_MEIO;
+      // As quinas do meio são cortadas em ângulo, fechando um pouco para trás, como nas mesas
+      // de verdade: a boca é mais larga que o fundo da caçapa
       const cima = [
-        [[c - t, -t], [c, 0], [meio - m, 0], [meio - m, -t]],
-        [[meio + m, -t], [meio + m, 0], [L - c, 0], [L - c + t, -t]],
+        [[c - t, -t], [c, 0], [meio - m, 0], [meio - m + k, -t]],
+        [[meio + m - k, -t], [meio + m, 0], [L - c, 0], [L - c + t, -t]],
       ];
       const esquerda = [[-t, c - t], [0, c], [0, A - c], [-t, A - c + t]];
       for (const p of cima) {
@@ -574,11 +583,15 @@
       }
     })();
 
-    // Só para o desenho e para a animação da bola caindo
+    // Só para o desenho e para a animação da bola caindo. O buraco vai só até as costas das
+    // tabelas, para a mesa não prometer uma caçapa maior do que a física aceita; o resto do
+    // recorte na madeira fica escondido pela capa.
     const CACAPAS = [
-      { x: -2.2, y: -2.2, r: 7.4 }, { x: L / 2, y: -3.2, r: 6.6 }, { x: L + 2.2, y: -2.2, r: 7.4 },
-      { x: -2.2, y: A + 2.2, r: 7.4 }, { x: L / 2, y: A + 3.2, r: 6.6 }, { x: L + 2.2, y: A + 2.2, r: 7.4 },
+      { x: -1.5, y: -1.5, r: 6.3 }, { x: L / 2, y: -4.4, r: 5.2 }, { x: L + 1.5, y: -1.5, r: 6.3 },
+      { x: -1.5, y: A + 1.5, r: 6.3 }, { x: L / 2, y: A + 4.4, r: 5.2 }, { x: L + 1.5, y: A + 1.5, r: 6.3 },
     ];
+    const CAPA_CANTO = 10;                 // até onde a capa do canto vai em cada lado, a partir do canto
+    const CAPA_MEIO = 10.5;                // meia largura da capa do meio
 
     // Cores das bolas: de 9 a 15 são listradas, com a cor de n - 8
     const CORES = ['#f4f4ee', '#f2c200', '#1d4fb8', '#d0261f', '#5a2b8c', '#f07a12', '#0b5a2c', '#7b1c22', '#151515'];
@@ -940,13 +953,16 @@
     }
 
     function salvarPartida() {
-      salvar('partida', JSON.stringify({ partida, bolas: bolas.map(b => [b.x, b.y, b.fora ? 1 : 0]) }));
+      salvar('partida', JSON.stringify({ mesa: MESA, partida, bolas: bolas.map(b => [b.x, b.y, b.fora ? 1 : 0]) }));
     }
+
+    // Uma partida guardada com outras medidas de mesa não serve mais
+    const MESA = [L, A, R].join('x');
 
     function carregarPartida() {
       try {
         const salvo = JSON.parse(ler('partida'));
-        if (!salvo || !MODOS.some(m => m.id === salvo.partida.modo) || salvo.bolas.length !== 16) return false;
+        if (!salvo || salvo.mesa !== MESA || !MODOS.some(m => m.id === salvo.partida.modo) || salvo.bolas.length !== 16) return false;
         partida = salvo.partida;
         bolas = salvo.bolas.map(([x, y, fora], n) => Object.assign(novaBola(n, x, y), { fora: !!fora }));
         return true;
@@ -1015,6 +1031,65 @@
     }
 
     // A mesa parada é desenhada uma vez só, numa tela escondida; cada quadro só a copia
+    // As capas cobrem a madeira em volta de cada caçapa, como a ferragem das mesas de bar.
+    // Ficam só na moldura: a borracha das tabelas é desenhada depois, por cima.
+    function desenharCapas(c) {
+      const e = BORDA + 0.3, t = TABELA, k = CAPA_CANTO, m = CAPA_MEIO;
+      const forma = new Path2D();
+      // Cantos: um "L" com a ponta de fora redonda, como a mesa, e as pontas de dentro arredondadas
+      for (const [sx, sy, ox, oy] of [[1, 1, 0, 0], [-1, 1, L, 0], [1, -1, 0, A], [-1, -1, L, A]]) {
+        const p = (x, y) => [ox + sx * x, oy + sy * y];
+        forma.moveTo(...p(-e + 4.3, -e));
+        forma.lineTo(...p(k - 2, -e));
+        forma.quadraticCurveTo(...p(k, -e), ...p(k, -e + 2));
+        forma.lineTo(...p(k, -t));
+        forma.lineTo(...p(-t, -t));
+        forma.lineTo(...p(-t, k));
+        forma.lineTo(...p(-e + 2, k));
+        forma.quadraticCurveTo(...p(-e, k), ...p(-e, k - 2));
+        forma.lineTo(...p(-e, -e + 4.3));
+        forma.quadraticCurveTo(...p(-e, -e), ...p(-e + 4.3, -e));
+        forma.closePath();
+      }
+      // Meio: uma tampa com as pontas de fora arredondadas
+      for (const [y0, s] of [[0, 1], [A, -1]]) {
+        const p = (x, y) => [L / 2 + x, y0 + s * y];
+        forma.moveTo(...p(-m, -t));
+        forma.lineTo(...p(-m, -e + 3));
+        forma.quadraticCurveTo(...p(-m, -e), ...p(-m + 3, -e));
+        forma.lineTo(...p(m - 3, -e));
+        forma.quadraticCurveTo(...p(m, -e), ...p(m, -e + 3));
+        forma.lineTo(...p(m, -t));
+        forma.closePath();
+      }
+      const g = c.createLinearGradient(0, -BORDA, 0, A + BORDA);
+      g.addColorStop(0, '#5c5f63');
+      g.addColorStop(0.08, '#2c2e31');
+      g.addColorStop(0.5, '#1d1e20');
+      g.addColorStop(0.92, '#2c2e31');
+      g.addColorStop(1, '#5c5f63');
+      c.fillStyle = g;
+      c.fill(forma, 'nonzero');
+      c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      c.lineWidth = 0.35;
+      c.stroke(forma);
+      // A borda em volta do buraco, um pouco mais clara, dá a ideia de espessura. Só na capa:
+      // dentro das tabelas ela pareceria um degrau no pano.
+      c.save();
+      const fora = new Path2D();
+      fora.rect(-e - 1, -e - 1, L + 2 * e + 2, A + 2 * e + 2);
+      fora.rect(-t, -t, L + 2 * t, A + 2 * t);
+      c.clip(fora, 'evenodd');
+      c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      c.lineWidth = 0.9;
+      for (const q of CACAPAS) {
+        c.beginPath();
+        c.arc(q.x, q.y, q.r + 0.6, 0, 2 * Math.PI);
+        c.stroke();
+      }
+      c.restore();
+    }
+
     function desenharFundo() {
       const c = fctx;
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1038,6 +1113,24 @@
       g.addColorStop(1, '#17703c');
       c.fillStyle = g;
       c.fillRect(0, 0, L, A);
+
+      desenharCapas(c);
+
+      // A garganta das caçapas do meio, entre as quinas, escurecendo para o fundo
+      for (const [y0, s] of [[0, 1], [A, -1]]) {
+        const m = BOCA_MEIO, k = FECHA_MEIO, t = TABELA;
+        g = c.createLinearGradient(0, y0, 0, y0 - s * t);
+        g.addColorStop(0, '#1e1e1e');
+        g.addColorStop(1, '#050505');
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(L / 2 - m, y0);
+        c.lineTo(L / 2 - m + k, y0 - s * t);
+        c.lineTo(L / 2 + m - k, y0 - s * t);
+        c.lineTo(L / 2 + m, y0);
+        c.closePath();
+        c.fill();
+      }
 
       for (const k of CACAPAS) {
         g = c.createRadialGradient(k.x, k.y, 0, k.x, k.y, k.r);

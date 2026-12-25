@@ -4,7 +4,7 @@ A sinuca de bar no modo par ou ímpar, com ou sem a bola 1 no final. É para jog
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)**
 
-![Sinuca: a mesa em pé no celular, com a mira na bola 11](sinuca.png)
+![Sinuca: a mesa em pé no celular, no meio de uma partida](sinuca.png)
 
 ## Como jogar
 
@@ -41,7 +41,7 @@ Os outros jogos desenham em SVG, mas aqui 16 bolas se mexem a 60 quadros por seg
 - cada bola também é desenhada uma vez, na resolução da tela, e depois só copiada;
 - o jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
 
-As medidas são em centímetros, de uma mesa de 2,40 × 1,30 m (área de jogo de 224 × 112, bolas de 5,2 cm). `usarMundo()` monta a transformação de centímetros para pixels, deitada ou girada 90°.
+As medidas são em centímetros, de uma mesa de bar: área de jogo de 200 × 100 e bolas de 6 cm (3% do comprimento, um pouco maiores que as de verdade, como nos jogos de sinuca para celular). As bocas das caçapas, medidas entre as pontas das tabelas, têm 1,9 bola no canto e 2 no meio. As quinas do meio fecham um pouco para trás, então o fundo da caçapa é mais estreito que a boca. Em volta de cada caçapa uma capa cobre o recorte na madeira, como nas mesas de bar, e o buraco desenhado não passa das costas das tabelas. `usarMundo()` monta a transformação de centímetros para pixels, deitada ou girada 90°.
 
 ### Física
 
