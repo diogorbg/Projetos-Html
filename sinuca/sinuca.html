@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Sinuca</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da
+       janela e só corrige ao entrar e sair da tela cheia */
+    body {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4em;
+    }
+
+    /* O título é o seletor de modo */
+    #modo {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #modo option {
+      color: white;
+      background-color: #282828;
+    }
+
+    /* Placar: as bolas que faltam para cada um */
+    #placar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 12px;
+    }
+
+    .lado {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 2px solid transparent;
+    }
+
+    .lado.vez {
+      border-color: #bdbdbd;
+    }
+
+    .lado .nome {
+      font-weight: bold;
+      color: white;
+      white-space: nowrap;
+    }
+
+    .bolinhas {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.8em;
+    }
+
+    .bolinha {
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .bolinha span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      font: bold 8px/11px Arial, sans-serif;
+      text-align: center;
+      color: black;
+      background-color: white;
+    }
+
+    /* A 1 do modo "1 no final" fica apagada até chegar a vez dela */
+    .bolinha.espera {
+      opacity: 0.3;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* O palco: a mesa com todo o espaço que sobra e, ao lado, os controles da tacada */
+    #palco {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 8px;
+    }
+
+    #mesa {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    #tela {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #controles {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 52px;
+    }
+
+    #controles.desligado {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* Efeito: a branca vista de frente, com o ponto onde o taco bate */
+    #efeito {
+      position: relative;
+      flex-shrink: 0;
+      width: 52px;
+      height: 52px;
+      cursor: pointer;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 34%, #ffffff, #e2e2dc 45%, #8d8d88);
+      touch-action: none;
+    }
+
+    #pontoEfeito {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      border-radius: 50%;
+      background-color: #d32f2f;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
+      pointer-events: none;
+    }
+
+    /* Força: puxe para baixo, como quem recua o taco, e solte */
+    #forca {
+      position: relative;
+      flex: 1;
+      width: 40px;
+      min-height: 90px;
+      overflow: hidden;
+      cursor: ns-resize;
+      border-radius: 20px;
+      background-color: #282828;
+      touch-action: none;
+    }
+
+    #nivelForca {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 0;
+      background: linear-gradient(#ffc107, #ff5722);
+    }
+
+    #forca span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 8px;
+      font-size: 0.75em;
+      font-weight: bold;
+      line-height: 1.15;
+      text-align: center;
+      color: #9e9e9e;
+      pointer-events: none;
+    }
+
+    #controles button {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: 44px;
+      height: 40px;
+      padding: 0;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #00564d;
+      touch-action: none;
+    }
+
+    /* Altura fixa, para a mesa não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes button,
+    #acao,
+    dialog button {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #modo:focus-visible,
+    #telaCheia:focus-visible,
+    #controles button:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible,
+    dialog button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      #botoes button:hover,
+      #controles button:hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+    }
+
+    dialog {
+      max-width: min(560px, calc(100% - 24px));
+      max-height: calc(100% - 24px);
+      padding: 20px 24px;
+      color: #e0e0e0;
+      line-height: 1.45;
+      border: none;
+      border-radius: 10px;
+      background-color: #282828;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    dialog h2 {
+      margin: 0 0 8px;
+      color: white;
+      outline: none;
+    }
+
+    dialog h3 {
+      margin: 16px 0 4px;
+      color: #4db6ac;
+      font-size: 1em;
+    }
+
+    dialog p,
+    dialog ul {
+      margin: 4px 0;
+    }
+
+    dialog ul {
+      padding-left: 20px;
+    }
+
+    dialog form {
+      margin-top: 16px;
+      text-align: right;
+    }
+
+    /* Celular em pé: placar e botões mais compactos */
+    @media (max-width: 640px) {
+      body {
+        gap: 6px;
+        padding: 8px;
+      }
+
+      header {
+        column-gap: 10px;
+      }
+
+      h1 {
+        font-size: 1.15em;
+      }
+
+      .longo {
+        display: none;
+      }
+
+      .lado {
+        gap: 4px;
+        padding: 2px 4px;
+      }
+
+      .bolinha {
+        width: 16px;
+        height: 16px;
+      }
+
+      #telaCheia {
+        width: 36px;
+        height: 36px;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #botoes button {
+        flex: 1;
+        padding: 0 4px;
+      }
+    }
+
+    /* Celular deitado: mesa à esquerda, o resto à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(170px, 30%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 12px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      h1 {
+        font-size: 1em;
+      }
+
+      .longo {
+        display: none;
+      }
+
+      #aviso {
+        height: auto;
+        flex-direction: column;
+        font-size: 0.9em;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button {
+        padding: 0 4px;
+      }
+
+      #nova {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+    <div id="placar">
+      <div class="lado" id="lado0"><span class="nome"><span class="longo">Jogador </span><span>1</span></span><span class="bolinhas" id="bolinhas0"></span></div>
+      <div class="lado" id="lado1"><span class="nome"><span class="longo">Jogador </span><span>2</span></span><span class="bolinhas" id="bolinhas1"></span></div>
+    </div>
+  </header>
+
+  <div id="palco">
+    <div id="mesa"><canvas id="tela" aria-label="Mesa de sinuca"></canvas></div>
+    <div id="controles">
+      <div id="efeito" title="Efeito: onde o taco bate na branca" aria-label="Efeito"><div id="pontoEfeito"></div></div>
+      <div id="forca" title="Força: puxe para baixo e solte" aria-label="Força"><div id="nivelForca"></div><span>puxe<br>↓</span></div>
+      <button id="girarEsq" title="Girar a mira devagar" aria-label="Girar a mira para a esquerda">
+        <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 4A6 6 0 1 0 16 10M13.5 11.5L16 8.5l2.5 3" />
+        </svg>
+      </button>
+      <button id="girarDir" title="Girar a mira devagar" aria-label="Girar a mira para a direita">
+        <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 4A6 6 0 1 1 4 10M1.5 11.5L4 8.5l2.5 3" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden>Nova partida</button>
+  </div>
+
+  <div id="botoes">
+    <button id="regras">Regras</button>
+    <button id="som">Som ligado</button>
+    <button id="nova">Nova partida</button>
+  </div>
+
+  <dialog id="dialogoRegras">
+    <h2 tabindex="-1" autofocus>Como jogar</h2>
+    <p>Um jogador fica com as bolas <b>ímpares</b> e o outro com as <b>pares</b>. Vence quem encaçapar todas as suas primeiro.</p>
+
+    <h3>Os dois modos</h3>
+    <ul>
+      <li><b>1 no final:</b> a bola 1 não é de ninguém. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
+      <li><b>Sem 1 no final:</b> a 1 é só mais uma ímpar, então as ímpares têm 8 bolas e as pares, 7.</li>
+    </ul>
+
+    <h3>Saída e mesa aberta</h3>
+    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca.</p>
+    <p>Até alguém encaçapar uma bola depois da saída, a mesa está <b>aberta</b>: vale mirar em qualquer bola (menos na 1, no modo 1 no final). A primeira que cair define quem fica com ímpares e quem fica com pares.</p>
+
+    <h3>A vez</h3>
+    <p>Encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez. Bola do adversário que cair fica caída e conta para ele.</p>
+
+    <h3>Faltas</h3>
+    <ul>
+      <li>A branca cair na caçapa.</li>
+      <li>A branca não tocar em nenhuma bola.</li>
+      <li>A primeira bola tocada não ser sua.</li>
+    </ul>
+    <p>Depois de uma falta, o adversário joga com <b>bola na mão</b>: arrasta a branca para qualquer lugar da mesa.</p>
+
+    <h3>Na tela</h3>
+    <ul>
+      <li><b>Mirar:</b> toque ou arraste na mesa, e o taco aponta para o dedo. Os botões de girar, embaixo da força, ajustam a mira bem devagar (no computador, as setas do teclado ou a rodinha do mouse).</li>
+      <li><b>Força:</b> arraste a barra para baixo, como quem puxa o taco, e solte para tacar. Voltar até o topo cancela.</li>
+      <li><b>Efeito:</b> toque na bolinha branca onde o taco deve bater. Em cima, a branca segue depois do choque; embaixo, ela volta; nos lados, ela sai diferente da tabela. No meio, sem efeito.</li>
+      <li>A linha pontilhada mostra onde a branca vai bater e para onde as bolas vão. As bolas que você pode mirar ganham um anel claro; um alvo vermelho é falta.</li>
+    </ul>
+
+    <form method="dialog"><button>Entendi</button></form>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    // ==================================================================== Mesa
+    // Medidas em centímetros, de uma mesa de bar de 2,40 × 1,30 m. A área de jogo vai de
+    // (0, 0) a (L, A), com a cabeceira (onde a branca fica na saída) em x = 0.
+    const L = 224, A = 112;
+    const R = 2.6;                         // raio da bola (5,2 cm)
+    const DIAMETRO2 = 4 * R * R;           // (2R)², a distância ao quadrado em que duas bolas se tocam
+    const TABELA = 4;                      // largura da borracha, para fora da área de jogo
+    const MOLDURA = 9;                     // madeira em volta
+    const BORDA = TABELA + MOLDURA;
+    const BOCA_CANTO = 8.6;                // do canto até onde começa a tabela, em cada lado
+    const BOCA_MEIO = 6.2;                 // meia largura da caçapa do meio
+    const QUEDA_CANTO = 4.4;               // a bola cai quando x + y (a partir do canto) fica menor que isto
+    const QUEDA_MEIO = 0.6 * R;            // ... ou quando o centro passa isto além da linha da tabela
+    const CABECEIRA = L / 4;               // a linha atrás da qual a branca fica na saída
+    const MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
+    const MARCA_PE = { x: L * 3 / 4, y: A / 2 };   // onde fica a ponta do triângulo
+    const RAIZ3 = 1.7320508075688772;
+
+    // As tabelas: cada uma é uma linha quebrada, da quina de uma caçapa à da outra.
+    // As pontas vão para fora da mesa (são as "bocas" das caçapas). A física usa os segmentos.
+    const TABELAS = [];
+    const SEGMENTOS = [];
+    (function montarTabelas() {
+      const c = BOCA_CANTO, m = BOCA_MEIO, t = TABELA, meio = L / 2;
+      const cima = [
+        [[c - t, -t], [c, 0], [meio - m, 0], [meio - m, -t]],
+        [[meio + m, -t], [meio + m, 0], [L - c, 0], [L - c + t, -t]],
+      ];
+      const esquerda = [[-t, c - t], [0, c], [0, A - c], [-t, A - c + t]];
+      for (const p of cima) {
+        TABELAS.push(p, p.map(([x, y]) => [x, A - y]));
+      }
+      TABELAS.push(esquerda, esquerda.map(([x, y]) => [L - x, y]));
+      for (const p of TABELAS) {
+        for (let i = 0; i + 1 < p.length; i++) {
+          const [ax, ay] = p[i], [bx, by] = p[i + 1];
+          SEGMENTOS.push({ ax, ay, dx: bx - ax, dy: by - ay, l2: (bx - ax) * (bx - ax) + (by - ay) * (by - ay) });
+        }
+      }
+    })();
+
+    // Só para o desenho e para a animação da bola caindo
+    const CACAPAS = [
+      { x: -2.2, y: -2.2, r: 7.4 }, { x: L / 2, y: -3.2, r: 6.6 }, { x: L + 2.2, y: -2.2, r: 7.4 },
+      { x: -2.2, y: A + 2.2, r: 7.4 }, { x: L / 2, y: A + 3.2, r: 6.6 }, { x: L + 2.2, y: A + 2.2, r: 7.4 },
+    ];
+
+    // Cores das bolas: de 9 a 15 são listradas, com a cor de n - 8
+    const CORES = ['#f4f4ee', '#f2c200', '#1d4fb8', '#d0261f', '#5a2b8c', '#f07a12', '#0b5a2c', '#7b1c22', '#151515'];
+    const corDa = n => CORES[n > 8 ? n - 8 : n];
+
+    // ==================================================================== Física
+    // Tudo em centímetros e segundos, com passo de tempo fixo. A simulação só usa + - * / e
+    // Math.sqrt, que dão o mesmo resultado em qualquer navegador: a mesma tacada, a partir da
+    // mesma mesa, termina sempre igual. É isso que vai permitir jogar em dois aparelhos
+    // mandando só a tacada.
+    //
+    // Cada bola tem a velocidade (vx, vy) e o giro (wx, wy), que é a velocidade que ela teria
+    // se rolasse sem escorregar com o giro que tem. Rolando de verdade, os dois são iguais.
+    // Batida no meio da branca: ela sai escorregando (giro zero) e o pano a faz rolar; batida
+    // em cima, sai com giro para a frente e segue depois do choque; embaixo, volta.
+    // O efeito lateral (ez) só muda a saída da tabela.
+    const PASSO = 1 / 600;
+    const G = 981;
+    const ATRITO_DESLIZE = 0.2 * G * PASSO;  // quanto a velocidade muda por passo, escorregando
+    const ATRITO_ROLAR = 0.018 * G * PASSO;  // ... e rolando
+    const PERDA_EFEITO = 40 * PASSO;
+    const RESTITUICAO_BOLAS = 0.95;
+    const RESTITUICAO_TABELA = 0.75;
+    const ATRITO_TABELA = 0.95;              // quanto sobra da velocidade ao longo da tabela
+    const EFEITO_NA_TABELA = 0.12;
+    const VEL_MIN = 25, VEL_MAX = 650;       // da tacada mais fraca à mais forte, em cm/s
+    const MAX_PASSOS = 600 * 90;             // trava de segurança: 90 segundos de mesa
+
+    function novaBola(n, x, y) {
+      return { n, x, y, vx: 0, vy: 0, wx: 0, wy: 0, ez: 0, fora: false };
+    }
+
+    // A tacada: direção (dx, dy) com comprimento 1, força de 0 a 1 e o ponto do efeito,
+    // ex (para a direita) e ey (para cima), de -1 a 1
+    function aplicarTacada(branca, tacada) {
+      const v = VEL_MIN + tacada.forca * (VEL_MAX - VEL_MIN);
+      // A bola maciça ganha giro de 5/2 · v · h / R, batida a uma altura h; o taco alcança até R/2
+      const giro = 1.25 * v * tacada.ey;
+      branca.vx = tacada.dx * v;
+      branca.vy = tacada.dy * v;
+      branca.wx = tacada.dx * giro;
+      branca.wy = tacada.dy * giro;
+      branca.ez = -1.25 * v * tacada.ex;
+    }
+
+    // Um passo da simulação. Devolve se alguma bola ainda se mexe.
+    function passo(sim) {
+      const bolas = sim.bolas;
+      let movendo = false;
+
+      // Atrito e movimento
+      for (const b of bolas) {
+        if (b.fora) continue;
+        const sx = b.vx - b.wx, sy = b.vy - b.wy;
+        const s2 = sx * sx + sy * sy;
+        if (s2 > 1e-6) {
+          // Escorregando: o atrito tira velocidade e dá giro, até a bola rolar
+          const s = Math.sqrt(s2);
+          if (s <= 3.5 * ATRITO_DESLIZE) {
+            b.vx -= sx * 2 / 7;
+            b.vy -= sy * 2 / 7;
+            b.wx = b.vx;
+            b.wy = b.vy;
+          } else {
+            const f = ATRITO_DESLIZE / s;
+            b.vx -= sx * f;
+            b.vy -= sy * f;
+            b.wx += sx * f * 2.5;
+            b.wy += sy * f * 2.5;
+          }
+        } else {
+          // Rolando (ou parada: aí o giro que sobrou some junto)
+          if (b.vx !== 0 || b.vy !== 0) {
+            const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+            if (v <= ATRITO_ROLAR) {
+              b.vx = b.vy = 0;
+            } else {
+              const k = 1 - ATRITO_ROLAR / v;
+              b.vx *= k;
+              b.vy *= k;
+            }
+          }
+          b.wx = b.vx;
+          b.wy = b.vy;
+        }
+        if (b.ez > 0) b.ez = b.ez > PERDA_EFEITO ? b.ez - PERDA_EFEITO : 0;
+        else if (b.ez < 0) b.ez = b.ez < -PERDA_EFEITO ? b.ez + PERDA_EFEITO : 0;
+        if (b.vx !== 0 || b.vy !== 0 || b.wx !== 0 || b.wy !== 0) {
+          movendo = true;
+          b.x += b.vx * PASSO;
+          b.y += b.vy * PASSO;
+        }
+      }
+      if (!movendo) {
+        for (const b of bolas) b.ez = 0;
+        return false;
+      }
+
+      // Bola com bola: choque elástico entre massas iguais, só na direção que liga os centros.
+      // O giro não muda: é ele que faz a branca seguir ou voltar depois.
+      for (let i = 0; i < bolas.length; i++) {
+        const a = bolas[i];
+        if (a.fora) continue;
+        for (let j = i + 1; j < bolas.length; j++) {
+          const b = bolas[j];
+          if (b.fora) continue;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= DIAMETRO2 || d2 === 0) continue;
+          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+          const sobra = (2 * R - d) / 2;
+          a.x -= nx * sobra;
+          a.y -= ny * sobra;
+          b.x += nx * sobra;
+          b.y += ny * sobra;
+          const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+          if (vn <= 0) continue;
+          const impulso = vn * (1 + RESTITUICAO_BOLAS) / 2;
+          a.vx -= impulso * nx;
+          a.vy -= impulso * ny;
+          b.vx += impulso * nx;
+          b.vy += impulso * ny;
+          if (a.n === 0 && sim.primeira === null) sim.primeira = b.n;
+          sim.eventos.push({ tipo: 'bola', forca: impulso });
+        }
+      }
+
+      // Tabelas e caçapas
+      for (const b of bolas) {
+        if (b.fora) continue;
+        if (b.x > R + 0.5 && b.x < L - R - 0.5 && b.y > R + 0.5 && b.y < A - R - 0.5) continue;
+        for (const s of SEGMENTOS) {
+          let t = ((b.x - s.ax) * s.dx + (b.y - s.ay) * s.dy) / s.l2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const qx = s.ax + s.dx * t, qy = s.ay + s.dy * t;
+          const ex = b.x - qx, ey = b.y - qy;
+          const e2 = ex * ex + ey * ey;
+          if (e2 >= R * R || e2 === 0) continue;
+          const e = Math.sqrt(e2), nx = ex / e, ny = ey / e;
+          b.x = qx + nx * R;
+          b.y = qy + ny * R;
+          const vn = b.vx * nx + b.vy * ny;
+          if (vn >= 0) continue;
+          // Volta na normal com perda; ao longo da tabela, o efeito lateral empurra a bola
+          const tx = -ny, ty = nx;
+          const vt = (b.vx * tx + b.vy * ty) * ATRITO_TABELA + b.ez * EFEITO_NA_TABELA;
+          const vnNovo = -vn * RESTITUICAO_TABELA;
+          b.vx = nx * vnNovo + tx * vt;
+          b.vy = ny * vnNovo + ty * vt;
+          // A borracha mata o giro na direção da tabela; o pano faz a bola voltar a rolar
+          const wt = b.wx * tx + b.wy * ty;
+          b.wx = tx * wt;
+          b.wy = ty * wt;
+          b.ez *= 0.5;
+          sim.eventos.push({ tipo: 'tabela', forca: -vn });
+        }
+        if (b.x + b.y < QUEDA_CANTO || (L - b.x) + b.y < QUEDA_CANTO ||
+          b.x + (A - b.y) < QUEDA_CANTO || (L - b.x) + (A - b.y) < QUEDA_CANTO ||
+          b.y < -QUEDA_MEIO || b.y > A + QUEDA_MEIO || b.x < -QUEDA_MEIO || b.x > L + QUEDA_MEIO) {
+          b.fora = true;
+          b.vx = b.vy = b.wx = b.wy = b.ez = 0;
+          sim.caidas.push(b.n);
+          sim.eventos.push({ tipo: 'cacapa', bola: b.n, x: b.x, y: b.y });
+        }
+      }
+      return true;
+    }
+
+    // ==================================================================== Regras
+    const MODOS = [
+      { id: 'final', nome: 'Par ou ímpar · 1 no final' },
+      { id: 'livre', nome: 'Par ou ímpar · sem 1 no final' },
+    ];
+    const NOME_GRUPO = { impar: 'ímpares', par: 'pares' };
+
+    // A partida, que é o que fica guardado (junto com as bolas):
+    //  - modo: 'final' (a 1 é a última) ou 'livre' (a 1 é só mais uma ímpar);
+    //  - vez: 0 ou 1; grupos: o de cada jogador ('impar', 'par' ou null com a mesa aberta);
+    //  - saida: se a próxima tacada é a saída; bolaNaMao: null, 'cabeceira' (atrás da linha) ou 'livre';
+    //  - quemSaiu: quem deu a saída, para alternar na próxima partida;
+    //  - fim: null ou { vencedor, motivo }; nota: o que aconteceu na última tacada.
+    let partida = null;
+    let bolas = [];
+
+    const nome = j => 'Jogador ' + (j + 1);
+    const paridade = n => n % 2 ? 'impar' : 'par';
+    const grupoDa = n => partida.modo === 'final' && n === 1 ? 'um' : paridade(n);
+    const restantes = grupo => bolas.filter(b => b.n > 0 && !b.fora && grupoDa(b.n) === grupo).length;
+
+    // Em que o jogador da vez pode mirar: 'aberta', 'impar', 'par' ou 'um' (só falta a 1)
+    function alvoDe(j) {
+      const grupo = partida.grupos[j];
+      if (partida.saida || !grupo) return 'aberta';
+      if (partida.modo === 'final' && restantes(grupo) === 0) return 'um';
+      return grupo;
+    }
+
+    function ehAlvoLegal(n) {
+      if (partida.saida) return true;
+      const alvo = alvoDe(partida.vez);
+      if (alvo === 'aberta') return !(partida.modo === 'final' && n === 1);
+      if (alvo === 'um') return n === 1;
+      return grupoDa(n) === alvo;
+    }
+
+    // Sorteio com semente, para que a mesma semente dê sempre o mesmo triângulo
+    function sorteador(semente) {
+      let s = semente >>> 0;
+      return () => {
+        s = (s + 0x6D2B79F5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // O triângulo, com a ponta na marca do pé. No modo "1 no final" a 1 fica no meio.
+    // Nos dois cantos de trás, sempre uma par e uma ímpar.
+    function arrumar(modo, semente) {
+      const sortear = sorteador(semente);
+      const numeros = [];
+      for (let n = 1; n <= 15; n++) if (!(modo === 'final' && n === 1)) numeros.push(n);
+      for (let i = numeros.length - 1; i > 0; i--) {
+        const k = Math.floor(sortear() * (i + 1));
+        [numeros[i], numeros[k]] = [numeros[k], numeros[i]];
+      }
+      const lugares = [];
+      for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) lugares.push([i, j]);
+      const MEIO = 4, CANTO1 = 10, CANTO2 = 14;
+      const ordem = new Array(15);
+      if (modo === 'final') ordem[MEIO] = 1;
+      for (let k = 0; k < 15; k++) if (ordem[k] === undefined) ordem[k] = numeros.shift();
+      if (paridade(ordem[CANTO1]) === paridade(ordem[CANTO2])) {
+        const troca = ordem.findIndex((n, k) => k !== CANTO1 && k !== CANTO2 && n !== 1 && paridade(n) !== paridade(ordem[CANTO2]));
+        [ordem[CANTO2], ordem[troca]] = [ordem[troca], ordem[CANTO2]];
+      }
+      const espaco = 2 * R + 0.02;
+      const lista = [novaBola(0, MARCA_CABECEIRA.x, MARCA_CABECEIRA.y)];
+      lugares.forEach(([i, j], k) => {
+        lista.push(novaBola(ordem[k], MARCA_PE.x + i * espaco * RAIZ3 / 2, A / 2 + (j - i / 2) * espaco));
+      });
+      return lista.sort((a, b) => a.n - b.n);
+    }
+
+    function lugarLivre(x, y, ignorar) {
+      return bolas.every(o => o === ignorar || o.fora || (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) >= DIAMETRO2);
+    }
+
+    // Põe a bola de volta na marca; se estiver ocupada, a seu lado, na linha do meio
+    function recolocar(bola, marca, sentido) {
+      bola.vx = bola.vy = bola.wx = bola.wy = bola.ez = 0;
+      for (let k = 0; k < 400; k++) {
+        for (const lado of [sentido, -sentido]) {
+          const x = marca.x + lado * k * 0.5;
+          if (x < R || x > L - R) continue;
+          if (lugarLivre(x, marca.y, bola)) {
+            bola.x = x;
+            bola.y = marca.y;
+            bola.fora = false;
+            return;
+          }
+        }
+      }
+    }
+
+    // Depois que as bolas param: falta, grupos, quem joga e se a partida acabou
+    function avaliarTacada(sim) {
+      const p = partida, j = p.vez, o = 1 - j;
+      const final = p.modo === 'final';
+      const alvo = sim.alvo;
+      const brancaCaiu = sim.caidas.includes(0);
+      let caidas = sim.caidas.filter(n => n !== 0);
+      const notas = [];
+
+      let falta = null;
+      if (brancaCaiu) falta = 'a branca caiu';
+      else if (sim.primeira === null) falta = 'a branca não tocou em nenhuma bola';
+      else if (!p.saida) {
+        if (alvo === 'aberta') {
+          if (final && sim.primeira === 1) falta = 'com a mesa aberta, não vale bater primeiro na 1';
+        } else if (alvo === 'um') {
+          if (sim.primeira !== 1) falta = `a primeira bola tocada foi a ${sim.primeira}, e não a 1`;
+        } else if (grupoDa(sim.primeira) !== alvo) {
+          falta = `a primeira bola tocada foi a ${sim.primeira}, que não é sua`;
+        }
+      }
+      if (falta) notas.push(`Falta: ${falta}.`);
+
+      const terminar = (vencedor, motivo) => {
+        p.fim = { vencedor, motivo };
+        p.saida = false;
+        p.bolaNaMao = null;
+        p.nota = '';
+        if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
+      };
+
+      // A bola 1 no modo "1 no final"
+      if (final && caidas.includes(1)) {
+        if (p.saida) {
+          recolocar(bolas[1], MARCA_PE, 1);
+          caidas = caidas.filter(n => n !== 1);
+          notas.push('A 1 caiu na saída e voltou para a marca.');
+        } else if (alvo === 'um' && !falta) {
+          return terminar(j, `Matou a bola 1.`);
+        } else {
+          return terminar(o, alvo === 'um' ? `${nome(j)} matou a 1 com falta.` : `${nome(j)} matou a 1 antes da hora.`);
+        }
+      }
+
+      // Com a mesa aberta, a primeira bola que cai (sem falta, depois da saída) define os grupos
+      if (!p.grupos[j] && !p.saida && !falta && caidas.length) {
+        const grupo = paridade(caidas[0]);
+        p.grupos[j] = grupo;
+        p.grupos[o] = grupo === 'impar' ? 'par' : 'impar';
+        notas.push(`${nome(j)} fica com as ${NOME_GRUPO[grupo]}.`);
+      }
+
+      // No modo sem a 1, acaba quando um grupo termina
+      if (!final && p.grupos[j]) {
+        if (restantes(p.grupos[j]) === 0) {
+          return falta ? terminar(o, `${nome(j)} matou a última com falta.`) : terminar(j, `Matou todas as ${NOME_GRUPO[p.grupos[j]]}.`);
+        }
+        if (restantes(p.grupos[o]) === 0) return terminar(o, `${nome(j)} matou a última bola do adversário.`);
+      }
+
+      const minha = n => alvo === 'aberta' || grupoDa(n) === p.grupos[j];
+      const continua = !falta && caidas.some(minha);
+      p.saida = false;
+      if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
+      if (!continua) p.vez = o;
+      p.bolaNaMao = falta ? 'livre' : null;
+      p.nota = notas.join(' ');
+    }
+
+    function textoDaVez() {
+      const p = partida;
+      if (p.fim) return `${nome(p.fim.vencedor)} venceu! ${p.fim.motivo}`;
+      if (p.saida) return `Saída do ${nome(p.vez)}. A branca pode ir para qualquer lugar atrás da linha.`;
+      const alvo = alvoDe(p.vez);
+      let texto = `Vez do ${nome(p.vez)}: ` + (alvo === 'aberta' ? 'mesa aberta' : alvo === 'um' ? 'agora é a bola 1' : NOME_GRUPO[alvo]);
+      if (p.bolaNaMao) texto += ', com bola na mão';
+      return texto + '.';
+    }
+
+    // ==================================================================== Armazenamento
+    function ler(nomeChave) {
+      try {
+        return localStorage.getItem('sinuca.' + nomeChave);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nomeChave, valor) {
+      try {
+        localStorage.setItem('sinuca.' + nomeChave, valor);
+      } catch (e) { } // sem armazenamento (navegação privada, por exemplo): só não guarda
+    }
+
+    function salvarPartida() {
+      salvar('partida', JSON.stringify({ partida, bolas: bolas.map(b => [b.x, b.y, b.fora ? 1 : 0]) }));
+    }
+
+    function carregarPartida() {
+      try {
+        const salvo = JSON.parse(ler('partida'));
+        if (!salvo || !MODOS.some(m => m.id === salvo.partida.modo) || salvo.bolas.length !== 16) return false;
+        partida = salvo.partida;
+        bolas = salvo.bolas.map(([x, y, fora], n) => Object.assign(novaBola(n, x, y), { fora: !!fora }));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ==================================================================== Tela
+    const tela = $('tela'), ctx = tela.getContext('2d');
+    const fundo = document.createElement('canvas'), fctx = fundo.getContext('2d');
+    let dpr = 1;
+    // Mundo (cm) para a tela (px): deitada, x vai para a direita; em pé, a mesa gira e a
+    // cabeceira fica embaixo
+    let vista = { s: 1, ox: 0, oy: 0, emPe: false };
+    let sprites = [], spriteSombra = null, tamSprite = 0, tamSombra = 0;
+
+    function ajustarTela() {
+      const caixa = $('mesa').getBoundingClientRect();
+      const w = caixa.width, h = caixa.height;
+      if (w < 10 || h < 10) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      tela.width = fundo.width = Math.round(w * dpr);
+      tela.height = fundo.height = Math.round(h * dpr);
+      const larg = L + 2 * BORDA, alt = A + 2 * BORDA;
+      const sDeitada = Math.min(w / larg, h / alt), sEmPe = Math.min(w / alt, h / larg);
+      if (sEmPe > sDeitada) {
+        const s = sEmPe;
+        vista = { s, emPe: true, ox: (w - alt * s) / 2 + BORDA * s, oy: (h + larg * s) / 2 - BORDA * s };
+      } else {
+        const s = sDeitada;
+        vista = { s, emPe: false, ox: (w - larg * s) / 2 + BORDA * s, oy: (h - alt * s) / 2 + BORDA * s };
+      }
+      criarSprites();
+      desenharFundo();
+      pedirQuadro();
+    }
+
+    function usarMundo(c) {
+      const s = vista.s * dpr, ox = vista.ox * dpr, oy = vista.oy * dpr;
+      if (vista.emPe) c.setTransform(0, -s, s, 0, ox, oy);
+      else c.setTransform(s, 0, 0, s, ox, oy);
+    }
+
+    function naTela(x, y) {
+      const { s, ox, oy } = vista;
+      return vista.emPe ? [ox + y * s, oy - x * s] : [ox + x * s, oy + y * s];
+    }
+
+    function noMundo(evento) {
+      const caixa = tela.getBoundingClientRect();
+      const sx = evento.clientX - caixa.left, sy = evento.clientY - caixa.top;
+      const { s, ox, oy } = vista;
+      return vista.emPe ? { x: (oy - sy) / s, y: (sx - ox) / s } : { x: (sx - ox) / s, y: (sy - oy) / s };
+    }
+
+    // Retângulo de cantos redondos sem ctx.roundRect, que falta em navegadores mais antigos
+    function retanguloRedondo(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    // A mesa parada é desenhada uma vez só, numa tela escondida; cada quadro só a copia
+    function desenharFundo() {
+      const c = fctx;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, fundo.width, fundo.height);
+      usarMundo(c);
+
+      retanguloRedondo(c, -BORDA, -BORDA, L + 2 * BORDA, A + 2 * BORDA, 4);
+      let g = c.createLinearGradient(0, -BORDA, 0, A + BORDA);
+      g.addColorStop(0, '#7d4826');
+      g.addColorStop(0.5, '#5e3118');
+      g.addColorStop(1, '#7d4826');
+      c.fillStyle = g;
+      c.fill();
+      c.fillStyle = '#2b160a';
+      c.fillRect(-TABELA - 0.8, -TABELA - 0.8, L + 2 * TABELA + 1.6, A + 2 * TABELA + 1.6);
+
+      c.fillStyle = '#145f34';
+      c.fillRect(-TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA);
+      g = c.createRadialGradient(L / 2, A / 2, 10, L / 2, A / 2, L * 0.62);
+      g.addColorStop(0, '#22924f');
+      g.addColorStop(1, '#17703c');
+      c.fillStyle = g;
+      c.fillRect(0, 0, L, A);
+
+      for (const k of CACAPAS) {
+        g = c.createRadialGradient(k.x, k.y, 0, k.x, k.y, k.r);
+        g.addColorStop(0, '#000');
+        g.addColorStop(0.75, '#050505');
+        g.addColorStop(1, '#262626');
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(k.x, k.y, k.r, 0, 2 * Math.PI);
+        c.fill();
+      }
+
+      for (const p of TABELAS) {
+        c.beginPath();
+        c.moveTo(p[0][0], p[0][1]);
+        for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]);
+        c.closePath();
+        c.fillStyle = '#0f5a2f';
+        c.fill();
+        c.beginPath();
+        c.moveTo(p[0][0], p[0][1]);
+        for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]);
+        c.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        c.lineWidth = 0.4;
+        c.stroke();
+      }
+
+      c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      c.lineWidth = 0.3;
+      c.beginPath();
+      c.moveTo(CABECEIRA, 0);
+      c.lineTo(CABECEIRA, A);
+      c.stroke();
+      c.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      for (const m of [MARCA_CABECEIRA, MARCA_PE, { x: L / 2, y: A / 2 }]) {
+        c.beginPath();
+        c.arc(m.x, m.y, 0.6, 0, 2 * Math.PI);
+        c.fill();
+      }
+
+      // Os losangos da madeira, para mirar tabelas
+      c.fillStyle = '#e9dcc0';
+      const losango = (x, y) => {
+        c.beginPath();
+        c.moveTo(x - 1.1, y);
+        c.lineTo(x, y - 0.7);
+        c.lineTo(x + 1.1, y);
+        c.lineTo(x, y + 0.7);
+        c.closePath();
+        c.fill();
+      };
+      const fora = TABELA + MOLDURA / 2;
+      for (let k = 1; k < 8; k++) {
+        if (k === 4) continue;
+        losango(L * k / 8, -fora);
+        losango(L * k / 8, A + fora);
+      }
+      for (let k = 1; k < 4; k++) {
+        losango(-fora, A * k / 4);
+        losango(L + fora, A * k / 4);
+      }
+    }
+
+    // As bolas são desenhadas uma vez em pequenas telas, e a cada quadro só copiadas.
+    // O brilho fica sempre no alto à esquerda da tela, mesmo com a mesa em pé.
+    function criarSprites() {
+      const r = R * vista.s * dpr;
+      tamSprite = Math.ceil(r * 2 + 4);
+      sprites = [];
+      for (let n = 0; n <= 15; n++) {
+        const c = document.createElement('canvas');
+        c.width = c.height = tamSprite;
+        const g = c.getContext('2d');
+        g.translate(tamSprite / 2, tamSprite / 2);
+        g.save();
+        g.beginPath();
+        g.arc(0, 0, r, 0, 2 * Math.PI);
+        g.clip();
+        if (n > 8) {
+          g.fillStyle = CORES[0];
+          g.fillRect(-r, -r, 2 * r, 2 * r);
+          g.fillStyle = corDa(n);
+          g.fillRect(-r, -r * 0.58, 2 * r, r * 1.16);
+        } else {
+          g.fillStyle = corDa(n);
+          g.fillRect(-r, -r, 2 * r, 2 * r);
+        }
+        if (n > 0) {
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.arc(0, 0, r * 0.6, 0, 2 * Math.PI);
+          g.fill();
+          g.fillStyle = '#111111';
+          g.font = `bold ${(n > 9 ? 0.7 : 0.8) * r}px Arial, sans-serif`;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(String(n), 0, r * 0.06);
+        }
+        let gr = g.createRadialGradient(0, 0, r * 0.45, 0, 0, r);
+        gr.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        gr.addColorStop(1, 'rgba(0, 0, 0, 0.4)');
+        g.fillStyle = gr;
+        g.fillRect(-r, -r, 2 * r, 2 * r);
+        gr = g.createRadialGradient(-r * 0.35, -r * 0.42, 0, -r * 0.35, -r * 0.42, r * 0.6);
+        gr.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+        gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillStyle = gr;
+        g.fillRect(-r, -r, 2 * r, 2 * r);
+        g.restore();
+        g.beginPath();
+        g.arc(0, 0, r, 0, 2 * Math.PI);
+        g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        g.lineWidth = Math.max(1, r * 0.07);
+        g.stroke();
+        sprites.push(c);
+      }
+      tamSombra = Math.ceil(r * 3);
+      spriteSombra = document.createElement('canvas');
+      spriteSombra.width = spriteSombra.height = tamSombra;
+      const g = spriteSombra.getContext('2d');
+      const gr = g.createRadialGradient(tamSombra / 2, tamSombra / 2, 0, tamSombra / 2, tamSombra / 2, r * 1.4);
+      gr.addColorStop(0, 'rgba(0, 0, 0, 0.5)');
+      gr.addColorStop(0.6, 'rgba(0, 0, 0, 0.25)');
+      gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, tamSombra, tamSombra);
+    }
+
+    // ==================================================================== Jogo na tela
+    // fase: 'mirando', 'tacando' (o taco indo até a bola), 'rolando' ou 'fim'
+    let fase = 'mirando';
+    let mira = { x: 1, y: 0 };
+    let potencia = 0;                 // de 0 a 1, enquanto a barra de força é puxada
+    let efeito = { x: 0, y: 0 };
+    let tacada = null, sim = null;
+    let inicioTacada = 0, ultimoQuadro = 0, acumulado = 0;
+    let quedas = [];                  // bolas caindo, só para a animação
+    let arrastando = null;            // 'mira' ou 'branca'
+    const DURACAO_TACADA = 90;
+
+    let pedido = 0;
+    function pedirQuadro() {
+      if (!pedido) pedido = requestAnimationFrame(quadro);
+    }
+
+    function quadro(agora) {
+      pedido = 0;
+      let continuar = false;
+      if (fase === 'tacando') {
+        if (agora - inicioTacada >= DURACAO_TACADA) {
+          comecarRolagem();
+          ultimoQuadro = agora;
+        }
+        continuar = true;
+      } else if (fase === 'rolando') {
+        // Passos fixos: um aparelho lento só vê a mesa mais devagar, o resultado é o mesmo
+        acumulado += Math.min(agora - ultimoQuadro, 50) / 1000;
+        ultimoQuadro = agora;
+        let parou = false;
+        while (acumulado >= PASSO) {
+          acumulado -= PASSO;
+          sim.passos++;
+          if (!passo(sim) || sim.passos > MAX_PASSOS) {
+            parou = true;
+            break;
+          }
+        }
+        tratarEventos(agora);
+        if (parou) fimDaRolagem();
+        else continuar = true;
+      }
+      desenhar(agora);
+      if (quedas.length) continuar = true;
+      if (continuar) pedirQuadro();
+    }
+
+    function preverMira() {
+      const b = bolas[0], dx = mira.x, dy = mira.y;
+      let melhor = Infinity, alvo = null;
+      for (const o of bolas) {
+        if (o.n === 0 || o.fora) continue;
+        const ox = o.x - b.x, oy = o.y - b.y;
+        const proj = ox * dx + oy * dy;
+        if (proj <= 0) continue;
+        const perp2 = ox * ox + oy * oy - proj * proj;
+        if (perp2 >= DIAMETRO2) continue;
+        const t = proj - Math.sqrt(DIAMETRO2 - perp2);
+        if (t < melhor) {
+          melhor = t;
+          alvo = o;
+        }
+      }
+      let parede = Infinity;
+      if (dx > 0) parede = Math.min(parede, (L - R - b.x) / dx);
+      if (dx < 0) parede = Math.min(parede, (R - b.x) / dx);
+      if (dy > 0) parede = Math.min(parede, (A - R - b.y) / dy);
+      if (dy < 0) parede = Math.min(parede, (R - b.y) / dy);
+      if (parede < melhor) {
+        melhor = Math.max(0, parede);
+        alvo = null;
+      }
+      return { gx: b.x + dx * melhor, gy: b.y + dy * melhor, alvo };
+    }
+
+    function linha(x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function desenharMira() {
+      const b = bolas[0], dx = mira.x, dy = mira.y;
+      const { gx, gy, alvo } = preverMira();
+      const cor = !alvo || ehAlvoLegal(alvo.n) ? 'rgba(255, 255, 255, 0.85)' : '#ff8a80';
+      ctx.lineWidth = 0.4;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.setLineDash([1.6, 1.2]);
+      linha(b.x + dx * R, b.y + dy * R, gx, gy);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = cor;
+      ctx.beginPath();
+      ctx.arc(gx, gy, R, 0, 2 * Math.PI);
+      ctx.stroke();
+      if (alvo) {
+        // Para onde vai a bola atingida e, mais fraca, a branca
+        const nx = (alvo.x - gx) / (2 * R), ny = (alvo.y - gy) / (2 * R);
+        const cos = dx * nx + dy * ny;
+        linha(alvo.x + nx * R, alvo.y + ny * R, alvo.x + nx * (R + 6 + 30 * cos), alvo.y + ny * (R + 6 + 30 * cos));
+        const tx = dx - cos * nx, ty = dy - cos * ny;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        linha(gx, gy, gx + tx * 30, gy + ty * 30);
+      }
+    }
+
+    function desenharTaco(recuo) {
+      const b = bolas[0], dx = mira.x, dy = mira.y, px = -dy, py = dx;
+      const comprimento = 150, ponta = 0.55, cabo = 1.5;
+      const a0 = R + 0.6 + recuo, a1 = a0 + comprimento;
+      ctx.beginPath();
+      ctx.moveTo(b.x - dx * a0 + px * ponta, b.y - dy * a0 + py * ponta);
+      ctx.lineTo(b.x - dx * a1 + px * cabo, b.y - dy * a1 + py * cabo);
+      ctx.lineTo(b.x - dx * a1 - px * cabo, b.y - dy * a1 - py * cabo);
+      ctx.lineTo(b.x - dx * a0 - px * ponta, b.y - dy * a0 - py * ponta);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(b.x - dx * a0, b.y - dy * a0, b.x - dx * a1, b.y - dy * a1);
+      const f = d => d / comprimento;
+      g.addColorStop(0, '#3f86c4');
+      g.addColorStop(f(0.8), '#3f86c4');
+      g.addColorStop(f(0.8), '#f2efe6');
+      g.addColorStop(f(3), '#f2efe6');
+      g.addColorStop(f(3), '#ecd09c');
+      g.addColorStop(f(95), '#c28c4c');
+      g.addColorStop(f(95), '#3b1f10');
+      g.addColorStop(f(146), '#26140a');
+      g.addColorStop(f(146), '#111111');
+      g.addColorStop(1, '#111111');
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+
+    function desenharBolas(agora) {
+      const r = tamSprite / 2, rs = tamSombra / 2;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const b of bolas) {
+        if (b.fora) continue;
+        const [x, y] = naTela(b.x, b.y);
+        ctx.drawImage(spriteSombra, x * dpr - rs + r * 0.25, y * dpr - rs + r * 0.35);
+      }
+      for (const b of bolas) {
+        if (b.fora) continue;
+        const [x, y] = naTela(b.x, b.y);
+        ctx.drawImage(sprites[b.n], x * dpr - r, y * dpr - r);
+      }
+      // As que caíram encolhem a caminho do fundo da caçapa
+      quedas = quedas.filter(q => agora - q.inicio < 260);
+      for (const q of quedas) {
+        const t = Math.max(0, (agora - q.inicio) / 260);
+        const [x, y] = naTela(q.x + (q.cx - q.x) * t, q.y + (q.cy - q.y) * t);
+        const lado = tamSprite * (1 - 0.55 * t);
+        ctx.globalAlpha = 1 - t * 0.8;
+        ctx.drawImage(sprites[q.n], x * dpr - lado / 2, y * dpr - lado / 2, lado, lado);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function desenhar(agora) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, tela.width, tela.height);
+      ctx.drawImage(fundo, 0, 0);
+      const mirando = fase === 'mirando';
+      usarMundo(ctx);
+      if (mirando) {
+        if (partida.bolaNaMao === 'cabeceira') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+          ctx.fillRect(0, 0, CABECEIRA, A);
+        }
+        // Com o grupo definido, um anel em volta das bolas que valem
+        if (!partida.saida && alvoDe(partida.vez) !== 'aberta') {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.lineWidth = 0.35;
+          for (const b of bolas) {
+            if (b.n === 0 || b.fora || !ehAlvoLegal(b.n)) continue;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, R + 0.7, 0, 2 * Math.PI);
+            ctx.stroke();
+          }
+        }
+        desenharMira();
+      }
+      desenharBolas(agora);
+      if (mirando || fase === 'tacando') {
+        usarMundo(ctx);
+        if (mirando && partida.bolaNaMao) {
+          const b = bolas[0];
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+          ctx.lineWidth = 0.35;
+          ctx.setLineDash([1, 1]);
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, R + 2.2, 0, 2 * Math.PI);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        const recuo = mirando ? potencia * 18 : tacada.forca * 18 * (1 - Math.min(1, (agora - inicioTacada) / DURACAO_TACADA));
+        desenharTaco(recuo);
+      }
+    }
+
+    // ---------------------------------------------------------------- Tacada
+    function tacar() {
+      tacada = { dx: mira.x, dy: mira.y, forca: potencia, ex: efeito.x, ey: efeito.y };
+      fase = 'tacando';
+      inicioTacada = performance.now();
+      atualizarControles();
+      pedirQuadro();
+    }
+
+    function comecarRolagem() {
+      sim = { bolas, primeira: null, caidas: [], eventos: [], passos: 0, alvo: alvoDe(partida.vez) };
+      aplicarTacada(bolas[0], tacada);
+      tocarSom('taco', tacada.forca);
+      potencia = 0;
+      atualizarForca();
+      acumulado = 0;
+      fase = 'rolando';
+    }
+
+    function fimDaRolagem() {
+      // Se a trava de segurança parou a mesa, as bolas param onde estão
+      for (const b of bolas) b.vx = b.vy = b.wx = b.wy = b.ez = 0;
+      avaliarTacada(sim);
+      fase = partida.fim ? 'fim' : 'mirando';
+      salvarPartida();
+      atualizarTudo();
+    }
+
+    function tratarEventos(agora) {
+      const sons = [];
+      for (const e of sim.eventos) {
+        if (e.tipo === 'cacapa') {
+          let perto = CACAPAS[0], d = Infinity;
+          for (const k of CACAPAS) {
+            const dk = (k.x - e.x) * (k.x - e.x) + (k.y - e.y) * (k.y - e.y);
+            if (dk < d) {
+              d = dk;
+              perto = k;
+            }
+          }
+          quedas.push({ n: e.bola, x: e.x, y: e.y, cx: perto.x, cy: perto.y, inicio: agora });
+          sons.push({ tipo: 'cacapa', forca: 1, peso: 1000 });
+        } else if (e.forca > 8) {
+          sons.push({ tipo: e.tipo, forca: e.forca / 400, peso: e.forca });
+        }
+      }
+      sim.eventos.length = 0;
+      sons.sort((a, b) => b.peso - a.peso).slice(0, 3).forEach(s => tocarSom(s.tipo, s.forca));
+    }
+
+    // ---------------------------------------------------------------- Mesa: mirar e arrastar a branca
+    function moverBranca(p) {
+      const b = bolas[0];
+      const maxX = partida.bolaNaMao === 'cabeceira' ? CABECEIRA : L - R;
+      const x = Math.min(maxX, Math.max(R, p.x)), y = Math.min(A - R, Math.max(R, p.y));
+      if (lugarLivre(x, y, b)) {
+        b.x = x;
+        b.y = y;
+      }
+    }
+
+    function mirarEm(p) {
+      const b = bolas[0];
+      const dx = p.x - b.x, dy = p.y - b.y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 0.5) return;
+      mira = { x: dx / d, y: dy / d };
+    }
+
+    function aoApertar(evento) {
+      iniciarAudio();
+      if (fase !== 'mirando') return;
+      const p = noMundo(evento), b = bolas[0];
+      const perto = Math.max(4 * R, 28 / vista.s);
+      const d2 = (p.x - b.x) * (p.x - b.x) + (p.y - b.y) * (p.y - b.y);
+      arrastando = partida.bolaNaMao && d2 < perto * perto ? 'branca' : 'mira';
+      tela.setPointerCapture(evento.pointerId);
+      if (arrastando === 'mira') mirarEm(p);
+      pedirQuadro();
+    }
+
+    function aoMover(evento) {
+      if (!arrastando || fase !== 'mirando') return;
+      const p = noMundo(evento);
+      if (arrastando === 'branca') moverBranca(p);
+      else mirarEm(p);
+      pedirQuadro();
+    }
+
+    function aoSoltar() {
+      if (arrastando === 'branca') salvarPartida();
+      arrastando = null;
+    }
+
+    function girar(angulo) {
+      if (fase !== 'mirando') return;
+      const c = Math.cos(angulo), s = Math.sin(angulo);
+      const x = mira.x * c - mira.y * s, y = mira.x * s + mira.y * c;
+      const d = Math.sqrt(x * x + y * y);
+      mira = { x: x / d, y: y / d };
+      pedirQuadro();
+    }
+
+    // Segurar o botão gira cada vez mais rápido
+    function segurarParaGirar(botao, sentido) {
+      let relogio = 0, vezes = 0;
+      const parar = () => {
+        clearInterval(relogio);
+        relogio = 0;
+      };
+      botao.addEventListener('pointerdown', evento => {
+        evento.preventDefault();
+        iniciarAudio();
+        parar();
+        vezes = 0;
+        girar(sentido * 0.0006);
+        relogio = setInterval(() => {
+          vezes++;
+          girar(sentido * (vezes < 12 ? 0.0006 : vezes < 35 ? 0.002 : 0.006));
+        }, 60);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(tipo => botao.addEventListener(tipo, parar));
+      botao.addEventListener('contextmenu', evento => evento.preventDefault());
+    }
+
+    // ---------------------------------------------------------------- Força e efeito
+    let inicioForca = null;
+
+    function atualizarForca() {
+      $('nivelForca').style.height = (potencia * 100) + '%';
+    }
+
+    function aoApertarForca(evento) {
+      if (fase !== 'mirando') return;
+      iniciarAudio();
+      $('forca').setPointerCapture(evento.pointerId);
+      inicioForca = evento.clientY;
+      potencia = 0;
+      atualizarForca();
+    }
+
+    function aoMoverForca(evento) {
+      if (inicioForca === null) return;
+      const curso = Math.min($('forca').clientHeight, 280) * 0.9;
+      potencia = Math.min(1, Math.max(0, (evento.clientY - inicioForca) / curso));
+      atualizarForca();
+      pedirQuadro();
+    }
+
+    function aoSoltarForca() {
+      if (inicioForca === null) return;
+      inicioForca = null;
+      if (potencia > 0.02 && fase === 'mirando') tacar();
+      else {
+        potencia = 0;
+        atualizarForca();
+        pedirQuadro();
+      }
+    }
+
+    function aoCancelarForca() {
+      inicioForca = null;
+      potencia = 0;
+      atualizarForca();
+      pedirQuadro();
+    }
+
+    let mexendoEfeito = false;
+
+    function definirEfeito(evento) {
+      const caixa = $('efeito').getBoundingClientRect();
+      let x = (evento.clientX - caixa.left - caixa.width / 2) / (caixa.width / 2);
+      let y = -(evento.clientY - caixa.top - caixa.height / 2) / (caixa.height / 2);
+      const d = Math.sqrt(x * x + y * y);
+      if (d < 0.18) x = y = 0;
+      else if (d > 1) {
+        x /= d;
+        y /= d;
+      }
+      efeito = { x, y };
+      $('pontoEfeito').style.left = (50 + x * 36) + '%';
+      $('pontoEfeito').style.top = (50 - y * 36) + '%';
+    }
+
+    // ---------------------------------------------------------------- Som
+    // Sons curtos gerados na hora, sem arquivos. O navegador só libera o áudio depois de um toque.
+    let audio = null;
+    let somLigado = ler('som') !== 'nao';
+
+    function iniciarAudio() {
+      if (!somLigado) return;
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (e) {
+        audio = null;
+      }
+    }
+
+    function tocarSom(tipo, forca) {
+      if (!somLigado || !audio || audio.state !== 'running') return;
+      const vol = Math.min(1, Math.max(0.05, forca));
+      const t = audio.currentTime;
+      const osc = audio.createOscillator(), ganho = audio.createGain();
+      const tom = {
+        bola: ['sine', 2400, 1500, 0.3, 0.05],
+        tabela: ['triangle', 150, 90, 0.35, 0.09],
+        cacapa: ['sine', 320, 70, 0.4, 0.22],
+        taco: ['triangle', 900, 450, 0.3, 0.04],
+      }[tipo];
+      osc.type = tom[0];
+      osc.frequency.setValueAtTime(tom[1], t);
+      osc.frequency.exponentialRampToValueAtTime(tom[2], t + tom[4]);
+      ganho.gain.setValueAtTime(tom[3] * vol, t);
+      ganho.gain.exponentialRampToValueAtTime(0.0001, t + tom[4]);
+      osc.connect(ganho);
+      ganho.connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + tom[4] + 0.02);
+    }
+
+    function alternarSom() {
+      somLigado = !somLigado;
+      salvar('som', somLigado ? 'sim' : 'nao');
+      if (somLigado) iniciarAudio();
+      $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+    }
+
+    // ---------------------------------------------------------------- Placar e aviso
+    function bolinha(n, espera) {
+      const el = document.createElement('span');
+      el.className = 'bolinha' + (espera ? ' espera' : '');
+      const cor = corDa(n);
+      el.style.background = n > 8 ? `linear-gradient(${CORES[0]} 22%, ${cor} 22% 78%, ${CORES[0]} 78%)` : cor;
+      const numero = document.createElement('span');
+      numero.textContent = n;
+      el.appendChild(numero);
+      return el;
+    }
+
+    function desenharPlacar() {
+      for (const j of [0, 1]) {
+        $('lado' + j).classList.toggle('vez', !partida.fim && partida.vez === j);
+        const caixa = $('bolinhas' + j);
+        caixa.textContent = '';
+        const grupo = partida.grupos[j];
+        if (!grupo) {
+          caixa.textContent = partida.saida ? '' : '?';
+          continue;
+        }
+        for (const b of bolas) {
+          if (b.n > 0 && !b.fora && grupoDa(b.n) === grupo) caixa.appendChild(bolinha(b.n, false));
+        }
+        if (partida.modo === 'final' && !bolas[1].fora) caixa.appendChild(bolinha(1, restantes(grupo) > 0));
+      }
+    }
+
+    function atualizarControles() {
+      $('controles').classList.toggle('desligado', fase !== 'mirando');
+    }
+
+    function atualizarTudo() {
+      desenharPlacar();
+      $('mensagem').textContent = (partida.nota ? partida.nota + ' ' : '') + textoDaVez();
+      $('acao').hidden = !partida.fim;
+      atualizarControles();
+      pedirQuadro();
+    }
+
+    // ---------------------------------------------------------------- Partida
+    function novaPartida() {
+      const modo = $('modo').value;
+      const quemSai = partida ? 1 - partida.quemSaiu : 0;
+      bolas = arrumar(modo, Math.floor(Math.random() * 4294967296));
+      partida = { modo, vez: quemSai, quemSaiu: quemSai, grupos: [null, null], saida: true, bolaNaMao: 'cabeceira', fim: null, nota: '' };
+      mira = { x: 1, y: 0 };
+      fase = 'mirando';
+      quedas = [];
+      potencia = 0;
+      atualizarForca();
+      salvarPartida();
+      atualizarTudo();
+    }
+
+    function trocarModo() {
+      salvar('modo', $('modo').value);
+      novaPartida();
+    }
+
+    // ---------------------------------------------------------------- Tela cheia
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    // ---------------------------------------------------------------- Início
+    for (const m of MODOS) {
+      const opcao = document.createElement('option');
+      opcao.value = m.id;
+      opcao.textContent = m.nome;
+      $('modo').appendChild(opcao);
+    }
+    $('modo').value = MODOS.some(m => m.id === ler('modo')) ? ler('modo') : MODOS[0].id;
+    $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+
+    if (carregarPartida()) {
+      $('modo').value = partida.modo;
+      fase = partida.fim ? 'fim' : 'mirando';
+      // Mira para a bola mais próxima que vale, ou para o triângulo
+      const alvo = bolas.find(b => b.n > 0 && !b.fora && ehAlvoLegal(b.n));
+      if (alvo) mirarEm(alvo);
+      atualizarTudo();
+    } else {
+      novaPartida();
+    }
+    ajustarTela();
+    if (window.ResizeObserver) new ResizeObserver(ajustarTela).observe($('mesa'));
+    else window.addEventListener('resize', ajustarTela);
+
+    if (!ler('viuRegras')) {
+      $('dialogoRegras').showModal();
+      salvar('viuRegras', 'sim');
+    }
+
+    tela.addEventListener('pointerdown', aoApertar);
+    tela.addEventListener('pointermove', aoMover);
+    tela.addEventListener('pointerup', aoSoltar);
+    tela.addEventListener('pointercancel', aoSoltar);
+    tela.addEventListener('contextmenu', evento => evento.preventDefault());
+    tela.addEventListener('wheel', evento => {
+      evento.preventDefault();
+      girar(Math.sign(evento.deltaY) * (evento.shiftKey ? 0.0006 : 0.003));
+    }, { passive: false });
+
+    const forca = $('forca');
+    forca.addEventListener('pointerdown', aoApertarForca);
+    forca.addEventListener('pointermove', aoMoverForca);
+    forca.addEventListener('pointerup', aoSoltarForca);
+    forca.addEventListener('pointercancel', aoCancelarForca);
+
+    const caixaEfeito = $('efeito');
+    caixaEfeito.addEventListener('pointerdown', evento => {
+      iniciarAudio();
+      caixaEfeito.setPointerCapture(evento.pointerId);
+      mexendoEfeito = true;
+      definirEfeito(evento);
+    });
+    caixaEfeito.addEventListener('pointermove', evento => mexendoEfeito && definirEfeito(evento));
+    caixaEfeito.addEventListener('pointerup', () => mexendoEfeito = false);
+    caixaEfeito.addEventListener('pointercancel', () => mexendoEfeito = false);
+
+    segurarParaGirar($('girarEsq'), -1);
+    segurarParaGirar($('girarDir'), 1);
+
+    document.addEventListener('keydown', evento => {
+      if (document.querySelector('dialog[open]')) return;
+      if (evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') {
+        evento.preventDefault();
+        girar((evento.key === 'ArrowLeft' ? -1 : 1) * (evento.shiftKey ? 0.0006 : 0.004));
+      }
+    });
+
+    $('regras').addEventListener('click', () => $('dialogoRegras').showModal());
+    $('som').addEventListener('click', alternarSom);
+    $('nova').addEventListener('click', novaPartida);
+    $('acao').addEventListener('click', novaPartida);
+    $('modo').addEventListener('change', trocarModo);
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+  </script>
+</body>
+
+</html>

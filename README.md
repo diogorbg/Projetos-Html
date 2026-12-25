@@ -45,6 +45,10 @@ Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma band
 Uma arena hexagonal, 14 bolinhas para cada lado e um objetivo: empurrar 6 bolinhas do adversário para fora. Na sua vez, mova até 3 bolinhas em linha, em fila ou de lado. Para empurrar as do adversário, você precisa ter mais bolinhas na linha: 2 empurram 1, e 3 empurram 1 ou 2. Toque para escolher e siga as setas, ou simplesmente arraste a bolinha de trás. Jogue a dois no mesmo aparelho ou contra o computador, em três níveis, com a arrumação clássica ou a "margarida", que já começa com as bolinhas se encarando. Quer saber como funciona? Está tudo [explicado aqui](sumoBolinhas/README.md).\
 ![Sumô de Bolinhas](sumoBolinhas/sumoBolinhas.png)
 
+## Sinuca - [sinuca.html](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)
+A sinuca de bar no modo par ou ímpar: um fica com as ímpares, o outro com as pares, e vence quem limpar a mesa primeiro. Escolha se a bola 1 fica para o final, como a última a ser morta, ou se é só mais uma ímpar. Mire com o dedo, puxe a barra de força como quem recua o taco e escolha o efeito: em cima a branca segue, embaixo ela volta. A linha de mira mostra onde a branca vai bater e para onde as bolas vão. A física é feita do zero e dá sempre o mesmo resultado para a mesma tacada, em qualquer navegador. É para jogar a dois no mesmo aparelho. Quer saber como funciona? Está tudo [explicado aqui](sinuca/README.md).\
+![Sinuca](sinuca/sinuca.png)
+
 ## Por dentro
 
 Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além deles:

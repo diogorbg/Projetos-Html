@@ -1,0 +1,62 @@
+# Sinuca
+
+A sinuca de bar no modo par ou ímpar, com ou sem a bola 1 no final. É para jogar a dois no mesmo aparelho, e funciona direto no navegador, sem propagandas nem microtransações.
+
+**[Jogar agora](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)**
+
+![Sinuca: a mesa em pé no celular, com a mira na bola 11](sinuca.png)
+
+## Como jogar
+
+Um jogador fica com as bolas **ímpares** e o outro com as **pares**. Vence quem encaçapar todas as suas primeiro.
+
+| Modo | A bola 1 | Bolas de cada um |
+| --- | --- | --- |
+| **1 no final** | Não é de ninguém. Depois de encaçapar todas as suas, é preciso matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
+| **Sem 1 no final** | É só mais uma ímpar | 8 ímpares e 7 pares |
+
+- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca.
+- **Mesa aberta:** até alguém encaçapar uma bola depois da saída, vale mirar em qualquer uma (menos na 1, no modo 1 no final). A primeira que cair define os grupos.
+- **A vez:** encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez. Bola do adversário que cair fica caída e conta para ele.
+- **Faltas:** a branca cair, não tocar em nenhuma bola ou tocar primeiro numa bola que não é sua. O adversário joga com **bola na mão**, arrastando a branca para qualquer lugar da mesa.
+
+### Na tela
+
+- **Mirar:** toque ou arraste na mesa, e o taco aponta para o dedo. Os botões de girar ajustam a mira bem devagar e aceleram se ficarem apertados. No computador, servem também as setas do teclado (com Shift, mais devagar) e a rodinha do mouse.
+- **Força:** puxe a barra para baixo, como quem recua o taco, e solte. Voltar até o topo cancela.
+- **Efeito:** toque na bolinha branca onde o taco deve bater. Em cima, a branca segue depois do choque; embaixo, volta; dos lados, muda a saída da tabela.
+- A linha pontilhada mostra onde a branca vai bater e para onde as duas bolas seguem. Com os grupos definidos, as bolas que valem ganham um anel claro, e um alvo vermelho avisa que a tacada seria falta.
+
+No celular em pé, a mesa também fica em pé, para ficar a maior possível. A partida fica salva no navegador, e as regras aparecem sozinhas na primeira visita.
+
+## Como o código funciona
+
+Tudo está em um único arquivo, [sinuca.html](sinuca.html), sem dependências: basta abrir no navegador.
+
+### Desenho em Canvas, não SVG
+
+Os outros jogos desenham em SVG, mas aqui 16 bolas se mexem a 60 quadros por segundo, e algumas animações SVG não rodam bem em todo celular. A mesa é um `<canvas>` 2D:
+
+- a mesa parada (madeira, pano, tabelas, caçapas) é desenhada uma vez numa tela escondida, e cada quadro só a copia;
+- cada bola também é desenhada uma vez, na resolução da tela, e depois só copiada;
+- o jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
+
+As medidas são em centímetros, de uma mesa de 2,40 × 1,30 m (área de jogo de 224 × 112, bolas de 5,2 cm). `usarMundo()` monta a transformação de centímetros para pixels, deitada ou girada 90°.
+
+### Física
+
+Feita do zero, porque as bibliotecas de física genéricas lidam mal com o atrito e o giro de uma bola de sinuca. A simulação anda em **passos fixos de 1/600 s**, seja qual for a velocidade do aparelho.
+
+- Cada bola tem a velocidade e o **giro**, guardado como a velocidade que ela teria se rolasse sem escorregar. Quando os dois diferem, a bola escorrega, e o atrito do pano tira velocidade e acerta o giro até ela rolar. Rolando, só o atrito de rolagem a freia.
+- Na tacada, a altura do ponto de efeito define o giro inicial: no meio, a branca sai escorregando; em cima, sai com giro para a frente; embaixo, para trás.
+- O choque entre bolas é elástico, entre massas iguais e só na linha dos centros. O giro não muda, e é por isso que a branca para, segue ou volta depois do choque, sozinha.
+- As tabelas são linhas quebradas, com as bocas das caçapas em ângulo. A bola rebate no ponto mais próximo do segmento, o que trata as quinas das bocas sem caso especial. O efeito lateral só muda a velocidade ao longo da tabela.
+- A bola cai quando o centro passa da boca da caçapa.
+
+### Determinismo
+
+A simulação só usa `+ - * /` e `Math.sqrt`, que dão o mesmo resultado em qualquer navegador (seno, cosseno e afins podem variar de um motor para outro e ficam fora dela). O triângulo é sorteado a partir de uma semente. Assim, a mesma mesa e a mesma tacada terminam sempre exatamente iguais. Isso foi conferido no Chromium, no WebKit (Safari) e no Firefox. É o que vai permitir jogar em dois aparelhos mandando só a tacada, e não a posição das bolas quadro a quadro.
+
+### Regras
+
+`avaliarTacada(sim)` roda quando todas as bolas param. A simulação anota a primeira bola que a branca tocou e as que caíram, em ordem. A partir disso e de `alvoDe(jogador)` (mesa aberta, ímpares, pares ou só a 1), a função decide a falta, os grupos, quem joga e se a partida acabou.
