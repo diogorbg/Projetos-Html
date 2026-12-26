@@ -136,35 +136,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* O minimapa e o zoom, no canto do campo */
-    #mapa {
+    /* O zoom, no canto do campo */
+    #zoom {
       position: absolute;
       top: 6px;
       right: 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      pointer-events: none;
-    }
-
-    #mapa > * {
-      pointer-events: auto;
-    }
-
-    #mini {
-      display: block;
-      cursor: pointer;
-      border-radius: 4px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-      touch-action: none;
-    }
-
-    #mini[hidden] {
-      display: none;
-    }
-
-    #zoom {
       display: flex;
       gap: 6px;
     }
@@ -381,12 +357,9 @@
 
   <div id="campo">
     <canvas id="tela" aria-label="Campo de futebol de botão"></canvas>
-    <div id="mapa">
-      <canvas id="mini" title="O campo todo: toque para ver outra parte" aria-label="Minimapa"></canvas>
-      <div id="zoom">
-        <button id="afastar" title="Afastar" aria-label="Afastar">−</button>
-        <button id="aproximar" title="Aproximar" aria-label="Aproximar">+</button>
-      </div>
+    <div id="zoom">
+      <button id="afastar" title="Afastar" aria-label="Afastar">−</button>
+      <button id="aproximar" title="Aproximar" aria-label="Aproximar">+</button>
     </div>
   </div>
 
@@ -406,7 +379,8 @@
     <p>Cada time tem <b>5 botões e um goleiro</b>. Vence quem fizer primeiro o número de gols escolhido no seletor, ou jogue sem limite.</p>
 
     <h3>A jogada</h3>
-    <p>Na sua vez, toque num botão do seu time, puxe para trás, como um estilingue, e solte. Quanto mais puxar, mais forte ele vai. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro.</p>
+    <p>Toque num botão do seu time para marcá-lo, com um anel amarelo. Ele continua marcado nas próximas jogadas, até você tocar noutro.</p>
+    <p>Depois, arraste o dedo em <b>qualquer parte da tela</b>, como quem puxa um estilingue, e solte: o botão marcado vai para o lado contrário ao que você puxou. Quanto mais puxar, mais forte, e a linha atrás dele cresce e passa do verde ao vermelho. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Para desistir, volte o dedo até perto de onde começou e solte.</p>
 
     <h3>A vez</h3>
     <ul>
@@ -425,8 +399,8 @@
 
     <h3>Na tela</h3>
     <ul>
-      <li>Arraste o campo, fora dos botões, para ver outra parte. Com dois dedos, aproxime ou afaste (no computador, use a rodinha do mouse ou os botões − e +).</li>
-      <li>O minimapa, no canto, mostra o campo todo, com a formação dos dois times e o pedaço que está na tela. Toque nele para levar a vista até lá.</li>
+      <li>Com dois dedos, arraste o campo para ver outra parte, e aproxime ou afaste. No computador, arraste com o botão direito do mouse e use a rodinha ou os botões − e +.</li>
+      <li>Enquanto as peças rolam, ou sem nenhum botão marcado, um dedo também arrasta o campo.</li>
       <li>Durante a jogada, a vista acompanha a bola.</li>
     </ul>
 
@@ -712,7 +686,9 @@
 
     // Os botões de linha, pela distância do próprio gol e do meio do campo; o atacante e o
     // goleiro ficam à parte
-    const FORMACAO = [[22, -18], [22, 18], [44, -28], [44, 28]];
+    // Os zagueiros perto um do outro, na linha da grande área, fecham o chute direto; os meias
+    // cobrem o que passa por fora
+    const FORMACAO = [[GRANDE_FUNDO, -7], [GRANDE_FUNDO, 7], [40, -20], [40, 20]];
 
     function arrumarSaida(quemSai) {
       const lugar = (t, dx, dy) => t === 0 ? [dx, A / 2 + dy] : [L - dx, A / 2 - dy];
@@ -771,9 +747,10 @@
         return `O ${NOMES[v]} venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
       }
       if (fase === 'gol' || fase === 'rolando') return '';
-      if (p.saida) return `Saída do ${NOMES[p.vez]}.` + (p.jogadas === 0 ? ' Puxe um botão para trás e solte.' : '');
-      if (p.toques > 0) return `${NOMES[p.vez]} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.`;
-      return `Vez do ${NOMES[p.vez]}.`;
+      const dica = !marcada() ? ' Toque num botão seu para escolher.' : p.jogadas === 0 ? ' Puxe em qualquer parte da tela e solte.' : '';
+      if (p.saida) return `Saída do ${NOMES[p.vez]}.` + dica;
+      if (p.toques > 0) return `${NOMES[p.vez]} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + dica;
+      return `Vez do ${NOMES[p.vez]}.` + dica;
     }
 
     // ==================================================================== Armazenamento
@@ -803,6 +780,7 @@
         const salvo = JSON.parse(ler('partida'));
         if (!salvo || salvo.campo !== CHAVE_CAMPO || salvo.pecas.length !== 13) return false;
         partida = salvo.partida;
+        if (!partida.marcadas) partida.marcadas = [null, null];
         pecas = salvo.pecas.map(([x, y], i) => novaPeca(i, x, y));
         return true;
       } catch (e) {
@@ -814,7 +792,6 @@
     // A vista mostra um pedaço do campo, em volta de cam, com s pixels por centímetro. Com a
     // tela em pé, o campo também fica em pé, com o gol do Azul embaixo.
     const tela = $('tela'), ctx = tela.getContext('2d');
-    const mini = $('mini'), mctx = mini.getContext('2d');
     let W = 0, H = 0, dpr = 1, s = 6, emPe = true;
     let cam = { x: L / 2, y: A / 2 };
     let alvoCam = null;                      // para onde a vista está deslizando
@@ -878,7 +855,6 @@
       fixarPonto(p, sx, sy);
       alvoCam = null;
       salvar('visao', visao.toFixed(1));
-      atualizarMini();
       pedirQuadro();
     }
 
@@ -908,24 +884,6 @@
       return true;
     }
 
-    // O minimapa: o campo inteiro, k pixels por centímetro, com uma margem para os gols
-    const MARGEM_MINI = 6;
-    let k = 1;
-
-    function atualizarMini() {
-      mini.hidden = s <= escalaQueCabe() * 1.001;
-      const lado = Math.round(Math.max(56, Math.min(84, Math.min(W, H) * 0.19)));
-      k = lado / (A + 2 * MARGEM_MINI);
-      const longo = Math.round((L + 2 * MARGEM_MINI) * k);
-      const w = emPe ? lado : longo, h = emPe ? longo : lado;
-      mini.style.width = w + 'px';
-      mini.style.height = h + 'px';
-      if (mini.width !== Math.round(w * dpr) || mini.height !== Math.round(h * dpr)) {
-        mini.width = Math.round(w * dpr);
-        mini.height = Math.round(h * dpr);
-      }
-    }
-
     function ajustarTela() {
       const caixa = $('campo').getBoundingClientRect();
       if (caixa.width < 10 || caixa.height < 10) return;
@@ -938,7 +896,6 @@
       s = limitarEscala(Math.min(W, H) / visao);
       limitarCamera(cam);
       if (alvoCam) limitarCamera(alvoCam);
-      atualizarMini();
       pedirQuadro();
     }
 
@@ -1103,23 +1060,23 @@
       for (const p of pecas) desenharPeca(ctx, p, l);
     }
 
-    // Os botões da vez ganham um anel tracejado; o que está sendo puxado, um anel amarelo
+    // Os botões da vez ganham um anel tracejado; o marcado, o que vai ser jogado, um anel amarelo
     function desenharAneis() {
+      const m = marcada();
       ctx.lineWidth = 0.3;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
       ctx.setLineDash([0.9, 0.7]);
       for (const p of pecas) {
-        if (p.time !== partida.vez || (gesto && gesto.peca === p)) continue;
+        if (p.time !== partida.vez || p === m) continue;
         formaDaPeca(ctx, p, 0.7);
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      if (gesto && gesto.peca) {
-        ctx.strokeStyle = '#ffd54f';
-        ctx.lineWidth = 0.4;
-        formaDaPeca(ctx, gesto.peca, 0.7);
-        ctx.stroke();
-      }
+      if (!m) return;
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 0.5;
+      formaDaPeca(ctx, m, 0.8);
+      ctx.stroke();
     }
 
     // Até onde o botão vai, andando reto, e em quem bate primeiro (ou na parede)
@@ -1152,23 +1109,24 @@
       return false;
     }
 
+    // A força aparece no tamanho e na cor do elástico, do verde ao vermelho. A linha pontilhada
+    // mostra até onde o botão vai sozinho e em quem bate primeiro.
+    function corDaForca(forca) {
+      return `hsl(${Math.round(120 * (1 - forca))}, 90%, 55%)`;
+    }
+
     function desenharMira() {
       const p = gesto.peca, d = gesto.dir, forca = gesto.forca;
-      // O elástico, para trás, até onde o dedo puxou
       const tras = p.r + gesto.puxado;
-      ctx.strokeStyle = 'rgba(255, 213, 79, 0.85)';
-      ctx.lineWidth = 0.35 + forca * 0.5;
+      ctx.strokeStyle = corDaForca(forca);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = 0.4 + forca * 0.7;
+      ctx.lineCap = 'round';
       linha(ctx, p.x - d.x * (p.r + 0.3), p.y - d.y * (p.r + 0.3), p.x - d.x * tras, p.y - d.y * tras);
-      ctx.fillStyle = '#ffd54f';
+      ctx.lineCap = 'butt';
       ctx.beginPath();
-      ctx.arc(p.x - d.x * tras, p.y - d.y * tras, 0.8, 0, 2 * Math.PI);
+      ctx.arc(p.x - d.x * tras, p.y - d.y * tras, 0.6 + forca * 0.5, 0, 2 * Math.PI);
       ctx.fill();
-      // A força, num arco em volta da peça
-      ctx.strokeStyle = forca < 0.5 ? '#ffd54f' : forca < 0.85 ? '#ff9800' : '#ff5722';
-      ctx.lineWidth = 0.6;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r + p.h + 1.6, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * forca);
-      ctx.stroke();
       // Para onde vai
       const prev = preverPeteleco(p, d.x, d.y, forca);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
@@ -1179,15 +1137,14 @@
       formaDaPeca(ctx, { x: prev.x, y: prev.y, r: p.r, h: p.h });
       ctx.strokeStyle = prev.alvo && prev.alvo.time === 1 - p.time ? '#ff8a80' : 'rgba(255, 255, 255, 0.85)';
       ctx.stroke();
-      if (prev.alvo) {
-        // A peça atingida sai na direção do choque
-        const q = prev.alvo, n = Math.sqrt(prev.nx * prev.nx + prev.ny * prev.ny) || 1;
-        const nx = prev.nx / n, ny = prev.ny / n;
-        const cos = Math.max(0, nx * d.x + ny * d.y);
-        const comp = q.r + 3 + 14 * cos * (0.3 + forca);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-        linha(ctx, q.x + nx * q.r, q.y + ny * q.r, q.x + nx * comp, q.y + ny * comp);
-      }
+      if (!prev.alvo) return;
+      // A peça atingida sai na direção do choque
+      const q = prev.alvo, n = Math.sqrt(prev.nx * prev.nx + prev.ny * prev.ny) || 1;
+      const nx = prev.nx / n, ny = prev.ny / n;
+      const cos = Math.max(0, nx * d.x + ny * d.y);
+      const comp = q.r + 3 + 14 * cos * (0.3 + forca);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      linha(ctx, q.x + nx * q.r, q.y + ny * q.r, q.x + nx * comp, q.y + ny * comp);
     }
 
     let golAte = 0;
@@ -1216,57 +1173,6 @@
         ctx.fillText('GOL!', W / 2, H / 2);
         ctx.globalAlpha = 1;
       }
-      desenharMini();
-    }
-
-    function usarMini(c) {
-      const q = k * dpr, m = MARGEM_MINI;
-      if (emPe) c.setTransform(0, -q, q, 0, m * q, (L + m) * q);
-      else c.setTransform(q, 0, 0, q, m * q, m * q);
-    }
-
-    function desenharMini() {
-      if (mini.hidden) return;
-      const c = mctx, m = MARGEM_MINI, px = dpr / (k * dpr); // px: um pixel, em centímetros
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, mini.width, mini.height);
-      usarMini(c);
-      c.fillStyle = 'rgba(28, 28, 28, 0.85)';
-      c.fillRect(-m, -m, L + 2 * m, A + 2 * m);
-      c.fillStyle = '#2a7d37';
-      c.fillRect(0, 0, L, A);
-      c.fillRect(-FUNDO_GOL, G0, FUNDO_GOL, GOL);
-      c.fillRect(L, G0, FUNDO_GOL, GOL);
-      c.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      c.lineWidth = px;
-      c.strokeRect(0, 0, L, A);
-      linha(c, L / 2, 0, L / 2, A);
-      c.strokeRect(0, (A - GRANDE_LARG) / 2, GRANDE_FUNDO, GRANDE_LARG);
-      c.strokeRect(L - GRANDE_FUNDO, (A - GRANDE_LARG) / 2, GRANDE_FUNDO, GRANDE_LARG);
-      c.beginPath();
-      c.arc(L / 2, A / 2, CIRCULO, 0, 2 * Math.PI);
-      c.stroke();
-      // As peças, maiores que de verdade para aparecerem
-      const r = 2.3 * px;
-      for (const p of pecas) {
-        if (p.tipo === 'bola') continue;
-        c.fillStyle = CORES[p.time].base;
-        formaDaPeca(c, { x: p.x, y: p.y, r: Math.max(p.r, r), h: p.h });
-        c.fill();
-      }
-      const b = pecas[0];
-      c.fillStyle = '#ffffff';
-      c.strokeStyle = '#000000';
-      c.lineWidth = px;
-      c.beginPath();
-      c.arc(b.x, b.y, Math.max(b.r, 2 * px), 0, 2 * Math.PI);
-      c.fill();
-      c.stroke();
-      // O pedaço que está na tela
-      const v = metadeVisivel();
-      c.strokeStyle = '#ffd54f';
-      c.lineWidth = 1.5 * px;
-      c.strokeRect(cam.x - v.x, cam.y - v.y, 2 * v.x, 2 * v.y);
     }
 
     // ==================================================================== Quadros
@@ -1362,12 +1268,28 @@
     }
 
     // ==================================================================== Toque na tela
-    // Um dedo num botão da vez: puxar, como um estilingue. Um dedo fora deles: arrastar a vista.
-    // Dois dedos: aproximar ou afastar.
+    // Cada time tem o seu botão marcado, que só muda quando o jogador toca noutro botão seu (sem
+    // arrastar). Na vez de jogar, um dedo em qualquer parte da tela puxa o marcado, como um
+    // estilingue. Sem botão marcado, pôr o dedo num botão seu e puxar marca e joga esse; fora
+    // dos botões, o dedo arrasta a vista. Dois dedos: arrastar a vista e aproximar ou afastar.
+    // Com as peças rolando, um dedo arrasta a vista. No computador, o botão direito ou o do
+    // meio do mouse arrastam a vista.
     const dedos = new Map();
     let gesto = null;
 
     const podeJogar = () => fase === 'mirando' && !partida.fim;
+
+    // O botão marcado do time da vez, ou null
+    function marcada() {
+      const i = partida.marcadas[partida.vez];
+      return i === null ? null : pecas[i];
+    }
+
+    function marcar(peca) {
+      partida.marcadas[peca.time] = peca.i;
+      salvarPartida();
+      atualizarTudo();
+    }
 
     function naTela(evento) {
       const caixa = tela.getBoundingClientRect();
@@ -1391,7 +1313,7 @@
     }
 
     function puxadaMaxima() {
-      return Math.max(90, Math.min(170, Math.min(W, H) * 0.32));
+      return Math.max(110, Math.min(220, Math.min(W, H) * 0.45));
     }
 
     function comecarPinca() {
@@ -1410,10 +1332,12 @@
       dedos.set(evento.pointerId, pos);
       if (dedos.size === 2) return comecarPinca();
       if (dedos.size > 2) return;
-      if (podeJogar()) {
-        const peca = pecaDaVezEm(noMundo(pos.x, pos.y));
+      if (podeJogar() && !(evento.pointerType === 'mouse' && evento.button !== 0)) {
+        // tocou: o botão da vez debaixo do dedo; vira o marcado se o dedo sair sem puxar
+        const tocou = pecaDaVezEm(noMundo(pos.x, pos.y));
+        const peca = marcada() || tocou;
         if (peca) {
-          gesto = { tipo: 'puxar', id: evento.pointerId, peca, inicio: pos, forca: 0, dir: null, puxado: 0 };
+          gesto = { tipo: 'puxar', id: evento.pointerId, peca, tocou, inicio: pos, forca: 0, dir: null, puxado: 0 };
           pedirQuadro();
           return;
         }
@@ -1426,7 +1350,7 @@
     function puxar(pos) {
       // O botão vai para o lado contrário ao que o dedo puxou
       const ux = gesto.inicio.x - pos.x, uy = gesto.inicio.y - pos.y;
-      const d = Math.sqrt(ux * ux + uy * uy), max = puxadaMaxima(), morto = 6;
+      const d = Math.sqrt(ux * ux + uy * uy), max = puxadaMaxima(), morto = 8;
       if (d < morto) {
         gesto.dir = null;
         gesto.forca = 0;
@@ -1440,10 +1364,10 @@
 
     function aoMover(evento) {
       if (!dedos.has(evento.pointerId)) {
-        // No computador, a mãozinha avisa que dá para pegar o botão
+        // No computador, a mãozinha avisa que dá para escolher o botão
         if (evento.pointerType === 'mouse') {
           const pos = naTela(evento);
-          tela.style.cursor = podeJogar() && pecaDaVezEm(noMundo(pos.x, pos.y)) ? 'grab' : '';
+          tela.style.cursor = !podeJogar() ? '' : pecaDaVezEm(noMundo(pos.x, pos.y)) ? 'pointer' : marcada() ? 'crosshair' : '';
         }
         return;
       }
@@ -1456,7 +1380,6 @@
         s = limitarEscala(gesto.s0 * Math.hypot(a.x - b.x, a.y - b.y) / gesto.d0);
         visao = Math.min(W, H) / s;
         fixarPonto(gesto.ponto, (a.x + b.x) / 2, (a.y + b.y) / 2);
-        atualizarMini();
       } else if (gesto.tipo === 'arrastar') {
         const v = vetorNoMundo(pos.x - gesto.ultimo.x, pos.y - gesto.ultimo.y);
         cam.x -= v.x;
@@ -1473,31 +1396,18 @@
         if (evento.pointerId !== gesto.id) return;
         const g = gesto;
         gesto = null;
-        if (evento.type === 'pointerup' && g.dir && podeJogar()) petelecar(g.peca, g.dir.x, g.dir.y, g.forca);
+        if (evento.type === 'pointerup' && podeJogar()) {
+          if (g.dir) {
+            if (!marcada()) partida.marcadas[g.peca.time] = g.peca.i;
+            petelecar(g.peca, g.dir.x, g.dir.y, g.forca);
+          } else if (g.tocou) marcar(g.tocou);
+        }
         pedirQuadro();
       } else if (gesto && gesto.tipo === 'pinca') {
         salvar('visao', visao.toFixed(1));
-        // Sobrou um dedo: ele continua arrastando a vista
+        // Sobrou um dedo: ele só arrasta a vista, para não sair um chute sem querer
         gesto = dedos.size ? { tipo: 'arrastar', ultimo: [...dedos.values()][0] } : null;
       } else if (!dedos.size) gesto = null;
-    }
-
-    // O minimapa: tocar ou arrastar nele leva a vista para lá
-    function noMini(evento) {
-      const caixa = mini.getBoundingClientRect();
-      const mx = evento.clientX - caixa.left, my = evento.clientY - caixa.top, m = MARGEM_MINI;
-      return emPe ? { x: L + m - my / k, y: mx / k - m } : { x: mx / k - m, y: my / k - m };
-    }
-
-    let mexendoMini = false;
-
-    function irPeloMini(evento) {
-      const p = noMini(evento);
-      cam = { x: p.x, y: p.y };
-      limitarCamera(cam);
-      alvoCam = null;
-      seguir = false;
-      pedirQuadro();
     }
 
     // ==================================================================== Som
@@ -1578,7 +1488,7 @@
     // quemSai: sem ele, alterna com a partida anterior
     function novaPartida(quemSai = partida ? 1 - partida.quemSaiu : 0) {
       pararTudo();
-      partida = { meta: Number($('meta').value), placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0 };
+      partida = { meta: Number($('meta').value), placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0, marcadas: [null, null] };
       arrumarSaida(quemSai);
       fase = 'mirando';
       alvoCam = { x: L / 2, y: A / 2 };
@@ -1654,15 +1564,6 @@
       const pos = naTela(evento);
       zoomEm(s * Math.exp(-evento.deltaY * 0.0015), pos.x, pos.y);
     }, { passive: false });
-
-    mini.addEventListener('pointerdown', evento => {
-      mini.setPointerCapture(evento.pointerId);
-      mexendoMini = true;
-      irPeloMini(evento);
-    });
-    mini.addEventListener('pointermove', evento => mexendoMini && irPeloMini(evento));
-    mini.addEventListener('pointerup', () => mexendoMini = false);
-    mini.addEventListener('pointercancel', () => mexendoMini = false);
 
     $('aproximar').addEventListener('click', () => zoomEm(s * 1.3, W / 2, H / 2));
     $('afastar').addEventListener('click', () => zoomEm(s / 1.3, W / 2, H / 2));

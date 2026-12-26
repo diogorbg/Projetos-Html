@@ -10,10 +10,12 @@ Futebol de botão para dois jogadores no mesmo aparelho, com 5 botões e um gole
 
 O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Vence quem fizer primeiro o número de gols escolhido no seletor: 3, 5 ou 10. Também dá para jogar sem limite.
 
-- **A jogada:** toque num botão do seu time, puxe para trás, como um estilingue, e solte. Quanto mais puxar, mais forte ele vai. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Se for um botão do adversário, o contorno fica vermelho, porque seria falta.
+- **A jogada:** toque num botão do seu time para marcá-lo, com um anel amarelo. Ele continua marcado nas próximas jogadas, até você tocar noutro: o jogo nunca troca sozinho. Depois, arraste o dedo em **qualquer parte da tela**, como quem puxa um estilingue, e solte: o botão marcado vai para o lado contrário. Assim o dedo não cobre o botão, e dá para puxar com força mesmo perto da beira da tela. Começar a puxar em cima de outro botão seu não troca a marcação; só um toque, sem arrastar, troca.
+- **A força** aparece no tamanho e na cor do elástico atrás do botão, do verde (fraco) ao vermelho (forte). A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Se for um botão do adversário, o contorno fica vermelho, porque seria falta. Para desistir, volte o dedo até perto de onde começou e solte.
 - **A vez:** se o botão jogado tocar na bola, você joga de novo, com qualquer botão, até **3 toques**. Depois do terceiro, ou se o botão não tocar na bola, passa a vez.
 - **Falta:** se o botão bater primeiro num botão do adversário, antes da bola, passa a vez.
 - **O goleiro** é uma caixinha que se joga como os botões, mas que não sai da pequena área.
+- **A formação:** os dois zagueiros ficam juntos, na linha da grande área, e os meias mais à frente e por dentro. Assim, o chute direto logo depois da saída quase sempre bate em alguém: só uns 4% dos chutes retos de longe passam.
 - **O campo** é cercado por uma mureta: a bola não sai, bate e volta. Os botões não entram no gol.
 - **Gol** é quando a bola passa inteira da linha. Gol contra vale para o adversário. Depois do gol, os times voltam para o meio, e a saída é de quem sofreu. A primeira saída alterna a cada partida.
 
@@ -21,8 +23,8 @@ O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Ve
 
 O campo não cabe inteiro no celular com botões de um tamanho bom para o dedo, e uma jogada não vai muito longe. Por isso a tela mostra um pedaço do campo:
 
-- **Arrastar** o campo, fora dos botões, mostra outra parte. Com **dois dedos**, dá para aproximar ou afastar. No computador, use a rodinha do mouse ou os botões − e +.
-- O **minimapa**, no canto, mostra o campo todo, com a formação dos dois times, a bola e, em amarelo, o pedaço que está na tela. Tocar ou arrastar nele leva a vista até lá. Ele some quando o campo inteiro já cabe na tela.
+- Com **dois dedos**, arraste o campo para ver outra parte, e aproxime ou afaste. No computador, arraste com o botão direito do mouse e use a rodinha ou os botões − e +.
+- Enquanto as peças rolam, ou sem nenhum botão marcado, um dedo também arrasta o campo.
 - Durante a jogada, a vista acompanha a bola (ou o botão, se ele não tocou nela). Arrastar no meio da jogada desliga isso até a próxima.
 
 Com a tela em pé, o campo também fica em pé. A partida e o zoom ficam salvos no navegador, e as regras aparecem sozinhas na primeira visita.
@@ -57,4 +59,4 @@ Com força máxima, um botão sozinho anda 64 cm (40% do campo, que tem 160 × 1
 
 ### Desenho e vista
 
-O campo é um `<canvas>` 2D, desenhado inteiro a cada quadro com a transformação da vista (são só retângulos, linhas e 13 peças). Assim, o zoom fica nítido em qualquer escala, e a pinça não precisa de nada especial. A vista é o centro `cam` e a escala `s`, em pixels por centímetro; em pé, o campo gira 90°. A escala padrão mostra 66 cm no lado menor da tela, o que deixa o botão com uns 30 px no celular. O minimapa é outro `<canvas>`, redesenhado junto. O jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
+O campo é um `<canvas>` 2D, desenhado inteiro a cada quadro com a transformação da vista (são só retângulos, linhas e 13 peças). Assim, o zoom fica nítido em qualquer escala, e a pinça não precisa de nada especial. A vista é o centro `cam` e a escala `s`, em pixels por centímetro; em pé, o campo gira 90°. A escala padrão mostra 66 cm no lado menor da tela, o que deixa o botão com uns 30 px no celular. O jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
