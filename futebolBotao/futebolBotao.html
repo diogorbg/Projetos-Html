@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Futebol de Botão</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da janela */
+    body {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 16px;
+    }
+
+    #meta {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #meta option {
+      color: white;
+      background-color: #282828;
+    }
+
+    #placar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lado {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 3px 10px;
+      border-radius: 5px;
+      border: 2px solid transparent;
+    }
+
+    .lado.vez {
+      border-color: #bdbdbd;
+    }
+
+    .cor {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--cor);
+      box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .nome {
+      font-weight: bold;
+      color: white;
+    }
+
+    .gols {
+      min-width: 1ch;
+      font-size: 1.35em;
+      text-align: center;
+      color: white;
+    }
+
+    .x {
+      color: #8a8a8a;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* O campo fica com todo o espaço que sobra; a vista anda por ele */
+    #campo {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      border-radius: 6px;
+      background-color: #2b2b2b;
+    }
+
+    #tela {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* O minimapa e o zoom, no canto do campo */
+    #mapa {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    #mapa > * {
+      pointer-events: auto;
+    }
+
+    #mini {
+      display: block;
+      cursor: pointer;
+      border-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      touch-action: none;
+    }
+
+    #mini[hidden] {
+      display: none;
+    }
+
+    #zoom {
+      display: flex;
+      gap: 6px;
+    }
+
+    #zoom button {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font: bold 1.4em/1 Arial, sans-serif;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: rgba(30, 30, 30, 0.75);
+      touch-action: manipulation;
+    }
+
+    /* Altura fixa, para o campo não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes button,
+    #acao,
+    dialog button {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #meta:focus-visible,
+    #telaCheia:focus-visible,
+    #zoom button:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible,
+    dialog button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      #botoes button:hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover,
+      #zoom button:hover {
+        color: #ffc107;
+      }
+    }
+
+    dialog {
+      max-width: min(560px, calc(100% - 24px));
+      max-height: calc(100% - 24px);
+      padding: 20px 24px;
+      color: #e0e0e0;
+      line-height: 1.45;
+      border: none;
+      border-radius: 10px;
+      background-color: #282828;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    dialog h2 {
+      margin: 0 0 8px;
+      color: white;
+      outline: none;
+    }
+
+    dialog h3 {
+      margin: 16px 0 4px;
+      color: #4db6ac;
+      font-size: 1em;
+    }
+
+    dialog p,
+    dialog ul {
+      margin: 4px 0;
+    }
+
+    dialog ul {
+      padding-left: 20px;
+    }
+
+    dialog form {
+      margin-top: 16px;
+      text-align: right;
+    }
+
+    /* Celular em pé: placar e botões mais compactos */
+    @media (max-width: 640px) {
+      body {
+        gap: 6px;
+        padding: 8px;
+      }
+
+      header {
+        column-gap: 8px;
+      }
+
+      .lado {
+        gap: 5px;
+        padding: 2px 6px;
+      }
+
+      #telaCheia {
+        width: 36px;
+        height: 36px;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #botoes button {
+        flex: 1;
+        padding: 0 4px;
+      }
+    }
+
+    /* Celular deitado: campo à esquerda, o resto à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(170px, 30%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 12px;
+      }
+
+      #campo {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      #aviso {
+        height: auto;
+        flex-direction: column;
+        font-size: 0.9em;
+      }
+
+      #botoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #botoes button {
+        padding: 0 4px;
+      }
+
+      #nova {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <select id="meta" aria-label="Até quantos gols"></select>
+    <div id="placar">
+      <div class="lado" id="lado0"><span class="cor" style="--cor: #1f5fd1"></span><span class="nome">Azul</span><b class="gols" id="gols0">0</b></div>
+      <span class="x">×</span>
+      <div class="lado" id="lado1"><b class="gols" id="gols1">0</b><span class="nome">Vermelho</span><span class="cor" style="--cor: #d12a1f"></span></div>
+    </div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="campo">
+    <canvas id="tela" aria-label="Campo de futebol de botão"></canvas>
+    <div id="mapa">
+      <canvas id="mini" title="O campo todo: toque para ver outra parte" aria-label="Minimapa"></canvas>
+      <div id="zoom">
+        <button id="afastar" title="Afastar" aria-label="Afastar">−</button>
+        <button id="aproximar" title="Aproximar" aria-label="Aproximar">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden>Nova partida</button>
+  </div>
+
+  <div id="botoes">
+    <button id="regras">Regras</button>
+    <button id="som">Som ligado</button>
+    <button id="nova">Nova partida</button>
+  </div>
+
+  <dialog id="dialogoRegras">
+    <h2 tabindex="-1" autofocus>Como jogar</h2>
+    <p>Cada time tem <b>5 botões e um goleiro</b>. Vence quem fizer primeiro o número de gols escolhido no seletor, ou jogue sem limite.</p>
+
+    <h3>A jogada</h3>
+    <p>Na sua vez, toque num botão do seu time, puxe para trás, como um estilingue, e solte. Quanto mais puxar, mais forte ele vai. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro.</p>
+
+    <h3>A vez</h3>
+    <ul>
+      <li>Se o botão que você jogou tocar na bola, você joga de novo, com qualquer botão, até <b>3 toques</b>. Depois do terceiro, passa a vez.</li>
+      <li>Se ele não tocar na bola, passa a vez.</li>
+      <li><b>Falta:</b> se ele bater primeiro num botão do adversário, antes da bola, passa a vez.</li>
+    </ul>
+
+    <h3>O campo</h3>
+    <ul>
+      <li>Uma mureta cerca o campo: a bola não sai, bate e volta.</li>
+      <li>O goleiro é jogado como os botões, mas não sai da pequena área.</li>
+      <li>Os botões não entram no gol: só a bola.</li>
+      <li><b>Gol</b> é quando a bola passa inteira da linha. Gol contra vale para o adversário. Depois do gol, os times voltam para o meio, e a saída é de quem sofreu.</li>
+    </ul>
+
+    <h3>Na tela</h3>
+    <ul>
+      <li>Arraste o campo, fora dos botões, para ver outra parte. Com dois dedos, aproxime ou afaste (no computador, use a rodinha do mouse ou os botões − e +).</li>
+      <li>O minimapa, no canto, mostra o campo todo, com a formação dos dois times e o pedaço que está na tela. Toque nele para levar a vista até lá.</li>
+      <li>Durante a jogada, a vista acompanha a bola.</li>
+    </ul>
+
+    <form method="dialog"><button>Entendi</button></form>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    // ==================================================================== Campo
+    // Medidas em centímetros. O campo vai de (0, 0) a (L, A); o gol do Azul fica em x = 0, e o
+    // do Vermelho em x = L. Os gols ficam para fora do campo, de G0 a G1 em y.
+    const L = 160, A = 100;
+    const GOL = 16, FUNDO_GOL = 5;
+    const G0 = (A - GOL) / 2, G1 = (A + GOL) / 2;
+    const PEQ_FUNDO = 10, PEQ_LARG = 34;          // a pequena área, onde o goleiro fica preso
+    const GRANDE_FUNDO = 25, GRANDE_LARG = 58;
+    const CIRCULO = 14, PENALTI = 17, MEIA_LUA = 10;
+    const MURETA = 2.5;                           // a madeira em volta do campo, só no desenho
+    const MARGEM = 9;                             // quanto a vista pode mostrar além do campo
+    // As peças: a bola, os botões e o goleiro, que é uma "caixinha": um segmento na direção y,
+    // de meio comprimento MEIO_GOLEIRO, com raio RGOL em volta
+    const RB = 1.1, RBOTAO = 2.5, RGOL = 1.8, MEIO_GOLEIRO = 3;
+    const MASSA = { bola: 1, botao: 3, goleiro: 4 };
+    const NOMES = ['Azul', 'Vermelho'];
+    const CORES = [
+      { base: '#1f5fd1', claro: '#86b4ff', escuro: '#0c2a66', detalhe: '#ffffff' },
+      { base: '#d12a1f', claro: '#ff9c8e', escuro: '#5e0d07', detalhe: '#ffd54f' },
+    ];
+    const MAX_TOQUES = 3;
+
+    // As paredes são segmentos. A mureta e o fundo do gol (a rede) seguram a bola; a linha do
+    // gol, entre as traves, segura só os botões. As traves são as pontas dos segmentos.
+    const PAREDES = [];
+    function montarParedes() {
+      const s = (ax, ay, bx, by, bola, botao, rede = false) => PAREDES.push({
+        ax, ay, dx: bx - ax, dy: by - ay, l2: (bx - ax) * (bx - ax) + (by - ay) * (by - ay), bola, botao, rede,
+      });
+      s(0, 0, L, 0, true, true);
+      s(0, A, L, A, true, true);
+      for (const [x, f] of [[0, -1], [L, 1]]) {
+        s(x, 0, x, G0, true, true);
+        s(x, G1, x, A, true, true);
+        const xf = x + f * FUNDO_GOL;
+        s(x, G0, xf, G0, true, false, true);
+        s(xf, G0, xf, G1, true, false, true);
+        s(xf, G1, x, G1, true, false, true);
+        s(x, G0, x, G1, false, true);
+      }
+    }
+    montarParedes();
+
+    // ==================================================================== Física
+    // A mesma ideia da sinuca: passo fixo e só + - * / e Math.sqrt, para a mesma jogada
+    // terminar sempre igual em qualquer navegador (é o que vai permitir jogar em dois celulares).
+    //
+    // Os botões só deslizam: o atrito tira sempre a mesma velocidade por passo, até pararem.
+    // A bola rola: tem velocidade (vx, vy) e giro (wx, wy), como na sinuca. Batida, ela sai
+    // escorregando, e o pano a faz rolar. As massas são diferentes: o botão é bem mais pesado
+    // que a bola, e o goleiro mais pesado que os botões.
+    const PASSO = 1 / 600;
+    const G = 981;
+    const FREIO_BOTAO = 0.35 * G * PASSO;
+    const ATRITO_DESLIZE = 0.25 * G * PASSO;
+    const ATRITO_ROLAR = 0.15 * G * PASSO;
+    const REST_BOLA = 0.8;                   // choque de botão ou goleiro com a bola
+    const REST_BOTOES = 0.7;                 // botão com botão
+    const REST_PAREDE = 0.45;                // botão na mureta
+    const REST_PAREDE_BOLA = 0.6;
+    const REST_REDE = 0.15;
+    const REST_LIMITE = 0.3;                 // goleiro na linha da pequena área
+    const ATRITO_PAREDE = 0.9;               // quanto sobra da velocidade ao longo da parede
+    const VEL_MIN = 15, VEL_MAX = 210;       // cm/s, do peteleco mais fraco ao mais forte
+    const MAX_PASSOS = 600 * 40;             // trava de segurança: 40 segundos de campo
+
+    function novaPeca(i, x, y) {
+      const tipo = i === 0 ? 'bola' : i % 6 === 0 ? 'goleiro' : 'botao';
+      const time = i === 0 ? -1 : i <= 6 ? 0 : 1;
+      const r = tipo === 'bola' ? RB : tipo === 'goleiro' ? RGOL : RBOTAO;
+      return { i, tipo, time, r, h: tipo === 'goleiro' ? MEIO_GOLEIRO : 0, im: 1 / MASSA[tipo], x, y, vx: 0, vy: 0, wx: 0, wy: 0 };
+    }
+
+    // Os pontos mais próximos dos "esqueletos" de duas peças (um ponto, ou o segmento do
+    // goleiro). Deixa o vetor de um ao outro em contato e devolve a distância ao quadrado.
+    const contato = { dx: 0, dy: 0 };
+    function aproximar(a, b) {
+      const lo = Math.max(a.y - a.h, b.y - b.h), hi = Math.min(a.y + a.h, b.y + b.h);
+      let ya, yb;
+      if (lo <= hi) ya = yb = (lo + hi) / 2;
+      else if (a.y < b.y) {
+        ya = a.y + a.h;
+        yb = b.y - b.h;
+      } else {
+        ya = a.y - a.h;
+        yb = b.y + b.h;
+      }
+      contato.dx = b.x - a.x;
+      contato.dy = yb - ya;
+      return contato.dx * contato.dx + contato.dy * contato.dy;
+    }
+
+    // Onde o goleiro do time pode ficar (o centro dele)
+    function limitesDoGoleiro(g) {
+      const x0 = g.time === 0 ? 0 : L - PEQ_FUNDO;
+      return {
+        x0: x0 + g.r, x1: x0 + PEQ_FUNDO - g.r,
+        y0: (A - PEQ_LARG) / 2 + g.h + g.r, y1: (A + PEQ_LARG) / 2 - g.h - g.r,
+      };
+    }
+
+    function prenderGoleiro(g) {
+      const c = limitesDoGoleiro(g);
+      if (g.x < c.x0) {
+        g.x = c.x0;
+        if (g.vx < 0) g.vx = -g.vx * REST_LIMITE;
+      } else if (g.x > c.x1) {
+        g.x = c.x1;
+        if (g.vx > 0) g.vx = -g.vx * REST_LIMITE;
+      }
+      if (g.y < c.y0) {
+        g.y = c.y0;
+        if (g.vy < 0) g.vy = -g.vy * REST_LIMITE;
+      } else if (g.y > c.y1) {
+        g.y = c.y1;
+        if (g.vy > 0) g.vy = -g.vy * REST_LIMITE;
+      }
+    }
+
+    // O peteleco: direção (dx, dy) com comprimento 1 e força de 0 a 1
+    function aplicarPeteleco(p, t) {
+      const v = VEL_MIN + t.forca * (VEL_MAX - VEL_MIN);
+      p.vx = t.dx * v;
+      p.vy = t.dy * v;
+    }
+
+    // Até onde um botão vai sozinho, saindo com a velocidade v (as mesmas contas de passo())
+    function alcance(v) {
+      const n = Math.floor(v / FREIO_BOTAO);
+      return PASSO * (n * v - FREIO_BOTAO * n * (n + 1) / 2);
+    }
+
+    // Um passo da simulação. Devolve se alguma peça ainda se mexe.
+    function passo(sim) {
+      const pecas = sim.pecas;
+      let movendo = false;
+
+      // Atrito e movimento
+      for (const b of pecas) {
+        if (b.tipo === 'bola') {
+          const sx = b.vx - b.wx, sy = b.vy - b.wy;
+          const s2 = sx * sx + sy * sy;
+          if (s2 > 1e-6) {
+            // Escorregando: o atrito tira velocidade e dá giro, até a bola rolar
+            const s = Math.sqrt(s2);
+            if (s <= 3.5 * ATRITO_DESLIZE) {
+              b.vx -= sx * 2 / 7;
+              b.vy -= sy * 2 / 7;
+              b.wx = b.vx;
+              b.wy = b.vy;
+            } else {
+              const f = ATRITO_DESLIZE / s;
+              b.vx -= sx * f;
+              b.vy -= sy * f;
+              b.wx += sx * f * 2.5;
+              b.wy += sy * f * 2.5;
+            }
+          } else {
+            if (b.vx !== 0 || b.vy !== 0) {
+              const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+              if (v <= ATRITO_ROLAR) b.vx = b.vy = 0;
+              else {
+                const k = 1 - ATRITO_ROLAR / v;
+                b.vx *= k;
+                b.vy *= k;
+              }
+            }
+            b.wx = b.vx;
+            b.wy = b.vy;
+          }
+        } else if (b.vx !== 0 || b.vy !== 0) {
+          const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+          if (v <= FREIO_BOTAO) b.vx = b.vy = 0;
+          else {
+            const k = 1 - FREIO_BOTAO / v;
+            b.vx *= k;
+            b.vy *= k;
+          }
+        }
+        if (b.vx !== 0 || b.vy !== 0 || b.wx !== 0 || b.wy !== 0) {
+          movendo = true;
+          b.x += b.vx * PASSO;
+          b.y += b.vy * PASSO;
+        }
+      }
+      if (!movendo) return false;
+
+      // Peça com peça: choque na direção que liga os esqueletos, com as massas de cada uma.
+      // A sobreposição é desfeita na proporção inversa das massas.
+      for (let i = 0; i < pecas.length; i++) {
+        const a = pecas[i];
+        for (let j = i + 1; j < pecas.length; j++) {
+          const b = pecas[j];
+          const rr = a.r + b.r;
+          const ex = b.x - a.x;
+          if (ex >= rr || ex <= -rr) continue;
+          const d2 = aproximar(a, b);
+          if (d2 >= rr * rr || d2 === 0) continue;
+          const d = Math.sqrt(d2), nx = contato.dx / d, ny = contato.dy / d;
+          const soma = a.im + b.im, sobra = (rr - d) / soma;
+          a.x -= nx * sobra * a.im;
+          a.y -= ny * sobra * a.im;
+          b.x += nx * sobra * b.im;
+          b.y += ny * sobra * b.im;
+          const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+          if (vn <= 0) continue;
+          const comBola = a.tipo === 'bola' || b.tipo === 'bola';
+          const impulso = vn * (1 + (comBola ? REST_BOLA : REST_BOTOES)) / soma;
+          a.vx -= impulso * a.im * nx;
+          a.vy -= impulso * a.im * ny;
+          b.vx += impulso * b.im * nx;
+          b.vy += impulso * b.im * ny;
+          // Em quem o botão jogado bateu: a primeira peça e se tocou na bola
+          if (a.i === sim.jogada || b.i === sim.jogada) {
+            const outra = a.i === sim.jogada ? b : a;
+            if (sim.primeira === null) sim.primeira = outra.i;
+            if (outra.tipo === 'bola') sim.tocouBola = true;
+          }
+          sim.eventos.push({ tipo: comBola ? 'bola' : 'botao', forca: vn });
+        }
+      }
+
+      // Paredes e gol
+      for (const b of pecas) {
+        if (b.tipo === 'goleiro') {
+          prenderGoleiro(b);
+          continue;
+        }
+        const r = b.r;
+        if (b.x > r + 0.5 && b.x < L - r - 0.5 && b.y > r + 0.5 && b.y < A - r - 0.5) continue;
+        const ehBola = b.tipo === 'bola';
+        for (const s of PAREDES) {
+          if (ehBola ? !s.bola : !s.botao) continue;
+          let t = ((b.x - s.ax) * s.dx + (b.y - s.ay) * s.dy) / s.l2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const qx = s.ax + s.dx * t, qy = s.ay + s.dy * t;
+          const ex = b.x - qx, ey = b.y - qy;
+          const e2 = ex * ex + ey * ey;
+          if (e2 >= r * r || e2 === 0) continue;
+          const e = Math.sqrt(e2), nx = ex / e, ny = ey / e;
+          b.x = qx + nx * r;
+          b.y = qy + ny * r;
+          const vn = b.vx * nx + b.vy * ny;
+          if (vn >= 0) continue;
+          const tx = -ny, ty = nx;
+          const vt = (b.vx * tx + b.vy * ty) * ATRITO_PAREDE;
+          const vnNovo = -vn * (s.rede ? REST_REDE : ehBola ? REST_PAREDE_BOLA : REST_PAREDE);
+          b.vx = nx * vnNovo + tx * vt;
+          b.vy = ny * vnNovo + ty * vt;
+          if (ehBola) {
+            // A parede mata o giro na direção dela; o pano faz a bola voltar a rolar
+            const wt = b.wx * tx + b.wy * ty;
+            b.wx = tx * wt;
+            b.wy = ty * wt;
+          }
+          sim.eventos.push({ tipo: s.rede ? 'rede' : 'parede', forca: -vn });
+        }
+        // Gol: a bola passou inteira da linha (só dá para chegar ali entre as traves)
+        if (ehBola && sim.gol === null && (b.x < -r || b.x > L + r)) {
+          sim.gol = b.x < 0 ? 0 : 1;
+          sim.eventos.push({ tipo: 'gol' });
+        }
+      }
+      return true;
+    }
+
+    // ==================================================================== Partida
+    // partida: meta (gols para vencer, 0 = sem limite), placar, vez, toques (os que já
+    // valeram nesta vez), quemSaiu (na primeira saída), saida (é a saída), fim, nota (o que
+    // aconteceu na última jogada), arrumar (houve gol: os times voltam para o meio), jogadas
+    let partida = null, pecas = [];
+    let fase = 'mirando';                    // mirando, rolando, gol ou fim
+    let sim = null;
+
+    // Os botões de linha, pela distância do próprio gol e do meio do campo; o atacante e o
+    // goleiro ficam à parte
+    const FORMACAO = [[22, -18], [22, 18], [44, -28], [44, 28]];
+
+    function arrumarSaida(quemSai) {
+      const lugar = (t, dx, dy) => t === 0 ? [dx, A / 2 + dy] : [L - dx, A / 2 - dy];
+      pecas = [novaPeca(0, L / 2, A / 2)];
+      for (const t of [0, 1]) {
+        const base = 1 + 6 * t;
+        FORMACAO.forEach(([dx, dy], k) => pecas.push(novaPeca(base + k, ...lugar(t, dx, dy))));
+        const atacante = t === quemSai ? L / 2 - RBOTAO - RB - 1.2 : L / 2 - CIRCULO - RBOTAO - 1;
+        pecas.push(novaPeca(base + 4, ...lugar(t, atacante, 0)));
+        pecas.push(novaPeca(base + 5, ...lugar(t, RGOL + 1.5, 0)));
+      }
+    }
+
+    function avaliarJogada(sim) {
+      const p = partida, time = p.vez, outro = 1 - time;
+      p.jogadas++;
+      p.saida = false;
+      if (sim.gol !== null) {
+        const marcou = 1 - sim.gol;
+        p.placar[marcou]++;
+        p.nota = marcou === time ? `Gol do ${NOMES[marcou]}!` : `Gol contra! Ponto do ${NOMES[marcou]}.`;
+        p.toques = 0;
+        if (p.meta && p.placar[marcou] >= p.meta) {
+          p.fim = { vencedor: marcou };
+          return;
+        }
+        p.vez = sim.gol;
+        p.saida = true;
+        p.arrumar = true;
+        return;
+      }
+      const primeira = sim.primeira === null ? null : pecas[sim.primeira];
+      if (primeira && primeira.time === outro) {
+        p.nota = 'Falta: bateu no adversário antes da bola.';
+        p.vez = outro;
+        p.toques = 0;
+      } else if (sim.tocouBola) {
+        p.toques++;
+        p.nota = '';
+        if (p.toques >= MAX_TOQUES) {
+          p.nota = `${MAX_TOQUES} toques.`;
+          p.vez = outro;
+          p.toques = 0;
+        }
+      } else {
+        p.nota = 'Não tocou na bola.';
+        p.vez = outro;
+        p.toques = 0;
+      }
+    }
+
+    function textoDaVez() {
+      const p = partida;
+      if (p.fim) {
+        const v = p.fim.vencedor;
+        return `O ${NOMES[v]} venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
+      }
+      if (fase === 'gol' || fase === 'rolando') return '';
+      if (p.saida) return `Saída do ${NOMES[p.vez]}.` + (p.jogadas === 0 ? ' Puxe um botão para trás e solte.' : '');
+      if (p.toques > 0) return `${NOMES[p.vez]} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.`;
+      return `Vez do ${NOMES[p.vez]}.`;
+    }
+
+    // ==================================================================== Armazenamento
+    function ler(nomeChave) {
+      try {
+        return localStorage.getItem('futebolBotao.' + nomeChave);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nomeChave, valor) {
+      try {
+        localStorage.setItem('futebolBotao.' + nomeChave, valor);
+      } catch (e) { } // sem armazenamento (navegação privada, por exemplo): só não guarda
+    }
+
+    // Uma partida guardada com outras medidas ou regras não serve mais
+    const CHAVE_CAMPO = [L, A, GOL, RBOTAO, RB, 'r1'].join('x');
+
+    function salvarPartida() {
+      salvar('partida', JSON.stringify({ campo: CHAVE_CAMPO, partida, pecas: pecas.map(p => [p.x, p.y]) }));
+    }
+
+    function carregarPartida() {
+      try {
+        const salvo = JSON.parse(ler('partida'));
+        if (!salvo || salvo.campo !== CHAVE_CAMPO || salvo.pecas.length !== 13) return false;
+        partida = salvo.partida;
+        pecas = salvo.pecas.map(([x, y], i) => novaPeca(i, x, y));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ==================================================================== Vista
+    // A vista mostra um pedaço do campo, em volta de cam, com s pixels por centímetro. Com a
+    // tela em pé, o campo também fica em pé, com o gol do Azul embaixo.
+    const tela = $('tela'), ctx = tela.getContext('2d');
+    const mini = $('mini'), mctx = mini.getContext('2d');
+    let W = 0, H = 0, dpr = 1, s = 6, emPe = true;
+    let cam = { x: L / 2, y: A / 2 };
+    let alvoCam = null;                      // para onde a vista está deslizando
+    let seguir = false;                      // a vista acompanha a jogada
+    const VISAO_PADRAO = 66, VISAO_MIN = 26; // quantos centímetros cabem no lado menor da tela
+    let visao = Number(ler('visao')) || VISAO_PADRAO;
+
+    function metadeVisivel() {
+      return emPe ? { x: H / (2 * s), y: W / (2 * s) } : { x: W / (2 * s), y: H / (2 * s) };
+    }
+
+    // A escala em que o campo inteiro cabe na tela
+    function escalaQueCabe() {
+      const largo = L + 2 * MARGEM, fino = A + 2 * MARGEM;
+      return emPe ? Math.min(W / fino, H / largo) : Math.min(W / largo, H / fino);
+    }
+
+    function limitarEscala(x) {
+      const minimo = escalaQueCabe();
+      return Math.max(minimo, Math.min(Math.max(minimo, Math.min(W, H) / VISAO_MIN), x));
+    }
+
+    function limitarCamera(c) {
+      const m = metadeVisivel();
+      const lim = (v, meia, min, max) => 2 * meia >= max - min ? (min + max) / 2 : Math.min(max - meia, Math.max(min + meia, v));
+      c.x = lim(c.x, m.x, -MARGEM, L + MARGEM);
+      c.y = lim(c.y, m.y, -MARGEM, A + MARGEM);
+    }
+
+    function usarCamera(c) {
+      const k = s * dpr;
+      if (emPe) c.setTransform(0, -k, k, 0, (W / 2 - cam.y * s) * dpr, (H / 2 + cam.x * s) * dpr);
+      else c.setTransform(k, 0, 0, k, (W / 2 - cam.x * s) * dpr, (H / 2 - cam.y * s) * dpr);
+    }
+
+    // Um ponto da tela (em px, a partir do canto do campo) no campo, e um deslocamento na tela no campo
+    function noMundo(sx, sy) {
+      return emPe ? { x: cam.x - (sy - H / 2) / s, y: cam.y + (sx - W / 2) / s } : { x: cam.x + (sx - W / 2) / s, y: cam.y + (sy - H / 2) / s };
+    }
+
+    function vetorNoMundo(dsx, dsy) {
+      return emPe ? { x: -dsy / s, y: dsx / s } : { x: dsx / s, y: dsy / s };
+    }
+
+    // Move a vista para o ponto p do campo ficar embaixo do ponto (sx, sy) da tela
+    function fixarPonto(p, sx, sy) {
+      if (emPe) {
+        cam.y = p.y - (sx - W / 2) / s;
+        cam.x = p.x + (sy - H / 2) / s;
+      } else {
+        cam.x = p.x - (sx - W / 2) / s;
+        cam.y = p.y - (sy - H / 2) / s;
+      }
+      limitarCamera(cam);
+    }
+
+    function zoomEm(novo, sx, sy) {
+      const p = noMundo(sx, sy);
+      s = limitarEscala(novo);
+      visao = Math.min(W, H) / s;
+      fixarPonto(p, sx, sy);
+      alvoCam = null;
+      salvar('visao', visao.toFixed(1));
+      atualizarMini();
+      pedirQuadro();
+    }
+
+    // Desliza a vista até o ponto ficar dentro da zona do meio da tela (zona: fração da metade visível)
+    function enquadrar(px, py, zona) {
+      const m = metadeVisivel(), zx = m.x * zona, zy = m.y * zona;
+      const c = { x: alvoCam ? alvoCam.x : cam.x, y: alvoCam ? alvoCam.y : cam.y };
+      if (px > c.x + zx) c.x = px - zx;
+      else if (px < c.x - zx) c.x = px + zx;
+      if (py > c.y + zy) c.y = py - zy;
+      else if (py < c.y - zy) c.y = py + zy;
+      limitarCamera(c);
+      alvoCam = c;
+      pedirQuadro();
+    }
+
+    function moverCamera(dt) {
+      if (!alvoCam) return false;
+      const k = 1 - Math.exp(-dt * 5);
+      cam.x += (alvoCam.x - cam.x) * k;
+      cam.y += (alvoCam.y - cam.y) * k;
+      if (Math.abs(alvoCam.x - cam.x) < 0.03 && Math.abs(alvoCam.y - cam.y) < 0.03) {
+        cam = alvoCam;
+        alvoCam = null;
+        return false;
+      }
+      return true;
+    }
+
+    // O minimapa: o campo inteiro, k pixels por centímetro, com uma margem para os gols
+    const MARGEM_MINI = 6;
+    let k = 1;
+
+    function atualizarMini() {
+      mini.hidden = s <= escalaQueCabe() * 1.001;
+      const lado = Math.round(Math.max(56, Math.min(84, Math.min(W, H) * 0.19)));
+      k = lado / (A + 2 * MARGEM_MINI);
+      const longo = Math.round((L + 2 * MARGEM_MINI) * k);
+      const w = emPe ? lado : longo, h = emPe ? longo : lado;
+      mini.style.width = w + 'px';
+      mini.style.height = h + 'px';
+      if (mini.width !== Math.round(w * dpr) || mini.height !== Math.round(h * dpr)) {
+        mini.width = Math.round(w * dpr);
+        mini.height = Math.round(h * dpr);
+      }
+    }
+
+    function ajustarTela() {
+      const caixa = $('campo').getBoundingClientRect();
+      if (caixa.width < 10 || caixa.height < 10) return;
+      W = caixa.width;
+      H = caixa.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      tela.width = Math.round(W * dpr);
+      tela.height = Math.round(H * dpr);
+      emPe = H > W;
+      s = limitarEscala(Math.min(W, H) / visao);
+      limitarCamera(cam);
+      if (alvoCam) limitarCamera(alvoCam);
+      atualizarMini();
+      pedirQuadro();
+    }
+
+    // ==================================================================== Desenho
+    // Retângulo de cantos redondos sem ctx.roundRect, que falta em navegadores mais antigos
+    function retanguloRedondo(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function linha(c, x1, y1, x2, y2) {
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+    }
+
+    // As marcações de um lado do campo: x0 é a linha de fundo, f é para onde fica o campo
+    function marcarLado(c, x0, f) {
+      const xs = (x, w) => f > 0 ? x0 : x0 - w;
+      c.strokeRect(xs(x0, GRANDE_FUNDO), (A - GRANDE_LARG) / 2, GRANDE_FUNDO, GRANDE_LARG);
+      c.strokeRect(xs(x0, PEQ_FUNDO), (A - PEQ_LARG) / 2, PEQ_FUNDO, PEQ_LARG);
+      c.beginPath();
+      c.arc(x0 + f * PENALTI, A / 2, 0.6, 0, 2 * Math.PI);
+      c.fill();
+      const ang = Math.acos((GRANDE_FUNDO - PENALTI) / MEIA_LUA);
+      c.beginPath();
+      if (f > 0) c.arc(x0 + PENALTI, A / 2, MEIA_LUA, -ang, ang);
+      else c.arc(x0 - PENALTI, A / 2, MEIA_LUA, Math.PI - ang, Math.PI + ang);
+      c.stroke();
+    }
+
+    function desenharCampo(c) {
+      // A mureta, com as caixas dos gols para fora
+      c.fillStyle = '#5a3d26';
+      retanguloRedondo(c, -MURETA, -MURETA, L + 2 * MURETA, A + 2 * MURETA, 1.5);
+      c.fill();
+      c.fillRect(-FUNDO_GOL - 1.2, G0 - 1.2, FUNDO_GOL + 1.2, GOL + 2.4);
+      c.fillRect(L, G0 - 1.2, FUNDO_GOL + 1.2, GOL + 2.4);
+      c.fillStyle = '#245f2e';
+      c.fillRect(-FUNDO_GOL, G0, FUNDO_GOL, GOL);
+      c.fillRect(L, G0, FUNDO_GOL, GOL);
+      // Grama listrada
+      c.fillStyle = '#2d8a3b';
+      c.fillRect(0, 0, L, A);
+      c.fillStyle = '#34974a';
+      for (let i = 0; i < 10; i += 2) c.fillRect(i * L / 10, 0, L / 10, A);
+      // Linhas
+      c.strokeStyle = c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      c.lineWidth = 0.45;
+      c.strokeRect(0.22, 0.22, L - 0.44, A - 0.44);
+      linha(c, L / 2, 0, L / 2, A);
+      c.beginPath();
+      c.arc(L / 2, A / 2, CIRCULO, 0, 2 * Math.PI);
+      c.stroke();
+      c.beginPath();
+      c.arc(L / 2, A / 2, 0.7, 0, 2 * Math.PI);
+      c.fill();
+      marcarLado(c, 0, 1);
+      marcarLado(c, L, -1);
+      for (const [x, y, a0] of [[0, 0, 0], [L, 0, 0.5], [L, A, 1], [0, A, 1.5]]) {
+        c.beginPath();
+        c.arc(x, y, 2, a0 * Math.PI, (a0 + 0.5) * Math.PI);
+        c.stroke();
+      }
+    }
+
+    // A rede vai por cima da bola, que fica dentro do gol
+    function desenharRedes(c) {
+      for (const [x0, f] of [[0, -1], [L, 1]]) {
+        const xf = x0 + f * FUNDO_GOL;
+        c.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        c.lineWidth = 0.15;
+        c.beginPath();
+        for (let y = G0 + 1.6; y < G1; y += 1.6) {
+          c.moveTo(x0, y);
+          c.lineTo(xf, y);
+        }
+        for (let d = 1.25; d < FUNDO_GOL; d += 1.25) {
+          c.moveTo(x0 + f * d, G0);
+          c.lineTo(x0 + f * d, G1);
+        }
+        c.stroke();
+        c.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        c.lineWidth = 0.35;
+        c.beginPath();
+        c.moveTo(x0, G0);
+        c.lineTo(xf, G0);
+        c.lineTo(xf, G1);
+        c.lineTo(x0, G1);
+        c.stroke();
+        c.fillStyle = '#ffffff';
+        for (const y of [G0, G1]) {
+          c.beginPath();
+          c.arc(x0, y, 0.6, 0, 2 * Math.PI);
+          c.fill();
+        }
+      }
+    }
+
+    // A forma de uma peça, um pouco maior (folga)
+    function formaDaPeca(c, p, folga = 0) {
+      const r = p.r + folga;
+      if (p.h) retanguloRedondo(c, p.x - r, p.y - p.h - r, 2 * r, 2 * (p.h + r), r);
+      else {
+        c.beginPath();
+        c.arc(p.x, p.y, r, 0, 2 * Math.PI);
+      }
+    }
+
+    // A luz vem do alto e da esquerda da tela; no campo, isso depende de como ele está virado
+    function luz() {
+      return emPe ? { x: 0.7, y: -0.7 } : { x: -0.7, y: -0.7 };
+    }
+
+    function desenharPeca(c, p, l) {
+      if (p.tipo === 'bola') {
+        const g = c.createRadialGradient(p.x + l.x * p.r * 0.4, p.y + l.y * p.r * 0.4, 0, p.x, p.y, p.r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.6, '#e8e8e2');
+        g.addColorStop(1, '#8f8f8a');
+        c.fillStyle = g;
+        formaDaPeca(c, p);
+        c.fill();
+        return;
+      }
+      const cor = CORES[p.time];
+      // A lateral, mais escura, e a face por cima
+      c.fillStyle = cor.escuro;
+      formaDaPeca(c, p);
+      c.fill();
+      const g = c.createRadialGradient(p.x + l.x * p.r * 0.5, p.y + l.y * p.r * 0.5, 0, p.x, p.y, p.r + p.h);
+      g.addColorStop(0, cor.claro);
+      g.addColorStop(0.45, cor.base);
+      g.addColorStop(1, cor.escuro);
+      c.fillStyle = g;
+      formaDaPeca(c, p, -p.r * 0.16);
+      c.fill();
+      c.strokeStyle = cor.detalhe;
+      c.lineWidth = p.r * 0.13;
+      if (p.tipo === 'goleiro') linha(c, p.x, p.y - p.h, p.x, p.y + p.h);
+      else {
+        c.beginPath();
+        c.arc(p.x, p.y, p.r * 0.45, 0, 2 * Math.PI);
+        c.stroke();
+      }
+    }
+
+    function desenharPecas() {
+      const l = luz();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      for (const p of pecas) {
+        const sombra = { x: p.x - l.x * p.r * 0.35, y: p.y - l.y * p.r * 0.35, r: p.r, h: p.h };
+        formaDaPeca(ctx, sombra);
+        ctx.fill();
+      }
+      for (const p of pecas) desenharPeca(ctx, p, l);
+    }
+
+    // Os botões da vez ganham um anel tracejado; o que está sendo puxado, um anel amarelo
+    function desenharAneis() {
+      ctx.lineWidth = 0.3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.setLineDash([0.9, 0.7]);
+      for (const p of pecas) {
+        if (p.time !== partida.vez || (gesto && gesto.peca === p)) continue;
+        formaDaPeca(ctx, p, 0.7);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      if (gesto && gesto.peca) {
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 0.4;
+        formaDaPeca(ctx, gesto.peca, 0.7);
+        ctx.stroke();
+      }
+    }
+
+    // Até onde o botão vai, andando reto, e em quem bate primeiro (ou na parede)
+    function preverPeteleco(p, dx, dy, forca) {
+      const total = alcance(VEL_MIN + forca * (VEL_MAX - VEL_MIN));
+      const f = { x: p.x, y: p.y, r: p.r, h: p.h, time: p.time };
+      const limites = p.tipo === 'goleiro' ? limitesDoGoleiro(p) : null;
+      for (let t = 0.3; ; t += 0.3) {
+        if (t > total) t = total;
+        f.x = p.x + dx * t;
+        f.y = p.y + dy * t;
+        for (const q of pecas) {
+          if (q === p) continue;
+          const rr = f.r + q.r;
+          if (aproximar(f, q) < rr * rr) return { x: f.x, y: f.y, alvo: q, nx: contato.dx, ny: contato.dy };
+        }
+        if (limites ? f.x < limites.x0 || f.x > limites.x1 || f.y < limites.y0 || f.y > limites.y1 : bateNaParede(f)) return { x: f.x, y: f.y };
+        if (t === total) return { x: f.x, y: f.y };
+      }
+    }
+
+    function bateNaParede(f) {
+      for (const s of PAREDES) {
+        if (!s.botao) continue;
+        let t = ((f.x - s.ax) * s.dx + (f.y - s.ay) * s.dy) / s.l2;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = f.x - s.ax - s.dx * t, ey = f.y - s.ay - s.dy * t;
+        if (ex * ex + ey * ey < f.r * f.r) return true;
+      }
+      return false;
+    }
+
+    function desenharMira() {
+      const p = gesto.peca, d = gesto.dir, forca = gesto.forca;
+      // O elástico, para trás, até onde o dedo puxou
+      const tras = p.r + gesto.puxado;
+      ctx.strokeStyle = 'rgba(255, 213, 79, 0.85)';
+      ctx.lineWidth = 0.35 + forca * 0.5;
+      linha(ctx, p.x - d.x * (p.r + 0.3), p.y - d.y * (p.r + 0.3), p.x - d.x * tras, p.y - d.y * tras);
+      ctx.fillStyle = '#ffd54f';
+      ctx.beginPath();
+      ctx.arc(p.x - d.x * tras, p.y - d.y * tras, 0.8, 0, 2 * Math.PI);
+      ctx.fill();
+      // A força, num arco em volta da peça
+      ctx.strokeStyle = forca < 0.5 ? '#ffd54f' : forca < 0.85 ? '#ff9800' : '#ff5722';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + p.h + 1.6, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * forca);
+      ctx.stroke();
+      // Para onde vai
+      const prev = preverPeteleco(p, d.x, d.y, forca);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.lineWidth = 0.3;
+      ctx.setLineDash([1, 0.8]);
+      linha(ctx, p.x + d.x * p.r, p.y + d.y * p.r, prev.x, prev.y);
+      ctx.setLineDash([]);
+      formaDaPeca(ctx, { x: prev.x, y: prev.y, r: p.r, h: p.h });
+      ctx.strokeStyle = prev.alvo && prev.alvo.time === 1 - p.time ? '#ff8a80' : 'rgba(255, 255, 255, 0.85)';
+      ctx.stroke();
+      if (prev.alvo) {
+        // A peça atingida sai na direção do choque
+        const q = prev.alvo, n = Math.sqrt(prev.nx * prev.nx + prev.ny * prev.ny) || 1;
+        const nx = prev.nx / n, ny = prev.ny / n;
+        const cos = Math.max(0, nx * d.x + ny * d.y);
+        const comp = q.r + 3 + 14 * cos * (0.3 + forca);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+        linha(ctx, q.x + nx * q.r, q.y + ny * q.r, q.x + nx * comp, q.y + ny * comp);
+      }
+    }
+
+    let golAte = 0;
+
+    function desenhar(agora) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, tela.width, tela.height);
+      usarCamera(ctx);
+      desenharCampo(ctx);
+      if (fase === 'mirando' && !partida.fim) desenharAneis();
+      desenharPecas();
+      desenharRedes(ctx);
+      if (gesto && gesto.tipo === 'puxar' && gesto.dir && fase === 'mirando') desenharMira();
+      if (agora < golAte) {
+        const t = 1 - (golAte - agora) / 1800;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const tam = Math.min(W, H) * 0.2 * (0.8 + 0.2 * Math.min(1, t * 5));
+        ctx.font = `bold ${tam}px Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+        ctx.lineWidth = tam * 0.08;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.strokeText('GOL!', W / 2, H / 2);
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillText('GOL!', W / 2, H / 2);
+        ctx.globalAlpha = 1;
+      }
+      desenharMini();
+    }
+
+    function usarMini(c) {
+      const q = k * dpr, m = MARGEM_MINI;
+      if (emPe) c.setTransform(0, -q, q, 0, m * q, (L + m) * q);
+      else c.setTransform(q, 0, 0, q, m * q, m * q);
+    }
+
+    function desenharMini() {
+      if (mini.hidden) return;
+      const c = mctx, m = MARGEM_MINI, px = dpr / (k * dpr); // px: um pixel, em centímetros
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, mini.width, mini.height);
+      usarMini(c);
+      c.fillStyle = 'rgba(28, 28, 28, 0.85)';
+      c.fillRect(-m, -m, L + 2 * m, A + 2 * m);
+      c.fillStyle = '#2a7d37';
+      c.fillRect(0, 0, L, A);
+      c.fillRect(-FUNDO_GOL, G0, FUNDO_GOL, GOL);
+      c.fillRect(L, G0, FUNDO_GOL, GOL);
+      c.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      c.lineWidth = px;
+      c.strokeRect(0, 0, L, A);
+      linha(c, L / 2, 0, L / 2, A);
+      c.strokeRect(0, (A - GRANDE_LARG) / 2, GRANDE_FUNDO, GRANDE_LARG);
+      c.strokeRect(L - GRANDE_FUNDO, (A - GRANDE_LARG) / 2, GRANDE_FUNDO, GRANDE_LARG);
+      c.beginPath();
+      c.arc(L / 2, A / 2, CIRCULO, 0, 2 * Math.PI);
+      c.stroke();
+      // As peças, maiores que de verdade para aparecerem
+      const r = 2.3 * px;
+      for (const p of pecas) {
+        if (p.tipo === 'bola') continue;
+        c.fillStyle = CORES[p.time].base;
+        formaDaPeca(c, { x: p.x, y: p.y, r: Math.max(p.r, r), h: p.h });
+        c.fill();
+      }
+      const b = pecas[0];
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#000000';
+      c.lineWidth = px;
+      c.beginPath();
+      c.arc(b.x, b.y, Math.max(b.r, 2 * px), 0, 2 * Math.PI);
+      c.fill();
+      c.stroke();
+      // O pedaço que está na tela
+      const v = metadeVisivel();
+      c.strokeStyle = '#ffd54f';
+      c.lineWidth = 1.5 * px;
+      c.strokeRect(cam.x - v.x, cam.y - v.y, 2 * v.x, 2 * v.y);
+    }
+
+    // ==================================================================== Quadros
+    let pedido = 0, ultimoQuadro = 0, acumulado = 0;
+
+    function pedirQuadro() {
+      if (!pedido) pedido = requestAnimationFrame(quadro);
+    }
+
+    function quadro(agora) {
+      pedido = 0;
+      const dt = Math.min(agora - (ultimoQuadro || agora), 50) / 1000;
+      ultimoQuadro = agora;
+      let continuar = false;
+      if (fase === 'rolando') {
+        // Passos fixos: um aparelho lento só vê o campo mais devagar, o resultado é o mesmo
+        acumulado += dt;
+        let parou = false;
+        while (acumulado >= PASSO) {
+          acumulado -= PASSO;
+          sim.passos++;
+          if (!passo(sim) || sim.passos > MAX_PASSOS) {
+            parou = true;
+            break;
+          }
+        }
+        tratarEventos(agora);
+        if (seguir) {
+          const b = pecas[0], j = pecas[sim.jogada];
+          const alvo = b.vx !== 0 || b.vy !== 0 || sim.tocouBola ? b : j;
+          enquadrar(alvo.x, alvo.y, 0.4);
+        }
+        if (parou) fimDaJogada();
+        else continuar = true;
+      }
+      if (moverCamera(dt)) continuar = true;
+      desenhar(agora);
+      if (agora < golAte) continuar = true;
+      if (continuar) pedirQuadro();
+      else ultimoQuadro = 0;
+    }
+
+    // ==================================================================== Jogada
+    let timerGol = 0;
+
+    function petelecar(peca, dx, dy, forca) {
+      sim = { pecas, jogada: peca.i, primeira: null, tocouBola: false, gol: null, eventos: [], passos: 0 };
+      aplicarPeteleco(peca, { dx, dy, forca });
+      tocarSom('peteleco', 0.3 + forca);
+      partida.nota = '';
+      acumulado = 0;
+      fase = 'rolando';
+      seguir = true;
+      atualizarTudo();
+    }
+
+    function fimDaJogada() {
+      // Se a trava de segurança parou o campo, as peças param onde estão
+      for (const p of pecas) p.vx = p.vy = p.wx = p.wy = 0;
+      avaliarJogada(sim);
+      sim = null;
+      if (partida.fim) fase = 'fim';
+      else if (partida.arrumar) {
+        fase = 'gol';
+        timerGol = setTimeout(voltarParaOMeio, 2000);
+      } else fase = 'mirando';
+      if (seguir) enquadrar(pecas[0].x, pecas[0].y, 0.55);
+      salvarPartida();
+      atualizarTudo();
+    }
+
+    function voltarParaOMeio() {
+      timerGol = 0;
+      arrumarSaida(partida.vez);
+      partida.arrumar = false;
+      fase = 'mirando';
+      alvoCam = { x: L / 2, y: A / 2 };
+      limitarCamera(alvoCam);
+      salvarPartida();
+      atualizarTudo();
+    }
+
+    function tratarEventos(agora) {
+      const sons = [];
+      for (const e of sim.eventos) {
+        if (e.tipo === 'gol') {
+          golAte = agora + 1800;
+          sons.push({ tipo: 'gol', forca: 1, peso: 1e6 });
+        } else if (e.forca > 6) sons.push({ tipo: e.tipo, forca: e.forca / 250, peso: e.forca });
+      }
+      sim.eventos.length = 0;
+      sons.sort((a, b) => b.peso - a.peso).slice(0, 3).forEach(som => tocarSom(som.tipo, som.forca));
+    }
+
+    // ==================================================================== Toque na tela
+    // Um dedo num botão da vez: puxar, como um estilingue. Um dedo fora deles: arrastar a vista.
+    // Dois dedos: aproximar ou afastar.
+    const dedos = new Map();
+    let gesto = null;
+
+    const podeJogar = () => fase === 'mirando' && !partida.fim;
+
+    function naTela(evento) {
+      const caixa = tela.getBoundingClientRect();
+      return { x: evento.clientX - caixa.left, y: evento.clientY - caixa.top };
+    }
+
+    // O botão da vez debaixo do dedo, com uma folga para dedos grossos
+    function pecaDaVezEm(p) {
+      const folga = Math.max(1.5, 16 / s);
+      let melhor = null, menor = Infinity;
+      const ponto = { x: p.x, y: p.y, h: 0 };
+      for (const q of pecas) {
+        if (q.time !== partida.vez) continue;
+        const d = Math.sqrt(aproximar(ponto, q)) - q.r;
+        if (d < folga && d < menor) {
+          menor = d;
+          melhor = q;
+        }
+      }
+      return melhor;
+    }
+
+    function puxadaMaxima() {
+      return Math.max(90, Math.min(170, Math.min(W, H) * 0.32));
+    }
+
+    function comecarPinca() {
+      const [a, b] = [...dedos.values()];
+      const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      gesto = { tipo: 'pinca', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: s, ponto: noMundo(meio.x, meio.y) };
+      alvoCam = null;
+      seguir = false;
+      pedirQuadro();
+    }
+
+    function aoApertar(evento) {
+      iniciarAudio();
+      tela.setPointerCapture(evento.pointerId);
+      const pos = naTela(evento);
+      dedos.set(evento.pointerId, pos);
+      if (dedos.size === 2) return comecarPinca();
+      if (dedos.size > 2) return;
+      if (podeJogar()) {
+        const peca = pecaDaVezEm(noMundo(pos.x, pos.y));
+        if (peca) {
+          gesto = { tipo: 'puxar', id: evento.pointerId, peca, inicio: pos, forca: 0, dir: null, puxado: 0 };
+          pedirQuadro();
+          return;
+        }
+      }
+      gesto = { tipo: 'arrastar', ultimo: pos };
+      alvoCam = null;
+      seguir = false;
+    }
+
+    function puxar(pos) {
+      // O botão vai para o lado contrário ao que o dedo puxou
+      const ux = gesto.inicio.x - pos.x, uy = gesto.inicio.y - pos.y;
+      const d = Math.sqrt(ux * ux + uy * uy), max = puxadaMaxima(), morto = 6;
+      if (d < morto) {
+        gesto.dir = null;
+        gesto.forca = 0;
+        return;
+      }
+      const v = vetorNoMundo(ux, uy), dv = Math.sqrt(v.x * v.x + v.y * v.y);
+      gesto.dir = { x: v.x / dv, y: v.y / dv };
+      gesto.forca = Math.min(1, (d - morto) / (max - morto));
+      gesto.puxado = Math.min(d, max) / s;
+    }
+
+    function aoMover(evento) {
+      if (!dedos.has(evento.pointerId)) {
+        // No computador, a mãozinha avisa que dá para pegar o botão
+        if (evento.pointerType === 'mouse') {
+          const pos = naTela(evento);
+          tela.style.cursor = podeJogar() && pecaDaVezEm(noMundo(pos.x, pos.y)) ? 'grab' : '';
+        }
+        return;
+      }
+      const pos = naTela(evento);
+      dedos.set(evento.pointerId, pos);
+      if (!gesto) return;
+      if (gesto.tipo === 'pinca') {
+        if (dedos.size < 2) return;
+        const [a, b] = [...dedos.values()];
+        s = limitarEscala(gesto.s0 * Math.hypot(a.x - b.x, a.y - b.y) / gesto.d0);
+        visao = Math.min(W, H) / s;
+        fixarPonto(gesto.ponto, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        atualizarMini();
+      } else if (gesto.tipo === 'arrastar') {
+        const v = vetorNoMundo(pos.x - gesto.ultimo.x, pos.y - gesto.ultimo.y);
+        cam.x -= v.x;
+        cam.y -= v.y;
+        limitarCamera(cam);
+        gesto.ultimo = pos;
+      } else if (evento.pointerId === gesto.id) puxar(pos);
+      pedirQuadro();
+    }
+
+    function aoSoltar(evento) {
+      if (!dedos.delete(evento.pointerId)) return;
+      if (gesto && gesto.tipo === 'puxar') {
+        if (evento.pointerId !== gesto.id) return;
+        const g = gesto;
+        gesto = null;
+        if (evento.type === 'pointerup' && g.dir && podeJogar()) petelecar(g.peca, g.dir.x, g.dir.y, g.forca);
+        pedirQuadro();
+      } else if (gesto && gesto.tipo === 'pinca') {
+        salvar('visao', visao.toFixed(1));
+        // Sobrou um dedo: ele continua arrastando a vista
+        gesto = dedos.size ? { tipo: 'arrastar', ultimo: [...dedos.values()][0] } : null;
+      } else if (!dedos.size) gesto = null;
+    }
+
+    // O minimapa: tocar ou arrastar nele leva a vista para lá
+    function noMini(evento) {
+      const caixa = mini.getBoundingClientRect();
+      const mx = evento.clientX - caixa.left, my = evento.clientY - caixa.top, m = MARGEM_MINI;
+      return emPe ? { x: L + m - my / k, y: mx / k - m } : { x: mx / k - m, y: my / k - m };
+    }
+
+    let mexendoMini = false;
+
+    function irPeloMini(evento) {
+      const p = noMini(evento);
+      cam = { x: p.x, y: p.y };
+      limitarCamera(cam);
+      alvoCam = null;
+      seguir = false;
+      pedirQuadro();
+    }
+
+    // ==================================================================== Som
+    // Sons curtos gerados na hora, sem arquivos. O navegador só libera o áudio depois de um toque.
+    let audio = null;
+    let somLigado = ler('som') !== 'nao';
+
+    function iniciarAudio() {
+      if (!somLigado) return;
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (e) {
+        audio = null;
+      }
+    }
+
+    function nota(tipo, freq1, freq2, volume, duracao, atraso = 0) {
+      const t = audio.currentTime + atraso;
+      const osc = audio.createOscillator(), ganho = audio.createGain();
+      osc.type = tipo;
+      osc.frequency.setValueAtTime(freq1, t);
+      osc.frequency.exponentialRampToValueAtTime(freq2, t + duracao);
+      ganho.gain.setValueAtTime(volume, t);
+      ganho.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
+      osc.connect(ganho);
+      ganho.connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + duracao + 0.02);
+    }
+
+    function tocarSom(tipo, forca) {
+      if (!somLigado || !audio || audio.state !== 'running') return;
+      const vol = Math.min(1, Math.max(0.05, forca));
+      if (tipo === 'gol') {
+        [523, 659, 784, 1047].forEach((f, i) => nota('triangle', f, f, 0.25, i === 3 ? 0.5 : 0.14, i * 0.12));
+        return;
+      }
+      const [onda, f1, f2, v, d] = {
+        peteleco: ['triangle', 700, 300, 0.35, 0.05],
+        botao: ['triangle', 520, 260, 0.35, 0.06],
+        bola: ['sine', 1500, 900, 0.3, 0.05],
+        parede: ['triangle', 160, 90, 0.35, 0.08],
+        rede: ['sine', 220, 120, 0.25, 0.12],
+      }[tipo];
+      nota(onda, f1, f2, v * vol, d);
+    }
+
+    function alternarSom() {
+      somLigado = !somLigado;
+      salvar('som', somLigado ? 'sim' : 'nao');
+      if (somLigado) iniciarAudio();
+      $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+    }
+
+    // ==================================================================== Placar e aviso
+    function atualizarTudo() {
+      for (const t of [0, 1]) {
+        $('gols' + t).textContent = partida.placar[t];
+        $('lado' + t).classList.toggle('vez', !partida.fim && partida.vez === t);
+      }
+      const texto = fase === 'rolando' ? '' : [partida.nota, textoDaVez()].filter(Boolean).join(' ');
+      $('mensagem').textContent = texto;
+      $('acao').hidden = !partida.fim;
+      pedirQuadro();
+    }
+
+    function pararTudo() {
+      clearTimeout(timerGol);
+      timerGol = 0;
+      sim = null;
+      gesto = null;
+      dedos.clear();
+      alvoCam = null;
+      golAte = 0;
+    }
+
+    // quemSai: sem ele, alterna com a partida anterior
+    function novaPartida(quemSai = partida ? 1 - partida.quemSaiu : 0) {
+      pararTudo();
+      partida = { meta: Number($('meta').value), placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0 };
+      arrumarSaida(quemSai);
+      fase = 'mirando';
+      alvoCam = { x: L / 2, y: A / 2 };
+      limitarCamera(alvoCam);
+      salvarPartida();
+      atualizarTudo();
+    }
+
+    function trocarMeta() {
+      salvar('meta', $('meta').value);
+      novaPartida();
+    }
+
+    // ---------------------------------------------------------------- Tela cheia
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    // ---------------------------------------------------------------- Início
+    for (const [valor, texto] of [[3, 'Até 3 gols'], [5, 'Até 5 gols'], [10, 'Até 10 gols'], [0, 'Sem limite']]) {
+      const opcao = document.createElement('option');
+      opcao.value = valor;
+      opcao.textContent = texto;
+      $('meta').appendChild(opcao);
+    }
+    $('meta').value = ['3', '5', '10', '0'].includes(ler('meta')) ? ler('meta') : '3';
+    $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+
+    if (carregarPartida()) {
+      $('meta').value = String(partida.meta);
+      if (partida.arrumar) {
+        arrumarSaida(partida.vez);
+        partida.arrumar = false;
+      }
+      fase = partida.fim ? 'fim' : 'mirando';
+      cam = { x: pecas[0].x, y: pecas[0].y };
+      atualizarTudo();
+    } else novaPartida(0);
+    ajustarTela();
+    if (alvoCam) {
+      cam = alvoCam;
+      alvoCam = null;
+    }
+    limitarCamera(cam);
+    if (window.ResizeObserver) new ResizeObserver(ajustarTela).observe($('campo'));
+    else window.addEventListener('resize', ajustarTela);
+
+    if (!ler('viuRegras')) {
+      $('dialogoRegras').showModal();
+      salvar('viuRegras', 'sim');
+    }
+
+    tela.addEventListener('pointerdown', aoApertar);
+    tela.addEventListener('pointermove', aoMover);
+    tela.addEventListener('pointerup', aoSoltar);
+    tela.addEventListener('pointercancel', aoSoltar);
+    tela.addEventListener('contextmenu', evento => evento.preventDefault());
+    tela.addEventListener('wheel', evento => {
+      evento.preventDefault();
+      const pos = naTela(evento);
+      zoomEm(s * Math.exp(-evento.deltaY * 0.0015), pos.x, pos.y);
+    }, { passive: false });
+
+    mini.addEventListener('pointerdown', evento => {
+      mini.setPointerCapture(evento.pointerId);
+      mexendoMini = true;
+      irPeloMini(evento);
+    });
+    mini.addEventListener('pointermove', evento => mexendoMini && irPeloMini(evento));
+    mini.addEventListener('pointerup', () => mexendoMini = false);
+    mini.addEventListener('pointercancel', () => mexendoMini = false);
+
+    $('aproximar').addEventListener('click', () => zoomEm(s * 1.3, W / 2, H / 2));
+    $('afastar').addEventListener('click', () => zoomEm(s / 1.3, W / 2, H / 2));
+    $('regras').addEventListener('click', () => $('dialogoRegras').showModal());
+    $('som').addEventListener('click', alternarSom);
+    $('nova').addEventListener('click', () => novaPartida());
+    $('acao').addEventListener('click', () => novaPartida());
+    $('meta').addEventListener('change', trocarMeta);
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+  </script>
+</body>
+
+</html>

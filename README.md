@@ -49,6 +49,10 @@ Uma arena hexagonal, 14 bolinhas para cada lado e um objetivo: empurrar 6 bolinh
 A sinuca de bar no modo par ou ímpar: um fica com as ímpares, o outro com as pares, e vence quem limpar a mesa primeiro. Escolha se a bola 1 fica para o final, como a última a ser morta, ou se fica fora do jogo, e se as bolas são do tamanho normal ou grandes. Falta tira da mesa a menor bola do adversário, e a branca nunca é movida com a mão. Mire com o dedo, puxe a barra de força como quem recua o taco e escolha o efeito: em cima a branca segue, embaixo ela volta. A linha de mira mostra onde a branca vai bater e para onde as bolas vão. A física é feita do zero e dá sempre o mesmo resultado para a mesma tacada, em qualquer navegador. Jogue a dois no mesmo aparelho, em dois celulares (cada um no seu, vendo o taco do outro mirar) ou contra o computador, nos níveis fácil, médio e difícil. Quer saber como funciona? Está tudo [explicado aqui](sinuca/README.md).\
 ![Sinuca](sinuca/sinuca.png)
 
+## Futebol de Botão - [futebolBotao.html](https://diogorbg.github.io/Projetos-Html/futebolBotao/futebolBotao.html)
+Cinco botões e um goleiro para cada lado, num campo cercado por uma mureta. Toque num botão, puxe para trás como um estilingue e solte: a linha pontilhada mostra até onde ele vai e em quem bate. Se o botão tocar na bola, você joga de novo, até 3 toques; bater primeiro no adversário é falta. O celular mostra só um pedaço do campo, do tamanho de uma jogada: arraste para ver o resto, aproxime com dois dedos e use o minimapa no canto, que mostra a formação dos dois times. Durante a jogada, a vista acompanha a bola. A física é a da sinuca, adaptada para botões que deslizam e uma bola que rola, e dá sempre o mesmo resultado para a mesma jogada. Jogue a dois no mesmo aparelho, até 3, 5 ou 10 gols. Quer saber como funciona? Está tudo [explicado aqui](futebolBotao/README.md).\
+![Futebol de Botão](futebolBotao/futebolBotao.png)
+
 ## Por dentro
 
 Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além deles:
