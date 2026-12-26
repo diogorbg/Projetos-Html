@@ -1,6 +1,6 @@
 # Servidor de salas
 
-Apresenta os aparelhos uns aos outros, para jogar em mais de um: o Jogo do Pontinho em dois celulares e o Quebra-Cabeça montado em grupo. Depois que eles se ligam, a conversa vai direto de um aparelho ao outro, por WebRTC, e o servidor não participa da partida.
+Apresenta os aparelhos uns aos outros, para jogar em mais de um: o Jogo do Pontinho e a Sinuca em dois celulares, e o Quebra-Cabeça montado em grupo. Depois que eles se ligam, a conversa vai direto de um aparelho ao outro, por WebRTC, e o servidor não participa da partida.
 
 Do lado dos jogos, quem conversa com o servidor é o [conexao.js](../comum/conexao.js), na pasta `comum`, que todos os jogos usam. O [README de lá](../comum/README.md) explica como um jogo novo pode usá-lo.
 

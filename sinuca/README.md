@@ -1,6 +1,6 @@
 # Sinuca
 
-A sinuca de bar no modo par ou ímpar, com a bola 1 no final ou sem ela. É para jogar a dois no mesmo aparelho ou contra o computador, em três níveis, e funciona direto no navegador, sem propagandas nem microtransações.
+A sinuca de bar no modo par ou ímpar, com a bola 1 no final ou sem ela. É para jogar a dois no mesmo aparelho, em dois celulares ou contra o computador, em três níveis, e funciona direto no navegador, sem propagandas nem microtransações.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)**
 
@@ -34,6 +34,14 @@ Escolha o adversário no seletor ao lado do modo: **2 jogadores** ou o **computa
 
 Jogando contra si mesmo, na mesa normal, o difícil venceu o médio em 7 de 8 partidas, e o médio venceu o fácil em 7 de 8.
 
+### Em dois celulares
+
+No seletor do adversário, escolha **Dois celulares** e toque em **Criar sala**. No outro celular, aponte a câmera para o QR code, ou abra a Sinuca, escolha Dois celulares e digite o código de 4 letras. Quem cria a sala é o Jogador 1, dá a primeira saída e escolhe o modo (os dois podem trocá-lo depois, o que começa outra partida).
+
+Cada um joga na sua vez. Na vez do outro, os controles ficam apagados, e dá para ver o taco dele mirando, a força e o efeito, e a branca sendo arrastada na saída. Cada celular escreve as mensagens do seu ponto de vista: "Você", "O adversário", "Saiu a sua 3". Se a ligação cair, o adversário aparece como "Reconectando…", e a partida continua de onde parou quando os celulares se acharem de novo, mesmo com uma tacada no meio. Recarregar a página também volta para a sala. Começar outra partida no meio pede confirmação, porque acaba com a dos dois. A partida que estava no aparelho antes de entrar na sala fica guardada e volta ao sair.
+
+Funciona melhor no mesmo Wi-Fi. Fora dele, algumas redes de celular não deixam um aparelho falar direto com o outro, e a janela da sala avisa.
+
 ### Na tela
 
 - **Mirar:** toque ou arraste na mesa, e o taco aponta para o dedo. Ou pegue o próprio taco e arraste: ele gira em volta da branca, e quanto mais longe dela você pegar, mais fino fica o ajuste. Os botões de girar ajustam a mira bem devagar e aceleram se ficarem apertados. No computador, servem também as setas do teclado (com Shift, mais devagar) e a rodinha do mouse.
@@ -49,7 +57,7 @@ No celular em pé, a mesa também fica em pé, para ficar a maior possível. A p
 
 ## Como o código funciona
 
-Tudo está em um único arquivo, [sinuca.html](sinuca.html), sem dependências: basta abrir no navegador.
+O jogo está em [sinuca.html](sinuca.html), sem dependências: basta abrir no navegador. Só o jogo em dois celulares usa outros arquivos: o [doisCelulares.js](doisCelulares.js), desta pasta, e o `conexao.js` e o `qrCode.js`, da pasta [comum](../comum).
 
 ### Desenho em Canvas, não SVG
 
@@ -73,7 +81,7 @@ Feita do zero, porque as bibliotecas de física genéricas lidam mal com o atrit
 
 ### Determinismo
 
-A simulação só usa `+ - * /` e `Math.sqrt`, que dão o mesmo resultado em qualquer navegador (seno, cosseno e afins podem variar de um motor para outro e ficam fora dela). O triângulo é sorteado a partir de uma semente. Assim, a mesma mesa e a mesma tacada terminam sempre exatamente iguais. Isso foi conferido no Chromium, no WebKit (Safari) e no Firefox. É o que vai permitir jogar em dois aparelhos mandando só a tacada, e não a posição das bolas quadro a quadro.
+A simulação só usa `+ - * /` e `Math.sqrt`, que dão o mesmo resultado em qualquer navegador (seno, cosseno e afins podem variar de um motor para outro e ficam fora dela). O triângulo é sorteado a partir de uma semente. Assim, a mesma mesa e a mesma tacada terminam sempre exatamente iguais. Isso foi conferido no Chromium, no WebKit (Safari) e no Firefox. É o que permite jogar em dois celulares mandando só a tacada, e não a posição das bolas quadro a quadro.
 
 ### Regras
 
@@ -91,3 +99,13 @@ Como a física é dele mesmo, o computador sabe o que cada tacada faria: ele a r
 A nota soma as bolas dele que caíram, tira as do adversário que saíram e a falta, e soma a facilidade da próxima tacada se ele continua, ou tira a do adversário se a vez passa. Depois, ele erra de propósito ao tacar, com um desvio de mira sorteado que depende do nível. Na mesa menor das bolas grandes, o desvio cresce na proporção do comprimento, para cada nível continuar igual. Uma tacada simulada custa uns 1,5 ms no computador, e ele pensa aos pouquinhos, entre um quadro e outro, para a tela não travar. Com a CPU 4 vezes mais lenta, o maior travamento medido foi de 92 ms.
 
 Seno, cosseno e o sorteio do erro são usados à vontade: ficam fora de `passo()`, e o que vai para a mesa é só a tacada escolhida, como a de um jogador.
+
+### Dois celulares
+
+A sala e a ligação entre os aparelhos são as mesmas do Jogo do Pontinho: o [conexao.js](../comum/conexao.js), na pasta `comum`, conversa com o [servidor de salas](../servidor), que só apresenta um celular ao outro. Depois, as mensagens vão direto de um ao outro, por WebRTC. O que é da sinuca está em [doisCelulares.js](doisCelulares.js).
+
+- **Tacada:** como a física é determinística, quem taca manda a mesa de antes e a tacada (direção, força e efeito), e o outro roda a mesma física e vê as bolas andarem. Junto vai a mesa de depois, que quem tacou calcula na hora, numa cópia, como o computador faz. Ela é a que vale: quando as bolas param no outro celular, a mesa fica igual a ela, o que corrigiria uma diferença se algum dia as contas não batessem. Nos testes entre Chromium e WebKit, em partidas inteiras, as duas mesas terminaram iguais em todas as tacadas, sem precisar de correção.
+- **Mira:** a cada 80 ms, se algo mudou, vai a mira, a força, o efeito e, na saída, a posição da branca.
+- **Versões:** cada mudança (partida nova ou tacada) aumenta um número de versão. Quem recebe uma versão menor que a sua a ignora; num empate, vale a do jogador 1. Ao se ligarem, de novo ou pela primeira vez, os dois mandam a mesa que têm, e quem ficou para trás se atualiza. Uma tacada que chega com a anterior ainda rolando (num aparelho lento, por exemplo) larga a anterior e começa da mesa que veio.
+- **Mensagens:** a nota da tacada e o motivo do fim ficam na partida com marcas no lugar dos jogadores (`{q1}` para "quem é o jogador 2", por exemplo), e `escrever()` as completa na hora de mostrar. Assim a partida que vai de um celular ao outro serve aos dois, e cada um lê "Você" e "O adversário" do seu lado.
+- **Guardar:** na sala, `salvarPartida()` guarda a mesa na própria sala (na sessionStorage e na localStorage, pelo `conexao.js`), e a partida do aparelho fica intocada até sair da sala.
