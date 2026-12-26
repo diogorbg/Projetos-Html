@@ -542,6 +542,43 @@
       stroke: color-mix(in srgb, var(--cor), white 65%);
     }
 
+    /* Anel em volta da linha que passou a vez: se abre, some e espera para abrir de novo */
+    .onda {
+      fill: none;
+      stroke: var(--cor);
+      stroke-width: 3;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: onda 2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes onda {
+      0% {
+        scale: 0.6;
+        opacity: 0.6;
+      }
+
+      /* Do fim da onda até 100%, é a espera */
+      40%,
+      100% {
+        scale: 1.4;
+        opacity: 0;
+      }
+    }
+
+    @keyframes ondaParada {
+      0% {
+        opacity: 0.55;
+      }
+
+      40%,
+      100% {
+        opacity: 0;
+      }
+    }
+
     #rascunho {
       stroke: var(--cor);
       stroke-width: 10;
@@ -594,6 +631,11 @@
     @media (prefers-reduced-motion: reduce) {
       * {
         transition: none !important;
+      }
+
+      /* Sem movimento: o anel não cresce, só acende e apaga */
+      .onda {
+        animation-name: ondaParada;
       }
     }
 
@@ -815,6 +857,7 @@
     <svg id="tabuleiro" role="group" aria-label="Tabuleiro">
       <g id="figuras"></g>
       <g id="arestas"></g>
+      <g id="ondas"></g>
       <line id="rascunho" visibility="hidden" />
       <g id="pontos"></g>
     </svg>
@@ -1113,6 +1156,7 @@
       const placar = [0, 0];
       let vez = comeca;
       let fechou = false;
+      let passou = null; // a última aresta que passou a vez
       for (const aresta of jogadas) {
         donoAresta[aresta] = vez;
         const fechadas = geo.figurasDaAresta[aresta]
@@ -1120,10 +1164,13 @@
         for (const f of fechadas) donoFigura[f] = vez;
         placar[vez] += fechadas.length;
         fechou = fechadas.length > 0;
-        if (!fechou) vez = 1 - vez;
+        if (!fechou) {
+          vez = 1 - vez;
+          passou = aresta;
+        }
       }
       const fim = donoAresta.every((dono, a) => dono !== null || bloqueada[a]);
-      return { donoAresta, bloqueada, donoFigura, placar, vez, fechou, fim };
+      return { donoAresta, bloqueada, donoFigura, placar, vez, fechou, fim, passou };
     }
 
     // Risca ao acaso sem nunca deixar uma figura a uma linha de fechar, até não caber mais
@@ -1238,7 +1285,7 @@
       const altura = Math.max(...pontos.map(p => p[1])) + 2 * MARGEM;
       $('tabuleiro').setAttribute('viewBox', `${-MARGEM} ${-MARGEM} ${largura} ${altura}`);
       document.body.style.setProperty('--proporcao', largura / altura);
-      for (const id of ['figuras', 'arestas', 'pontos']) $(id).replaceChildren();
+      for (const id of ['figuras', 'arestas', 'ondas', 'pontos']) $(id).replaceChildren();
 
       tela = {
         // As figuras e as arestas só são criadas quando aparecem: no tabuleiro livre há
@@ -1282,6 +1329,16 @@
       return linha;
     }
 
+    // Anel em volta da linha que passou a vez, para quem vai jogar ver onde foi a jogada.
+    // Um anel novo a cada troca, para a onda começar na hora, e não no meio da espera.
+    function criarOnda(i, classe) {
+      const [a, b] = geo.arestas[i].map(p => geo.pontos[p]);
+      const [cx, cy] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const r = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 8;
+      $('ondas').replaceChildren();
+      criarSvg('circle', { cx, cy, r, class: 'onda ' + classe }, $('ondas'));
+    }
+
     function mensagem(jogador) {
       const { placar, vez, fechou, fim } = partida;
       const diferenca = placar[jogador] - placar[1 - jogador];
@@ -1301,7 +1358,7 @@
     }
 
     function desenhar() {
-      const { donoAresta, donoFigura, placar, vez, fim } = partida;
+      const { donoAresta, donoFigura, placar, vez, fim, passou } = partida;
       const classeDe = dono => dono === null ? '' : CLASSES[dono];
       const ultimas = fim ? [] : ultimaJogada();
       const eu = meuLugar();
@@ -1325,6 +1382,13 @@
       donoAresta.forEach((dono, i) => {
         if (dono !== null && !tela.arestas.has(i)) tela.arestas.set(i, criarAresta(i));
       });
+      // Só até a próxima jogada: quem fecha uma figura e joga de novo já apaga o anel
+      const onda = !fim && passou === jogadas.at(-1) ? passou : null;
+      if (onda !== tela.onda) {
+        tela.onda = onda;
+        if (onda === null) $('ondas').replaceChildren();
+        else criarOnda(onda, classeDe(donoAresta[onda]));
+      }
       tela.arestas.forEach((linha, i) => {
         linha.setAttribute('class', 'aresta ' + classeDe(donoAresta[i]));
         linha.classList.toggle('riscada', donoAresta[i] !== null);
