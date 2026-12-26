@@ -1,6 +1,6 @@
 # Sinuca
 
-A sinuca de bar no modo par ou ímpar, com ou sem a bola 1 no final. É para jogar a dois no mesmo aparelho, e funciona direto no navegador, sem propagandas nem microtransações.
+A sinuca de bar no modo par ou ímpar, com a bola 1 no final ou sem ela. É para jogar a dois no mesmo aparelho, e funciona direto no navegador, sem propagandas nem microtransações.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)**
 
@@ -13,12 +13,12 @@ Um jogador fica com as bolas **ímpares** e o outro com as **pares**. Vence quem
 | Modo | A bola 1 | Bolas de cada um |
 | --- | --- | --- |
 | **1 no final** | Não é de ninguém. Depois de encaçapar todas as suas, é preciso matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
-| **Sem 1 no final** | É só mais uma ímpar | 8 ímpares e 7 pares |
+| **Sem a bola 1** | Não entra no jogo: o triângulo fica sem a bola da ponta | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
 
-- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca.
-- **Mesa aberta:** até alguém encaçapar uma bola depois da saída, vale mirar em qualquer uma (menos na 1, no modo 1 no final). A primeira que cair define os grupos.
-- **A vez:** encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez. Bola do adversário que cair fica caída e conta para ele.
-- **Faltas:** a branca cair, não tocar em nenhuma bola ou tocar primeiro numa bola que não é sua. O adversário joga com **bola na mão**, arrastando a branca para qualquer lugar da mesa.
+- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca. Depois da saída, a branca **nunca** é movida com a mão: cada um joga de onde ela parou.
+- **Mesa aberta:** até alguém encaçapar uma bola, vale mirar em qualquer uma (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.
+- **A vez:** encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez.
+- **Faltas:** a branca não tocar em nenhuma bola, tocar primeiro numa bola do adversário (ou na 1 antes da hora) ou cair na caçapa, e encaçapar uma bola do adversário (ela fica caída e conta para ele). Na falta, sai da mesa a **menor bola do adversário**, que conta para ele, e a vez passa. A 1 nunca sai assim. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez. Se a branca caiu, ela volta para a marca da cabeceira.
 
 ### Na tela
 
@@ -41,7 +41,7 @@ Os outros jogos desenham em SVG, mas aqui 16 bolas se mexem a 60 quadros por seg
 - cada bola também é desenhada uma vez, na resolução da tela, e depois só copiada;
 - o jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
 
-As medidas são em centímetros, de uma mesa de bar: área de jogo de 200 × 100 e bolas de 6 cm (3% do comprimento, um pouco maiores que as de verdade, como nos jogos de sinuca para celular). As bocas das caçapas, medidas entre as pontas das tabelas, têm 1,9 bola no canto e 2 no meio. As quinas do meio fecham um pouco para trás, então o fundo da caçapa é mais estreito que a boca. Em volta de cada caçapa uma capa cobre o recorte na madeira, como nas mesas de bar, e o buraco desenhado não passa das costas das tabelas. `usarMundo()` monta a transformação de centímetros para pixels, deitada ou girada 90°.
+As medidas são em centímetros, de uma mesa de bar: área de jogo de 200 × 100 e bolas de 6 cm (3% do comprimento, um pouco maiores que as de verdade, como nos jogos de sinuca para celular). As bocas das caçapas, medidas entre as pontas das tabelas, têm 1,8 bola no canto e 2 no meio. As quinas do meio fecham um pouco para trás, então o fundo da caçapa é mais estreito que a boca. Em volta de cada caçapa uma capa cobre o recorte na madeira, como nas mesas de bar, e o buraco desenhado não passa das costas das tabelas. O do canto fica bem para fora da quina, e o do meio, todo atrás da linha da tabela. `usarMundo()` monta a transformação de centímetros para pixels, deitada ou girada 90°.
 
 ### Física
 
@@ -59,4 +59,4 @@ A simulação só usa `+ - * /` e `Math.sqrt`, que dão o mesmo resultado em qua
 
 ### Regras
 
-`avaliarTacada(sim)` roda quando todas as bolas param. A simulação anota a primeira bola que a branca tocou e as que caíram, em ordem. A partir disso e de `alvoDe(jogador)` (mesa aberta, ímpares, pares ou só a 1), a função decide a falta, os grupos, quem joga e se a partida acabou.
+`avaliarTacada(sim)` roda quando todas as bolas param. A simulação anota a primeira bola que a branca tocou e as que caíram, em ordem. A partir disso e de `alvoDe(jogador)` (mesa aberta, ímpares, pares ou só a 1), a função decide a falta, os grupos, a bola que a falta tira do adversário, quem joga e se a partida acabou.

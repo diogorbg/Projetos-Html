@@ -501,23 +501,24 @@
     <h3>Os dois modos</h3>
     <ul>
       <li><b>1 no final:</b> a bola 1 não é de ninguém. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
-      <li><b>Sem 1 no final:</b> a 1 é só mais uma ímpar, então as ímpares têm 8 bolas e as pares, 7.</li>
+      <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
     </ul>
 
     <h3>Saída e mesa aberta</h3>
-    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca.</p>
-    <p>Até alguém encaçapar uma bola depois da saída, a mesa está <b>aberta</b>: vale mirar em qualquer bola (menos na 1, no modo 1 no final). A primeira que cair define quem fica com ímpares e quem fica com pares.</p>
+    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
+    <p>Até alguém encaçapar uma bola, a mesa está <b>aberta</b>: vale mirar em qualquer bola (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.</p>
 
     <h3>A vez</h3>
-    <p>Encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez. Bola do adversário que cair fica caída e conta para ele.</p>
+    <p>Encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez.</p>
 
     <h3>Faltas</h3>
     <ul>
-      <li>A branca cair na caçapa.</li>
       <li>A branca não tocar em nenhuma bola.</li>
-      <li>A primeira bola tocada não ser sua.</li>
+      <li>A primeira bola tocada ser do adversário (ou a 1, antes da hora).</li>
+      <li>Encaçapar uma bola do adversário. Ela fica caída e conta para ele.</li>
+      <li>A branca cair na caçapa. Ela volta para a marca da cabeceira.</li>
     </ul>
-    <p>Depois de uma falta, o adversário joga com <b>bola na mão</b>: arrasta a branca para qualquer lugar da mesa.</p>
+    <p>Na falta, sai da mesa a <b>menor bola do adversário</b>, que conta para ele, e a vez passa. A 1 nunca sai assim, e com a mesa aberta, como ninguém tem bolas ainda, só passa a vez.</p>
 
     <h3>Na tela</h3>
     <ul>
@@ -544,14 +545,16 @@
     const TABELA = 4;                      // largura da borracha, para fora da área de jogo
     const MOLDURA = 9;                     // madeira em volta
     const BORDA = TABELA + MOLDURA;
-    // As bocas, medidas entre as pontas das tabelas: a do canto tem BOCA_CANTO · √2 ≈ 11,6 cm
-    // (1,9 bola) de largura; a do meio, 2 · BOCA_MEIO = 12 cm (2 bolas). Como nas mesas de
+    // As bocas, medidas entre as pontas das tabelas: a do canto tem BOCA_CANTO · √2 ≈ 10,9 cm
+    // (1,8 bola) de largura; a do meio, 2 · BOCA_MEIO = 12 cm (2 bolas). Como nas mesas de
     // verdade, a do meio é mais larga: a bola quase sempre chega nela de lado, e de lado a
     // abertura que ela enxerga é menor.
-    const BOCA_CANTO = 8.2;                // do canto até onde começa a tabela, em cada lado
+    const BOCA_CANTO = 7.7;                // do canto até onde começa a tabela, em cada lado
+    const RECUO_CANTO = 4.4;               // quanto a quina do canto anda ao longo da tabela, da ponta às costas
     const BOCA_MEIO = 6;                   // meia largura da caçapa do meio, na ponta da tabela
     const FECHA_MEIO = 1;                  // quanto a quina da tabela do meio fecha para trás (~104°)
-    const QUEDA_CANTO = 4.1;               // a bola cai quando x + y (a partir do canto) fica menor que isto
+    const QUEDA_CANTO = 2.9;               // a bola cai quando x + y (a partir do canto) fica menor que isto:
+                                           // com o centro em cima da borda do buraco
     const QUEDA_MEIO = 0.6 * R;            // ... ou quando o centro passa isto além da linha da tabela
     const CABECEIRA = L / 4;               // a linha atrás da qual a branca fica na saída
     const MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
@@ -563,14 +566,14 @@
     const TABELAS = [];
     const SEGMENTOS = [];
     (function montarTabelas() {
-      const c = BOCA_CANTO, m = BOCA_MEIO, t = TABELA, meio = L / 2, k = FECHA_MEIO;
+      const c = BOCA_CANTO, m = BOCA_MEIO, t = TABELA, meio = L / 2, k = FECHA_MEIO, q = c - RECUO_CANTO;
       // As quinas do meio são cortadas em ângulo, fechando um pouco para trás, como nas mesas
       // de verdade: a boca é mais larga que o fundo da caçapa
       const cima = [
-        [[c - t, -t], [c, 0], [meio - m, 0], [meio - m + k, -t]],
-        [[meio + m - k, -t], [meio + m, 0], [L - c, 0], [L - c + t, -t]],
+        [[q, -t], [c, 0], [meio - m, 0], [meio - m + k, -t]],
+        [[meio + m - k, -t], [meio + m, 0], [L - c, 0], [L - q, -t]],
       ];
-      const esquerda = [[-t, c - t], [0, c], [0, A - c], [-t, A - c + t]];
+      const esquerda = [[-t, q], [0, c], [0, A - c], [-t, A - q]];
       for (const p of cima) {
         TABELAS.push(p, p.map(([x, y]) => [x, A - y]));
       }
@@ -583,12 +586,13 @@
       }
     })();
 
-    // Só para o desenho e para a animação da bola caindo. O buraco vai só até as costas das
+    // Só para o desenho e para a animação da bola caindo. O buraco do meio fica todo atrás da
+    // linha da tabela, entre as quinas; o do canto fica bem para fora da quina e vai só até as costas das
     // tabelas, para a mesa não prometer uma caçapa maior do que a física aceita; o resto do
     // recorte na madeira fica escondido pela capa.
     const CACAPAS = [
-      { x: -1.5, y: -1.5, r: 6.3 }, { x: L / 2, y: -4.4, r: 5.2 }, { x: L + 1.5, y: -1.5, r: 6.3 },
-      { x: -1.5, y: A + 1.5, r: 6.3 }, { x: L / 2, y: A + 4.4, r: 5.2 }, { x: L + 1.5, y: A + 1.5, r: 6.3 },
+      { x: -3.1, y: -3.1, r: 6.5 }, { x: L / 2, y: -5.4, r: 5.2 }, { x: L + 3.1, y: -3.1, r: 6.5 },
+      { x: -3.1, y: A + 3.1, r: 6.5 }, { x: L / 2, y: A + 5.4, r: 5.2 }, { x: L + 3.1, y: A + 3.1, r: 6.5 },
     ];
     const CAPA_CANTO = 10;                 // até onde a capa do canto vai em cada lado, a partir do canto
     const CAPA_MEIO = 10.5;                // meia largura da capa do meio
@@ -763,14 +767,15 @@
     // ==================================================================== Regras
     const MODOS = [
       { id: 'final', nome: 'Par ou ímpar · 1 no final' },
-      { id: 'livre', nome: 'Par ou ímpar · sem 1 no final' },
+      { id: 'livre', nome: 'Par ou ímpar · sem a bola 1' },
     ];
     const NOME_GRUPO = { impar: 'ímpares', par: 'pares' };
 
     // A partida, que é o que fica guardado (junto com as bolas):
-    //  - modo: 'final' (a 1 é a última) ou 'livre' (a 1 é só mais uma ímpar);
+    //  - modo: 'final' (a 1 é a última) ou 'livre' (a 1 não entra no jogo);
     //  - vez: 0 ou 1; grupos: o de cada jogador ('impar', 'par' ou null com a mesa aberta);
-    //  - saida: se a próxima tacada é a saída; bolaNaMao: null, 'cabeceira' (atrás da linha) ou 'livre';
+    //  - saida: se a próxima tacada é a saída; bolaNaMao: 'cabeceira' na saída (a branca vai
+    //    para qualquer lugar atrás da linha), senão null: depois da saída a branca nunca se move;
     //  - quemSaiu: quem deu a saída, para alternar na próxima partida;
     //  - fim: null ou { vencedor, motivo }; nota: o que aconteceu na última tacada.
     let partida = null;
@@ -809,12 +814,13 @@
       };
     }
 
-    // O triângulo, com a ponta na marca do pé. No modo "1 no final" a 1 fica no meio.
+    // O triângulo, com a ponta na marca do pé. No modo "1 no final" a 1 fica no meio; no modo
+    // sem a 1, falta a bola da ponta: a 1 começa ali, já fora da mesa.
     // Nos dois cantos de trás, sempre uma par e uma ímpar.
     function arrumar(modo, semente) {
       const sortear = sorteador(semente);
       const numeros = [];
-      for (let n = 1; n <= 15; n++) if (!(modo === 'final' && n === 1)) numeros.push(n);
+      for (let n = 2; n <= 15; n++) numeros.push(n);
       for (let i = numeros.length - 1; i > 0; i--) {
         const k = Math.floor(sortear() * (i + 1));
         [numeros[i], numeros[k]] = [numeros[k], numeros[i]];
@@ -823,7 +829,7 @@
       for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) lugares.push([i, j]);
       const MEIO = 4, CANTO1 = 10, CANTO2 = 14;
       const ordem = new Array(15);
-      if (modo === 'final') ordem[MEIO] = 1;
+      ordem[modo === 'final' ? MEIO : 0] = 1;
       for (let k = 0; k < 15; k++) if (ordem[k] === undefined) ordem[k] = numeros.shift();
       if (paridade(ordem[CANTO1]) === paridade(ordem[CANTO2])) {
         const troca = ordem.findIndex((n, k) => k !== CANTO1 && k !== CANTO2 && n !== 1 && paridade(n) !== paridade(ordem[CANTO2]));
@@ -834,6 +840,7 @@
       lugares.forEach(([i, j], k) => {
         lista.push(novaBola(ordem[k], MARCA_PE.x + i * espaco * RAIZ3 / 2, A / 2 + (j - i / 2) * espaco));
       });
+      if (modo !== 'final') lista.find(b => b.n === 1).fora = true;
       return lista.sort((a, b) => a.n - b.n);
     }
 
@@ -867,6 +874,19 @@
       let caidas = sim.caidas.filter(n => n !== 0);
       const notas = [];
 
+      // Com a mesa aberta (na saída também), a primeira bola que cai define os grupos. A 1 do
+      // modo "1 no final" não conta: não é de ninguém.
+      const primeiraCaida = caidas.find(n => grupoDa(n) !== 'um');
+      if (!p.grupos[j] && primeiraCaida !== undefined) {
+        const grupo = paridade(primeiraCaida);
+        p.grupos[j] = grupo;
+        p.grupos[o] = grupo === 'impar' ? 'par' : 'impar';
+        notas.push(`${nome(j)} fica com as ${NOME_GRUPO[grupo]}.`);
+      }
+
+      // Bola do adversário que cai é falta, mesmo na tacada que acabou de definir os grupos
+      const doAdversario = p.grupos[o] ? caidas.find(n => grupoDa(n) === p.grupos[o]) : undefined;
+
       let falta = null;
       if (brancaCaiu) falta = 'a branca caiu';
       else if (sim.primeira === null) falta = 'a branca não tocou em nenhuma bola';
@@ -879,6 +899,7 @@
           falta = `a primeira bola tocada foi a ${sim.primeira}, que não é sua`;
         }
       }
+      if (!falta && doAdversario !== undefined) falta = `a ${doAdversario} caiu, e ela é do adversário`;
       if (falta) notas.push(`Falta: ${falta}.`);
 
       const terminar = (vencedor, motivo) => {
@@ -902,14 +923,6 @@
         }
       }
 
-      // Com a mesa aberta, a primeira bola que cai (sem falta, depois da saída) define os grupos
-      if (!p.grupos[j] && !p.saida && !falta && caidas.length) {
-        const grupo = paridade(caidas[0]);
-        p.grupos[j] = grupo;
-        p.grupos[o] = grupo === 'impar' ? 'par' : 'impar';
-        notas.push(`${nome(j)} fica com as ${NOME_GRUPO[grupo]}.`);
-      }
-
       // No modo sem a 1, acaba quando um grupo termina
       if (!final && p.grupos[j]) {
         if (restantes(p.grupos[j]) === 0) {
@@ -918,12 +931,27 @@
         if (restantes(p.grupos[o]) === 0) return terminar(o, `${nome(j)} matou a última bola do adversário.`);
       }
 
-      const minha = n => alvo === 'aberta' || grupoDa(n) === p.grupos[j];
+      // A falta tira do jogo a menor bola do adversário (nunca a 1). Com a mesa aberta ainda
+      // não há bola do adversário, então só passa a vez.
+      if (falta && p.grupos[o] && alvoDe(o) !== 'um') {
+        const tirada = bolas.find(b => b.n > 0 && !b.fora && grupoDa(b.n) === p.grupos[o]);
+        if (tirada) {
+          tirada.fora = true;
+          quedas.push({ n: tirada.n, x: tirada.x, y: tirada.y, cx: tirada.x, cy: tirada.y, inicio: performance.now() });
+          notas.push(`Saiu a ${tirada.n} do ${nome(o)}.`);
+          if (!final && restantes(p.grupos[o]) === 0) {
+            return terminar(o, `A falta tirou a última bola do ${nome(o)}.`);
+          }
+        }
+      }
+
+      const minha = n => grupoDa(n) === p.grupos[j];
       const continua = !falta && caidas.some(minha);
       p.saida = false;
+      // A branca fica onde parou; se caiu, volta para a marca da cabeceira
       if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
       if (!continua) p.vez = o;
-      p.bolaNaMao = falta ? 'livre' : null;
+      p.bolaNaMao = null;
       p.nota = notas.join(' ');
     }
 
@@ -933,7 +961,6 @@
       if (p.saida) return `Saída do ${nome(p.vez)}. A branca pode ir para qualquer lugar atrás da linha.`;
       const alvo = alvoDe(p.vez);
       let texto = `Vez do ${nome(p.vez)}: ` + (alvo === 'aberta' ? 'mesa aberta' : alvo === 'um' ? 'agora é a bola 1' : NOME_GRUPO[alvo]);
-      if (p.bolaNaMao) texto += ', com bola na mão';
       return texto + '.';
     }
 
@@ -957,7 +984,8 @@
     }
 
     // Uma partida guardada com outras medidas de mesa não serve mais
-    const MESA = [L, A, R].join('x');
+    // (o 'r2' é a versão das regras: sem bola na mão, e a 1 fora no modo sem a 1)
+    const MESA = [L, A, R, 'r2'].join('x');
 
     function carregarPartida() {
       try {
@@ -1106,37 +1134,36 @@
       c.fillStyle = '#2b160a';
       c.fillRect(-TABELA - 0.8, -TABELA - 0.8, L + 2 * TABELA + 1.6, A + 2 * TABELA + 1.6);
 
-      c.fillStyle = '#145f34';
-      c.fillRect(-TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA);
+      // O pano vai até as costas das tabelas: entre as quinas, em volta dos buracos, é pano também
       g = c.createRadialGradient(L / 2, A / 2, 10, L / 2, A / 2, L * 0.62);
       g.addColorStop(0, '#22924f');
       g.addColorStop(1, '#17703c');
       c.fillStyle = g;
-      c.fillRect(0, 0, L, A);
+      c.fillRect(-TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA);
 
       desenharCapas(c);
 
-      // A garganta das caçapas do meio, entre as quinas, escurecendo para o fundo
-      for (const [y0, s] of [[0, 1], [A, -1]]) {
-        const m = BOCA_MEIO, k = FECHA_MEIO, t = TABELA;
-        g = c.createLinearGradient(0, y0, 0, y0 - s * t);
-        g.addColorStop(0, '#1e1e1e');
-        g.addColorStop(1, '#050505');
+      // A sombra do pano descendo para dentro do buraco, só do lado do pano
+      c.save();
+      c.beginPath();
+      c.rect(-TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA);
+      c.clip();
+      for (const k of CACAPAS) {
+        g = c.createRadialGradient(k.x, k.y, k.r, k.x, k.y, k.r + 2.2);
+        g.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         c.fillStyle = g;
         c.beginPath();
-        c.moveTo(L / 2 - m, y0);
-        c.lineTo(L / 2 - m + k, y0 - s * t);
-        c.lineTo(L / 2 + m - k, y0 - s * t);
-        c.lineTo(L / 2 + m, y0);
-        c.closePath();
+        c.arc(k.x, k.y, k.r + 2.2, 0, 2 * Math.PI);
         c.fill();
       }
+      c.restore();
 
       for (const k of CACAPAS) {
         g = c.createRadialGradient(k.x, k.y, 0, k.x, k.y, k.r);
         g.addColorStop(0, '#000');
-        g.addColorStop(0.75, '#050505');
-        g.addColorStop(1, '#262626');
+        g.addColorStop(0.8, '#040404');
+        g.addColorStop(1, '#101010');
         c.fillStyle = g;
         c.beginPath();
         c.arc(k.x, k.y, k.r, 0, 2 * Math.PI);
