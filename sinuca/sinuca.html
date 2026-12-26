@@ -498,10 +498,11 @@
     <h2 tabindex="-1" autofocus>Como jogar</h2>
     <p>Um jogador fica com as bolas <b>ímpares</b> e o outro com as <b>pares</b>. Vence quem encaçapar todas as suas primeiro.</p>
 
-    <h3>Os dois modos</h3>
+    <h3>Os modos</h3>
     <ul>
       <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
+      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
     </ul>
 
     <h3>Saída e mesa aberta</h3>
@@ -536,8 +537,10 @@
 
     // ==================================================================== Mesa
     // Medidas em centímetros, de uma mesa de bar com área de jogo de 2,00 × 1,00 m, que vai de
-    // (0, 0) a (L, A), com a cabeceira (onde a branca fica na saída) em x = 0.
-    const L = 200, A = 100;
+    // (0, 0) a (L, A), com a cabeceira (onde a branca fica na saída) em x = 0. Nos modos de
+    // bolas grandes, a mesa encolhe para 1,20 × 0,60 m e a bola fica com 5% do comprimento;
+    // as caçapas e as tabelas continuam do mesmo tamanho em relação à bola (veja definirMesa).
+    let L = 200, A = 100;
     // A bola é um pouco maior que a de verdade (6 cm, 3% do comprimento), como nos jogos de
     // sinuca para celular: com a mesa inteira na tela, a bola de 5,4 cm fica pequena demais
     const R = 3;
@@ -556,17 +559,19 @@
     const QUEDA_CANTO = 2.9;               // a bola cai quando x + y (a partir do canto) fica menor que isto:
                                            // com o centro em cima da borda do buraco
     const QUEDA_MEIO = 0.6 * R;            // ... ou quando o centro passa isto além da linha da tabela
-    const CABECEIRA = L / 4;               // a linha atrás da qual a branca fica na saída
-    const MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
-    const MARCA_PE = { x: L * 3 / 4, y: A / 2 };   // onde fica a ponta do triângulo
-    const MARCA_UM = { x: L - R - 0.01, y: A / 2 }; // a 1, colada na tabela do pé, atrás do triângulo
+    let CABECEIRA = L / 4;                 // a linha atrás da qual a branca fica na saída
+    let MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
+    let MARCA_PE = { x: L * 3 / 4, y: A / 2 };     // onde fica a ponta do triângulo
+    let MARCA_UM = { x: L - R - 0.01, y: A / 2 };  // a 1, colada na tabela do pé, atrás do triângulo
     const RAIZ3 = 1.7320508075688772;
 
     // As tabelas: cada uma é uma linha quebrada, da quina de uma caçapa à da outra.
     // As pontas vão para fora da mesa (são as "bocas" das caçapas). A física usa os segmentos.
     const TABELAS = [];
     const SEGMENTOS = [];
-    (function montarTabelas() {
+    function montarTabelas() {
+      TABELAS.length = 0;
+      SEGMENTOS.length = 0;
       const c = BOCA_CANTO, m = BOCA_MEIO, t = TABELA, meio = L / 2, k = FECHA_MEIO, q = c - RECUO_CANTO;
       // As quinas do meio são cortadas em ângulo, fechando um pouco para trás, como nas mesas
       // de verdade: a boca é mais larga que o fundo da caçapa
@@ -585,16 +590,18 @@
           SEGMENTOS.push({ ax, ay, dx: bx - ax, dy: by - ay, l2: (bx - ax) * (bx - ax) + (by - ay) * (by - ay) });
         }
       }
-    })();
+    }
 
     // Só para o desenho e para a animação da bola caindo. O buraco do meio fica todo atrás da
     // linha da tabela, entre as quinas; o do canto fica bem para fora da quina e vai só até as costas das
     // tabelas, para a mesa não prometer uma caçapa maior do que a física aceita; o resto do
     // recorte na madeira fica escondido pela capa.
-    const CACAPAS = [
-      { x: -3.1, y: -3.1, r: 6.5 }, { x: L / 2, y: -5.4, r: 5.2 }, { x: L + 3.1, y: -3.1, r: 6.5 },
-      { x: -3.1, y: A + 3.1, r: 6.5 }, { x: L / 2, y: A + 5.4, r: 5.2 }, { x: L + 3.1, y: A + 3.1, r: 6.5 },
-    ];
+    const CACAPAS = [];
+    function montarCacapas() {
+      CACAPAS.splice(0, CACAPAS.length,
+        { x: -3.1, y: -3.1, r: 6.5 }, { x: L / 2, y: -5.4, r: 5.2 }, { x: L + 3.1, y: -3.1, r: 6.5 },
+        { x: -3.1, y: A + 3.1, r: 6.5 }, { x: L / 2, y: A + 5.4, r: 5.2 }, { x: L + 3.1, y: A + 3.1, r: 6.5 });
+    }
     const CAPA_CANTO = 10;                 // até onde a capa do canto vai em cada lado, a partir do canto
     const CAPA_MEIO = 10.5;                // meia largura da capa do meio
 
@@ -622,7 +629,26 @@
     const RESTITUICAO_TABELA = 0.75;
     const ATRITO_TABELA = 0.95;              // quanto sobra da velocidade ao longo da tabela
     const EFEITO_NA_TABELA = 0.12;
-    const VEL_MIN = 25, VEL_MAX = 650;       // da tacada mais fraca à mais forte, em cm/s
+    // Da tacada mais fraca à mais forte, em cm/s. Na mesa menor, as duas caem na proporção
+    // de √(L / 200): como todas as distâncias que a bola anda crescem com v², a tacada mais
+    // forte cruza a mesa o mesmo número de vezes nos dois tamanhos.
+    let VEL_MIN = 25, VEL_MAX = 650;
+
+    // Muda as medidas para o modo dado (depois, a tela precisa ser montada de novo para elas)
+    function definirMesa(modo) {
+      const l = dadosDoModo(modo).grande ? 120 : 200, a = l / 2;
+      L = l;
+      A = a;
+      CABECEIRA = L / 4;
+      MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
+      MARCA_PE = { x: L * 3 / 4, y: A / 2 };
+      MARCA_UM = { x: L - R - 0.01, y: A / 2 };
+      const escala = Math.sqrt(L / 200);
+      VEL_MIN = 25 * escala;
+      VEL_MAX = 650 * escala;
+      montarTabelas();
+      montarCacapas();
+    }
     const MAX_PASSOS = 600 * 90;             // trava de segurança: 90 segundos de mesa
 
     function novaBola(n, x, y) {
@@ -766,14 +792,20 @@
     }
 
     // ==================================================================== Regras
+    // comUm: a 1 entra e é a última; grande: bolas de 5% do comprimento (mesa de 120 × 60)
     const MODOS = [
-      { id: 'final', nome: 'Par ou ímpar · 1 no final' },
-      { id: 'livre', nome: 'Par ou ímpar · sem a bola 1' },
+      { id: 'final', nome: 'Par ou ímpar · 1 no final', comUm: true, grande: false },
+      { id: 'livre', nome: 'Par ou ímpar · sem a bola 1', comUm: false, grande: false },
+      { id: 'final5', nome: 'Bolas grandes · 1 no final', comUm: true, grande: true },
+      { id: 'livre5', nome: 'Bolas grandes · sem a bola 1', comUm: false, grande: true },
     ];
+    const dadosDoModo = modo => MODOS.find(m => m.id === modo) || MODOS[0];
+    const comUm = modo => dadosDoModo(modo).comUm;
     const NOME_GRUPO = { impar: 'ímpares', par: 'pares' };
 
     // A partida, que é o que fica guardado (junto com as bolas):
-    //  - modo: 'final' (a 1 é a última) ou 'livre' (a 1 não entra no jogo);
+    //  - modo: um dos MODOS ('final' e 'final5': a 1 é a última; 'livre' e 'livre5': a 1 não
+    //    entra no jogo; os com 5, de bolas grandes);
     //  - vez: 0 ou 1; grupos: o de cada jogador ('impar', 'par' ou null com a mesa aberta);
     //  - saida: se a próxima tacada é a saída; bolaNaMao: 'cabeceira' na saída (a branca vai
     //    para qualquer lugar atrás da linha), senão null: depois da saída a branca nunca se move;
@@ -784,21 +816,21 @@
 
     const nome = j => 'Jogador ' + (j + 1);
     const paridade = n => n % 2 ? 'impar' : 'par';
-    const grupoDa = n => partida.modo === 'final' && n === 1 ? 'um' : paridade(n);
+    const grupoDa = n => comUm(partida.modo) && n === 1 ? 'um' : paridade(n);
     const restantes = grupo => bolas.filter(b => b.n > 0 && !b.fora && grupoDa(b.n) === grupo).length;
 
     // Em que o jogador da vez pode mirar: 'aberta', 'impar', 'par' ou 'um' (só falta a 1)
     function alvoDe(j) {
       const grupo = partida.grupos[j];
       if (partida.saida || !grupo) return 'aberta';
-      if (partida.modo === 'final' && restantes(grupo) === 0) return 'um';
+      if (comUm(partida.modo) && restantes(grupo) === 0) return 'um';
       return grupo;
     }
 
     function ehAlvoLegal(n) {
       if (partida.saida) return true;
       const alvo = alvoDe(partida.vez);
-      if (alvo === 'aberta') return !(partida.modo === 'final' && n === 1);
+      if (alvo === 'aberta') return !(comUm(partida.modo) && n === 1);
       if (alvo === 'um') return n === 1;
       return grupoDa(n) === alvo;
     }
@@ -842,7 +874,7 @@
         lista.push(novaBola(ordem[k], MARCA_PE.x + i * espaco * RAIZ3 / 2, A / 2 + (j - i / 2) * espaco));
       });
       const um = lista.find(b => b.n === 1);
-      if (modo === 'final') {
+      if (comUm(modo)) {
         um.x = MARCA_UM.x;
         um.y = MARCA_UM.y;
       } else {
@@ -875,7 +907,7 @@
     // Depois que as bolas param: falta, grupos, quem joga e se a partida acabou
     function avaliarTacada(sim) {
       const p = partida, j = p.vez, o = 1 - j;
-      const final = p.modo === 'final';
+      const final = comUm(p.modo);
       const alvo = sim.alvo;
       const brancaCaiu = sim.caidas.includes(0);
       let caidas = sim.caidas.filter(n => n !== 0);
@@ -987,18 +1019,20 @@
     }
 
     function salvarPartida() {
-      salvar('partida', JSON.stringify({ mesa: MESA, partida, bolas: bolas.map(b => [b.x, b.y, b.fora ? 1 : 0]) }));
+      salvar('partida', JSON.stringify({ mesa: chaveMesa(), partida, bolas: bolas.map(b => [b.x, b.y, b.fora ? 1 : 0]) }));
     }
 
     // Uma partida guardada com outras medidas de mesa não serve mais
     // (o 'r3' é a versão das regras: sem bola na mão, a 1 fora no modo sem a 1 e, no modo
     // 1 no final, colada na tabela do pé)
-    const MESA = [L, A, R, 'r3'].join('x');
+    const chaveMesa = () => [L, A, R, 'r3'].join('x');
 
     function carregarPartida() {
       try {
         const salvo = JSON.parse(ler('partida'));
-        if (!salvo || salvo.mesa !== MESA || !MODOS.some(m => m.id === salvo.partida.modo) || salvo.bolas.length !== 16) return false;
+        if (!salvo || !MODOS.some(m => m.id === salvo.partida.modo) || salvo.bolas.length !== 16) return false;
+        definirMesa(salvo.partida.modo);
+        if (salvo.mesa !== chaveMesa()) return false;
         partida = salvo.partida;
         bolas = salvo.bolas.map(([x, y, fora], n) => Object.assign(novaBola(n, x, y), { fora: !!fora }));
         return true;
@@ -1030,10 +1064,10 @@
       const sDeitada = Math.min(w / larg, h / alt), sEmPe = Math.min(w / alt, h / larg);
       if (sEmPe > sDeitada) {
         const s = sEmPe;
-        vista = { s, emPe: true, ox: (w - alt * s) / 2 + BORDA * s, oy: (h + larg * s) / 2 - BORDA * s };
+        vista = { L, s, emPe: true, ox: (w - alt * s) / 2 + BORDA * s, oy: (h + larg * s) / 2 - BORDA * s };
       } else {
         const s = sDeitada;
-        vista = { s, emPe: false, ox: (w - larg * s) / 2 + BORDA * s, oy: (h - alt * s) / 2 + BORDA * s };
+        vista = { L, s, emPe: false, ox: (w - larg * s) / 2 + BORDA * s, oy: (h - alt * s) / 2 + BORDA * s };
       }
       criarSprites();
       desenharFundo();
@@ -1986,7 +2020,7 @@
         for (const b of bolas) {
           if (b.n > 0 && !b.fora && grupoDa(b.n) === grupo) caixa.appendChild(bolinha(b.n, false));
         }
-        if (partida.modo === 'final' && !bolas[1].fora) caixa.appendChild(bolinha(1, restantes(grupo) > 0));
+        if (comUm(partida.modo) && !bolas[1].fora) caixa.appendChild(bolinha(1, restantes(grupo) > 0));
       }
     }
 
@@ -2006,6 +2040,8 @@
     function novaPartida() {
       const modo = $('modo').value;
       const quemSai = partida ? 1 - partida.quemSaiu : 0;
+      definirMesa(modo);
+      if (vista.L !== L) ajustarTela();
       bolas = arrumar(modo, Math.floor(Math.random() * 4294967296));
       partida = { modo, vez: quemSai, quemSaiu: quemSai, grupos: [null, null], saida: true, bolaNaMao: 'cabeceira', fim: null, nota: '' };
       mira = { x: 1, y: 0 };
