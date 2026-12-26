@@ -502,7 +502,7 @@
     <ul>
       <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
-      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
+      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). O triângulo tem só 10 bolas, da 2 à 11 (5 pares e 5 ímpares). No modo 1 no final, a 1 começa fora e só entra quando alguém termina as suas, colada na tabela do pé, o mais perto do meio que estiver livre. A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
     </ul>
 
     <h3>Saída e mesa aberta</h3>
@@ -856,6 +856,7 @@
     // "1 no final" a 1 fica colada na tabela do pé, atrás do triângulo; no modo sem a 1, fora.
     // Nos dois cantos de trás, sempre uma par e uma ímpar.
     function arrumar(modo, semente) {
+      if (dadosDoModo(modo).grande) return arrumarPequeno(modo, semente);
       const sortear = sorteador(semente);
       const numeros = [];
       for (let n = 2; n <= 15; n++) numeros.push(n);
@@ -886,6 +887,56 @@
         um.fora = true;
       }
       return lista.sort((a, b) => a.n - b.n);
+    }
+
+    // Nos modos de bolas grandes: um triângulo perfeito de 4 fileiras, da 2 à 11 (5 pares e
+    // 5 ímpares), com a ponta na marca do pé. Da 12 à 15 ficam fora, e a 1 também: no modo
+    // 1 no final, ela só entra quando alguém termina as suas (veja colocarUm).
+    function arrumarPequeno(modo, semente) {
+      const sortear = sorteador(semente);
+      const numeros = [];
+      for (let n = 2; n <= 11; n++) numeros.push(n);
+      for (let i = numeros.length - 1; i > 0; i--) {
+        const k = Math.floor(sortear() * (i + 1));
+        [numeros[i], numeros[k]] = [numeros[k], numeros[i]];
+      }
+      // Nos dois cantos de trás, uma par e uma ímpar
+      const CANTO1 = 6, CANTO2 = 9;
+      if (paridade(numeros[CANTO1]) === paridade(numeros[CANTO2])) {
+        const troca = numeros.findIndex((n, k) => k !== CANTO1 && k !== CANTO2 && paridade(n) !== paridade(numeros[CANTO2]));
+        [numeros[CANTO2], numeros[troca]] = [numeros[troca], numeros[CANTO2]];
+      }
+      const espaco = 2 * R + 0.02;
+      const lista = [novaBola(0, MARCA_CABECEIRA.x, MARCA_CABECEIRA.y)];
+      let k = 0;
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j <= i; j++) {
+          lista.push(novaBola(numeros[k++], MARCA_PE.x + i * espaco * RAIZ3 / 2, A / 2 + (j - i / 2) * espaco));
+        }
+      }
+      for (const n of [1, 12, 13, 14, 15]) lista.push(Object.assign(novaBola(n, MARCA_UM.x, MARCA_UM.y), { fora: true }));
+      return lista.sort((a, b) => a.n - b.n);
+    }
+
+    // A 1 entra colada na tabela do pé, o mais perto do meio dela que estiver livre: as
+    // bolas que já estão ali ficam onde estão
+    function colocarUm() {
+      const um = bolas[1];
+      um.vx = um.vy = um.wx = um.wy = um.ez = 0;
+      orientacao[1] = null;
+      const minimo = BOCA_CANTO + R, maximo = A - BOCA_CANTO - R;
+      for (let k = 0; k * 0.5 <= A / 2; k++) {
+        for (const lado of [1, -1]) {
+          const y = A / 2 + lado * k * 0.5;
+          if (y < minimo || y > maximo || !lugarLivre(MARCA_UM.x, y, um)) continue;
+          um.x = MARCA_UM.x;
+          um.y = y;
+          um.fora = false;
+          return;
+        }
+      }
+      // A tabela toda ocupada: vai para a frente, na linha do meio
+      recolocar(um, MARCA_UM, -1);
     }
 
     function lugarLivre(x, y, ignorar) {
@@ -996,6 +1047,12 @@
       if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
       if (!continua) p.vez = o;
       p.bolaNaMao = null;
+      // Bolas grandes, 1 no final: a 1 entra quando alguém termina as suas
+      if (p.umVem && (restantes('par') === 0 || restantes('impar') === 0)) {
+        colocarUm();
+        p.umVem = false;
+        notas.push('A bola 1 entrou na mesa.');
+      }
       p.nota = notas.join(' ');
     }
 
@@ -1028,9 +1085,9 @@
     }
 
     // Uma partida guardada com outras medidas de mesa não serve mais
-    // (o 'r3' é a versão das regras: sem bola na mão, a 1 fora no modo sem a 1 e, no modo
-    // 1 no final, colada na tabela do pé)
-    const chaveMesa = () => [L, A, R, 'r3'].join('x');
+    // (o 'r4' é a versão das regras: sem bola na mão, a 1 fora no modo sem a 1 e, no modo
+    // 1 no final, colada na tabela do pé; nas bolas grandes, 10 bolas e a 1 entrando no fim)
+    const chaveMesa = () => [L, A, R, 'r4'].join('x');
 
     function carregarPartida() {
       try {
@@ -1258,8 +1315,8 @@
 
       // Recortada, as marcações para mirar tabelas são linhas atravessando as tabelas
       if (recortada) {
-        c.strokeStyle = 'rgba(233, 220, 192, 0.55)';
-        c.lineWidth = 0.35;
+        c.strokeStyle = 'rgba(233, 220, 192, 0.2)';
+        c.lineWidth = 0.25;
         c.beginPath();
         const risco = (x1, y1, x2, y2) => {
           c.moveTo(x1, y1);
@@ -2063,7 +2120,7 @@
         for (const b of bolas) {
           if (b.n > 0 && !b.fora && grupoDa(b.n) === grupo) caixa.appendChild(bolinha(b.n, false));
         }
-        if (comUm(partida.modo) && !bolas[1].fora) caixa.appendChild(bolinha(1, restantes(grupo) > 0));
+        if (comUm(partida.modo) && (!bolas[1].fora || partida.umVem)) caixa.appendChild(bolinha(1, restantes(grupo) > 0));
       }
     }
 
@@ -2087,6 +2144,8 @@
       if (vista.L !== L || vista.recortada !== recortada) ajustarTela();
       bolas = arrumar(modo, Math.floor(Math.random() * 4294967296));
       partida = { modo, vez: quemSai, quemSaiu: quemSai, grupos: [null, null], saida: true, bolaNaMao: 'cabeceira', fim: null, nota: '' };
+      // umVem: nos modos de bolas grandes com a 1, ela ainda vai entrar
+      if (comUm(modo) && dadosDoModo(modo).grande) partida.umVem = true;
       mira = { x: 1, y: 0 };
       fase = 'mirando';
       quedas = [];
