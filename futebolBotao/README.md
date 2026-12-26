@@ -10,7 +10,7 @@ Futebol de botão para dois jogadores no mesmo aparelho, com 5 botões e um gole
 
 O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Vence quem fizer primeiro o número de gols escolhido no seletor: 3, 5 ou 10. Também dá para jogar sem limite.
 
-- **A jogada:** toque num botão do seu time para marcá-lo, com um anel amarelo. Ele continua marcado nas próximas jogadas, até você tocar noutro: o jogo nunca troca sozinho. Depois, arraste o dedo em **qualquer parte da tela**, como quem puxa um estilingue, e solte: o botão marcado vai para o lado contrário. Assim o dedo não cobre o botão, e dá para puxar com força mesmo perto da beira da tela. Começar a puxar em cima de outro botão seu não troca a marcação; só um toque, sem arrastar, troca.
+- **A jogada:** ponha o dedo num botão do seu time, puxe para trás, como um estilingue, e solte: ele vai para o lado contrário. Se o botão estiver perto da beira da tela, sem espaço para puxar, toque nele sem arrastar: ele fica marcado com um anel amarelo, e aí dá para puxar em **qualquer parte da tela**. Cada jogada começa sem botão marcado, e o jogo nunca marca sozinho. Arrastar a partir de um botão seu sempre joga esse botão, mesmo com outro marcado. Enquanto você puxa, uma linha tracejada liga o ponto onde o dedo começou até onde ele está.
 - **A força** aparece no tamanho e na cor do elástico atrás do botão, do verde (fraco) ao vermelho (forte). A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Se for um botão do adversário, o contorno fica vermelho, porque seria falta. Para desistir, volte o dedo até perto de onde começou e solte.
 - **A vez:** se o botão jogado tocar na bola, você joga de novo, com qualquer botão, até **3 toques**. Depois do terceiro, ou se o botão não tocar na bola, passa a vez.
 - **Falta:** se o botão bater primeiro num botão do adversário, antes da bola, passa a vez.
@@ -24,7 +24,7 @@ O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Ve
 O campo não cabe inteiro no celular com botões de um tamanho bom para o dedo, e uma jogada não vai muito longe. Por isso a tela mostra um pedaço do campo:
 
 - Com **dois dedos**, arraste o campo para ver outra parte, e aproxime ou afaste. No computador, arraste com o botão direito do mouse e use a rodinha ou os botões − e +.
-- Enquanto as peças rolam, ou sem nenhum botão marcado, um dedo também arrasta o campo.
+- Sem nenhum botão marcado, ou enquanto as peças rolam, um dedo fora dos botões também arrasta o campo.
 - Durante a jogada, a vista acompanha a bola (ou o botão, se ele não tocou nela). Arrastar no meio da jogada desliga isso até a próxima.
 
 Com a tela em pé, o campo também fica em pé. A partida e o zoom ficam salvos no navegador, e as regras aparecem sozinhas na primeira visita.

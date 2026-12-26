@@ -379,8 +379,9 @@
     <p>Cada time tem <b>5 botões e um goleiro</b>. Vence quem fizer primeiro o número de gols escolhido no seletor, ou jogue sem limite.</p>
 
     <h3>A jogada</h3>
-    <p>Toque num botão do seu time para marcá-lo, com um anel amarelo. Ele continua marcado nas próximas jogadas, até você tocar noutro.</p>
-    <p>Depois, arraste o dedo em <b>qualquer parte da tela</b>, como quem puxa um estilingue, e solte: o botão marcado vai para o lado contrário ao que você puxou. Quanto mais puxar, mais forte, e a linha atrás dele cresce e passa do verde ao vermelho. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Para desistir, volte o dedo até perto de onde começou e solte.</p>
+    <p>Ponha o dedo num botão do seu time, puxe para trás, como um estilingue, e solte. Ele vai para o lado contrário ao que você puxou.</p>
+    <p>Se o botão estiver perto da beira da tela, toque nele, sem arrastar, para marcá-lo com um anel amarelo. Depois, arraste o dedo em <b>qualquer parte da tela</b> e solte: o botão marcado vai para o lado contrário. A marcação vale só para essa jogada.</p>
+    <p>Quanto mais puxar, mais forte, e a linha atrás dele cresce e passa do verde ao vermelho. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Para desistir, volte o dedo até perto de onde começou e solte.</p>
 
     <h3>A vez</h3>
     <ul>
@@ -400,7 +401,7 @@
     <h3>Na tela</h3>
     <ul>
       <li>Com dois dedos, arraste o campo para ver outra parte, e aproxime ou afaste. No computador, arraste com o botão direito do mouse e use a rodinha ou os botões − e +.</li>
-      <li>Enquanto as peças rolam, ou sem nenhum botão marcado, um dedo também arrasta o campo.</li>
+      <li>Sem nenhum botão marcado, ou enquanto as peças rolam, um dedo fora dos botões também arrasta o campo.</li>
       <li>Durante a jogada, a vista acompanha a bola.</li>
     </ul>
 
@@ -747,7 +748,7 @@
         return `O ${NOMES[v]} venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
       }
       if (fase === 'gol' || fase === 'rolando') return '';
-      const dica = !marcada() ? ' Toque num botão seu para escolher.' : p.jogadas === 0 ? ' Puxe em qualquer parte da tela e solte.' : '';
+      const dica = p.jogadas > 0 ? '' : marcada() ? ' Puxe em qualquer parte da tela e solte.' : ' Puxe um botão seu para trás e solte.';
       if (p.saida) return `Saída do ${NOMES[p.vez]}.` + dica;
       if (p.toques > 0) return `${NOMES[p.vez]} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + dica;
       return `Vez do ${NOMES[p.vez]}.` + dica;
@@ -1062,7 +1063,7 @@
 
     // Os botões da vez ganham um anel tracejado; o marcado, o que vai ser jogado, um anel amarelo
     function desenharAneis() {
-      const m = marcada();
+      const m = gesto && gesto.tipo === 'puxar' ? gesto.peca : marcada();
       ctx.lineWidth = 0.3;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
       ctx.setLineDash([0.9, 0.7]);
@@ -1147,6 +1148,27 @@
       linha(ctx, q.x + nx * q.r, q.y + ny * q.r, q.x + nx * comp, q.y + ny * comp);
     }
 
+    // O arrasto do dedo, em pixels da tela: um círculo onde ele começou e uma linha até onde está
+    function desenharArrasto() {
+      const a = gesto.inicio, b = gesto.atual;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = corDaForca(gesto.forca);
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      linha(ctx, a.x, a.y, b.x, b.y);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 7, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 4, 0, 2 * Math.PI);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      usarCamera(ctx);
+    }
+
     let golAte = 0;
 
     function desenhar(agora) {
@@ -1157,7 +1179,10 @@
       if (fase === 'mirando' && !partida.fim) desenharAneis();
       desenharPecas();
       desenharRedes(ctx);
-      if (gesto && gesto.tipo === 'puxar' && gesto.dir && fase === 'mirando') desenharMira();
+      if (gesto && gesto.tipo === 'puxar' && gesto.dir && fase === 'mirando') {
+        desenharMira();
+        desenharArrasto();
+      }
       if (agora < golAte) {
         const t = 1 - (golAte - agora) / 1800;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1234,6 +1259,7 @@
       for (const p of pecas) p.vx = p.vy = p.wx = p.wy = 0;
       avaliarJogada(sim);
       sim = null;
+      partida.marcadas = [null, null];
       if (partida.fim) fase = 'fim';
       else if (partida.arrumar) {
         fase = 'gol';
@@ -1268,10 +1294,10 @@
     }
 
     // ==================================================================== Toque na tela
-    // Cada time tem o seu botão marcado, que só muda quando o jogador toca noutro botão seu (sem
-    // arrastar). Na vez de jogar, um dedo em qualquer parte da tela puxa o marcado, como um
-    // estilingue. Sem botão marcado, pôr o dedo num botão seu e puxar marca e joga esse; fora
-    // dos botões, o dedo arrasta a vista. Dois dedos: arrastar a vista e aproximar ou afastar.
+    // Cada jogada começa sem botão marcado. Pôr o dedo num botão seu e puxar joga esse botão;
+    // só tocar nele, sem arrastar, o marca. Com um botão marcado, um dedo em qualquer outra parte
+    // da tela puxa o marcado, como um estilingue; sem marcado, arrasta a vista. Dois dedos:
+    // arrastar a vista e aproximar ou afastar.
     // Com as peças rolando, um dedo arrasta a vista. No computador, o botão direito ou o do
     // meio do mouse arrastam a vista.
     const dedos = new Map();
@@ -1335,7 +1361,7 @@
       if (podeJogar() && !(evento.pointerType === 'mouse' && evento.button !== 0)) {
         // tocou: o botão da vez debaixo do dedo; vira o marcado se o dedo sair sem puxar
         const tocou = pecaDaVezEm(noMundo(pos.x, pos.y));
-        const peca = marcada() || tocou;
+        const peca = tocou || marcada();
         if (peca) {
           gesto = { tipo: 'puxar', id: evento.pointerId, peca, tocou, inicio: pos, forca: 0, dir: null, puxado: 0 };
           pedirQuadro();
@@ -1349,6 +1375,7 @@
 
     function puxar(pos) {
       // O botão vai para o lado contrário ao que o dedo puxou
+      gesto.atual = pos;
       const ux = gesto.inicio.x - pos.x, uy = gesto.inicio.y - pos.y;
       const d = Math.sqrt(ux * ux + uy * uy), max = puxadaMaxima(), morto = 8;
       if (d < morto) {
@@ -1398,7 +1425,6 @@
         gesto = null;
         if (evento.type === 'pointerup' && podeJogar()) {
           if (g.dir) {
-            if (!marcada()) partida.marcadas[g.peca.time] = g.peca.i;
             petelecar(g.peca, g.dir.x, g.dir.y, g.forca);
           } else if (g.tocou) marcar(g.tocou);
         }
