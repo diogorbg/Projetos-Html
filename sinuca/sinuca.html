@@ -502,7 +502,7 @@
     <ul>
       <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
-      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
+      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
     </ul>
 
     <h3>Saída e mesa aberta</h3>
@@ -548,6 +548,10 @@
     const TABELA = 4;                      // largura da borracha, para fora da área de jogo
     const MOLDURA = 9;                     // madeira em volta
     const BORDA = TABELA + MOLDURA;
+    // Nos modos de bolas grandes a mesa aparece recortada nas costas das tabelas: sem madeira
+    // nem capas, e as marcações viram linhas nas tabelas
+    let recortada = false;
+    const bordaVisivel = () => recortada ? TABELA : BORDA;
     // As bocas, medidas entre as pontas das tabelas: a do canto tem BOCA_CANTO · √2 ≈ 10,9 cm
     // (1,8 bola) de largura; a do meio, 2 · BOCA_MEIO = 12 cm (2 bolas). Como nas mesas de
     // verdade, a do meio é mais larga: a bola quase sempre chega nela de lado, e de lado a
@@ -636,7 +640,8 @@
 
     // Muda as medidas para o modo dado (depois, a tela precisa ser montada de novo para elas)
     function definirMesa(modo) {
-      const l = dadosDoModo(modo).grande ? 120 : 200, a = l / 2;
+      recortada = dadosDoModo(modo).grande;
+      const l = recortada ? 120 : 200, a = l / 2;
       L = l;
       A = a;
       CABECEIRA = L / 4;
@@ -1060,14 +1065,14 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       tela.width = fundo.width = Math.round(w * dpr);
       tela.height = fundo.height = Math.round(h * dpr);
-      const larg = L + 2 * BORDA, alt = A + 2 * BORDA;
+      const b = bordaVisivel(), larg = L + 2 * b, alt = A + 2 * b;
       const sDeitada = Math.min(w / larg, h / alt), sEmPe = Math.min(w / alt, h / larg);
       if (sEmPe > sDeitada) {
         const s = sEmPe;
-        vista = { L, s, emPe: true, ox: (w - alt * s) / 2 + BORDA * s, oy: (h + larg * s) / 2 - BORDA * s };
+        vista = { L, recortada, s, emPe: true, ox: (w - alt * s) / 2 + b * s, oy: (h + larg * s) / 2 - b * s };
       } else {
         const s = sDeitada;
-        vista = { L, s, emPe: false, ox: (w - larg * s) / 2 + BORDA * s, oy: (h - alt * s) / 2 + BORDA * s };
+        vista = { L, recortada, s, emPe: false, ox: (w - larg * s) / 2 + b * s, oy: (h - alt * s) / 2 + b * s };
       }
       criarSprites();
       desenharFundo();
@@ -1169,15 +1174,23 @@
       c.clearRect(0, 0, fundo.width, fundo.height);
       usarMundo(c);
 
-      retanguloRedondo(c, -BORDA, -BORDA, L + 2 * BORDA, A + 2 * BORDA, 4);
-      let g = c.createLinearGradient(0, -BORDA, 0, A + BORDA);
-      g.addColorStop(0, '#7d4826');
-      g.addColorStop(0.5, '#5e3118');
-      g.addColorStop(1, '#7d4826');
-      c.fillStyle = g;
-      c.fill();
-      c.fillStyle = '#2b160a';
-      c.fillRect(-TABELA - 0.8, -TABELA - 0.8, L + 2 * TABELA + 1.6, A + 2 * TABELA + 1.6);
+      let g;
+      if (recortada) {
+        // Tudo o que passa das costas das tabelas fica de fora, até os buracos
+        c.save();
+        retanguloRedondo(c, -TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA, 1.2);
+        c.clip();
+      } else {
+        retanguloRedondo(c, -BORDA, -BORDA, L + 2 * BORDA, A + 2 * BORDA, 4);
+        g = c.createLinearGradient(0, -BORDA, 0, A + BORDA);
+        g.addColorStop(0, '#7d4826');
+        g.addColorStop(0.5, '#5e3118');
+        g.addColorStop(1, '#7d4826');
+        c.fillStyle = g;
+        c.fill();
+        c.fillStyle = '#2b160a';
+        c.fillRect(-TABELA - 0.8, -TABELA - 0.8, L + 2 * TABELA + 1.6, A + 2 * TABELA + 1.6);
+      }
 
       // O pano vai até as costas das tabelas: entre as quinas, em volta dos buracos, é pano também
       g = c.createRadialGradient(L / 2, A / 2, 10, L / 2, A / 2, L * 0.62);
@@ -1186,7 +1199,7 @@
       c.fillStyle = g;
       c.fillRect(-TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA);
 
-      desenharCapas(c);
+      if (!recortada) desenharCapas(c);
 
       // A sombra do pano descendo para dentro do buraco, só do lado do pano
       c.save();
@@ -1241,6 +1254,29 @@
         c.beginPath();
         c.arc(m.x, m.y, 0.6, 0, 2 * Math.PI);
         c.fill();
+      }
+
+      // Recortada, as marcações para mirar tabelas são linhas atravessando as tabelas
+      if (recortada) {
+        c.strokeStyle = 'rgba(233, 220, 192, 0.55)';
+        c.lineWidth = 0.35;
+        c.beginPath();
+        const risco = (x1, y1, x2, y2) => {
+          c.moveTo(x1, y1);
+          c.lineTo(x2, y2);
+        };
+        for (let k = 1; k < 8; k++) {
+          if (k === 4) continue;
+          risco(L * k / 8, -0.4, L * k / 8, -TABELA);
+          risco(L * k / 8, A + 0.4, L * k / 8, A + TABELA);
+        }
+        for (let k = 1; k < 4; k++) {
+          risco(-0.4, A * k / 4, -TABELA, A * k / 4);
+          risco(L + 0.4, A * k / 4, L + TABELA, A * k / 4);
+        }
+        c.stroke();
+        c.restore();
+        return;
       }
 
       // Os losangos da madeira, para mirar tabelas
@@ -1689,6 +1725,12 @@
       ctx.drawImage(fundo, 0, 0);
       const mirando = fase === 'mirando';
       usarMundo(ctx);
+      if (recortada) {
+        // Nada passa das costas das tabelas: nem a linha da mira, nem a bola caindo na caçapa
+        ctx.save();
+        retanguloRedondo(ctx, -TABELA, -TABELA, L + 2 * TABELA, A + 2 * TABELA, 1.2);
+        ctx.clip();
+      }
       if (mirando) {
         if (partida.bolaNaMao === 'cabeceira') {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
@@ -1708,6 +1750,7 @@
         desenharMira();
       }
       desenharBolas(agora);
+      if (recortada) ctx.restore();
       if (mirando || fase === 'tacando') {
         usarMundo(ctx);
         if (mirando && partida.bolaNaMao) {
@@ -2041,7 +2084,7 @@
       const modo = $('modo').value;
       const quemSai = partida ? 1 - partida.quemSaiu : 0;
       definirMesa(modo);
-      if (vista.L !== L) ajustarTela();
+      if (vista.L !== L || vista.recortada !== recortada) ajustarTela();
       bolas = arrumar(modo, Math.floor(Math.random() * 4294967296));
       partida = { modo, vez: quemSai, quemSaiu: quemSai, grupos: [null, null], saida: true, bolaNaMao: 'cabeceira', fim: null, nota: '' };
       mira = { x: 1, y: 0 };
