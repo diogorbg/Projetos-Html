@@ -12,22 +12,26 @@ Um jogador fica com as bolas **ímpares** e o outro com as **pares**. Vence quem
 
 | Modo | A bola 1 | Bolas de cada um |
 | --- | --- | --- |
-| **1 no final** | Não é de ninguém. Depois de encaçapar todas as suas, é preciso matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
+| **1 no final** | Não é de ninguém e começa colada na tabela do pé, atrás do triângulo (que vai da 2 à 15, sem a bola da ponta). Depois de encaçapar todas as suas, é preciso matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
 | **Sem a bola 1** | Não entra no jogo: o triângulo fica sem a bola da ponta | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
 
-- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca. Depois da saída, a branca **nunca** é movida com a mão: cada um joga de onde ela parou.
+- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para o lugar dela, colada na tabela. Depois da saída, a branca **nunca** é movida com a mão: cada um joga de onde ela parou.
 - **Mesa aberta:** até alguém encaçapar uma bola, vale mirar em qualquer uma (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.
 - **A vez:** encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez.
 - **Faltas:** a branca não tocar em nenhuma bola, tocar primeiro numa bola do adversário (ou na 1 antes da hora) ou cair na caçapa, e encaçapar uma bola do adversário (ela fica caída e conta para ele). Na falta, sai da mesa a **menor bola do adversário**, que conta para ele, e a vez passa. A 1 nunca sai assim. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez. Se a branca caiu, ela volta para a marca da cabeceira.
 
 ### Na tela
 
-- **Mirar:** toque ou arraste na mesa, e o taco aponta para o dedo. Os botões de girar ajustam a mira bem devagar e aceleram se ficarem apertados. No computador, servem também as setas do teclado (com Shift, mais devagar) e a rodinha do mouse.
+- **Mirar:** toque ou arraste na mesa, e o taco aponta para o dedo. Ou pegue o próprio taco e arraste: ele gira em volta da branca, e quanto mais longe dela você pegar, mais fino fica o ajuste. Os botões de girar ajustam a mira bem devagar e aceleram se ficarem apertados. No computador, servem também as setas do teclado (com Shift, mais devagar) e a rodinha do mouse.
 - **Força:** puxe a barra para baixo, como quem recua o taco, e solte. Voltar até o topo cancela.
 - **Efeito:** toque na bolinha branca onde o taco deve bater. Em cima, a branca segue depois do choque; embaixo, volta; dos lados, muda a saída da tabela.
 - A linha pontilhada mostra onde a branca vai bater e para onde as duas bolas seguem. Com os grupos definidos, as bolas que valem ganham um anel claro, e um alvo vermelho avisa que a tacada seria falta.
 
 No celular em pé, a mesa também fica em pé, para ficar a maior possível. A partida fica salva no navegador, e as regras aparecem sozinhas na primeira visita.
+
+## A revisar
+
+- **A 1 e a branca na mesma tacada** (modo 1 no final). Hoje é derrota de quem tacou. Um [regulamento municipal de par ou ímpar](https://s3.amazonaws.com/el.com.br/portal/uploads/2035/documentos/1735/8a667cf5dbb7e22dfb921ca9fb5e17a1.pdf) (item 4.5) é mais brando: se o adversário ainda tem 2 ou mais bolas na mesa, só sai a menor dele, e o jogo segue. Ainda não foi decidido se fica como está.
 
 ## Como o código funciona
 

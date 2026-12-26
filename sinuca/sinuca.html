@@ -500,12 +500,12 @@
 
     <h3>Os dois modos</h3>
     <ul>
-      <li><b>1 no final:</b> a bola 1 não é de ninguém. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
+      <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
     </ul>
 
     <h3>Saída e mesa aberta</h3>
-    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a marca. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
+    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para o lugar dela, colada na tabela. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
     <p>Até alguém encaçapar uma bola, a mesa está <b>aberta</b>: vale mirar em qualquer bola (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.</p>
 
     <h3>A vez</h3>
@@ -522,7 +522,7 @@
 
     <h3>Na tela</h3>
     <ul>
-      <li><b>Mirar:</b> toque ou arraste na mesa, e o taco aponta para o dedo. Os botões de girar, embaixo da força, ajustam a mira bem devagar (no computador, as setas do teclado ou a rodinha do mouse).</li>
+      <li><b>Mirar:</b> toque ou arraste na mesa, e o taco aponta para o dedo. Ou pegue o próprio taco e arraste: ele gira em volta da branca, e quanto mais longe da branca você pegar, mais fino fica o ajuste. Os botões de girar, embaixo da força, ajustam a mira bem devagar (no computador, as setas do teclado ou a rodinha do mouse).</li>
       <li><b>Força:</b> arraste a barra para baixo, como quem puxa o taco, e solte para tacar. Voltar até o topo cancela.</li>
       <li><b>Efeito:</b> toque na bolinha branca onde o taco deve bater. Em cima, a branca segue depois do choque; embaixo, ela volta; nos lados, ela sai diferente da tabela. No meio, sem efeito.</li>
       <li>A linha pontilhada mostra onde a branca vai bater e para onde as bolas vão. As bolas que você pode mirar ganham um anel claro; um alvo vermelho é falta.</li>
@@ -559,6 +559,7 @@
     const CABECEIRA = L / 4;               // a linha atrás da qual a branca fica na saída
     const MARCA_CABECEIRA = { x: L / 4, y: A / 2 };
     const MARCA_PE = { x: L * 3 / 4, y: A / 2 };   // onde fica a ponta do triângulo
+    const MARCA_UM = { x: L - R - 0.01, y: A / 2 }; // a 1, colada na tabela do pé, atrás do triângulo
     const RAIZ3 = 1.7320508075688772;
 
     // As tabelas: cada uma é uma linha quebrada, da quina de uma caçapa à da outra.
@@ -814,8 +815,8 @@
       };
     }
 
-    // O triângulo, com a ponta na marca do pé. No modo "1 no final" a 1 fica no meio; no modo
-    // sem a 1, falta a bola da ponta: a 1 começa ali, já fora da mesa.
+    // O triângulo, da 2 à 15, com a ponta na marca do pé e sem a bola da ponta. No modo
+    // "1 no final" a 1 fica colada na tabela do pé, atrás do triângulo; no modo sem a 1, fora.
     // Nos dois cantos de trás, sempre uma par e uma ímpar.
     function arrumar(modo, semente) {
       const sortear = sorteador(semente);
@@ -827,9 +828,9 @@
       }
       const lugares = [];
       for (let i = 0; i < 5; i++) for (let j = 0; j <= i; j++) lugares.push([i, j]);
-      const MEIO = 4, CANTO1 = 10, CANTO2 = 14;
+      const CANTO1 = 10, CANTO2 = 14;
       const ordem = new Array(15);
-      ordem[modo === 'final' ? MEIO : 0] = 1;
+      ordem[0] = 1;   // o lugar da ponta fica com a 1, que sai dali logo abaixo
       for (let k = 0; k < 15; k++) if (ordem[k] === undefined) ordem[k] = numeros.shift();
       if (paridade(ordem[CANTO1]) === paridade(ordem[CANTO2])) {
         const troca = ordem.findIndex((n, k) => k !== CANTO1 && k !== CANTO2 && n !== 1 && paridade(n) !== paridade(ordem[CANTO2]));
@@ -840,7 +841,13 @@
       lugares.forEach(([i, j], k) => {
         lista.push(novaBola(ordem[k], MARCA_PE.x + i * espaco * RAIZ3 / 2, A / 2 + (j - i / 2) * espaco));
       });
-      if (modo !== 'final') lista.find(b => b.n === 1).fora = true;
+      const um = lista.find(b => b.n === 1);
+      if (modo === 'final') {
+        um.x = MARCA_UM.x;
+        um.y = MARCA_UM.y;
+      } else {
+        um.fora = true;
+      }
       return lista.sort((a, b) => a.n - b.n);
     }
 
@@ -913,7 +920,7 @@
       // A bola 1 no modo "1 no final"
       if (final && caidas.includes(1)) {
         if (p.saida) {
-          recolocar(bolas[1], MARCA_PE, 1);
+          recolocar(bolas[1], MARCA_UM, -1);
           caidas = caidas.filter(n => n !== 1);
           notas.push('A 1 caiu na saída e voltou para a marca.');
         } else if (alvo === 'um' && !falta) {
@@ -984,8 +991,9 @@
     }
 
     // Uma partida guardada com outras medidas de mesa não serve mais
-    // (o 'r2' é a versão das regras: sem bola na mão, e a 1 fora no modo sem a 1)
-    const MESA = [L, A, R, 'r2'].join('x');
+    // (o 'r3' é a versão das regras: sem bola na mão, a 1 fora no modo sem a 1 e, no modo
+    // 1 no final, colada na tabela do pé)
+    const MESA = [L, A, R, 'r3'].join('x');
 
     function carregarPartida() {
       try {
@@ -1295,7 +1303,8 @@
     let tacada = null, sim = null;
     let inicioTacada = 0, ultimoQuadro = 0, acumulado = 0;
     let quedas = [];                  // bolas caindo, só para a animação
-    let arrastando = null;            // 'mira' ou 'branca'
+    let arrastando = null;            // 'mira', 'taco' ou 'branca'
+    let giroDoTaco = null;            // arrastando o taco: a mira em relação à direção do dedo
     const DURACAO_TACADA = 90;
 
     let pedido = 0;
@@ -1547,6 +1556,34 @@
       }
     }
 
+    // O dedo está em cima do taco? Ele sai da branca para trás da mira (veja desenharTaco).
+    function noTaco(p) {
+      const b = bolas[0];
+      const t = (b.x - p.x) * mira.x + (b.y - p.y) * mira.y;            // ao longo do taco
+      const lado = (b.x - p.x) * mira.y - (b.y - p.y) * mira.x;         // de lado
+      const folga = Math.max(2.5, 18 / vista.s);
+      return t > R && t < R + 150 && lado < folga && lado > -folga;
+    }
+
+    // Direção da posição p até a branca, com comprimento 1 (null se estiver em cima dela)
+    function rumoAteBranca(p) {
+      const b = bolas[0];
+      const dx = b.x - p.x, dy = b.y - p.y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      return d < 0.5 ? null : { x: dx / d, y: dy / d };
+    }
+
+    // Arrastar o taco gira a mira em volta da branca, sem pular: guarda a diferença entre a
+    // mira e a direção do dedo quando apertou, e mantém essa diferença enquanto o dedo anda.
+    function girarTaco(p) {
+      const u = rumoAteBranca(p);
+      if (!u || !giroDoTaco) return;
+      const g = giroDoTaco;
+      const x = g.x * u.x - g.y * u.y, y = g.x * u.y + g.y * u.x;
+      const d = Math.sqrt(x * x + y * y);
+      mira = { x: x / d, y: y / d };
+    }
+
     function mirarEm(p) {
       const b = bolas[0];
       const dx = p.x - b.x, dy = p.y - b.y;
@@ -1561,16 +1598,28 @@
       const p = noMundo(evento), b = bolas[0];
       const perto = Math.max(4 * R, 28 / vista.s);
       const d2 = (p.x - b.x) * (p.x - b.x) + (p.y - b.y) * (p.y - b.y);
-      arrastando = partida.bolaNaMao && d2 < perto * perto ? 'branca' : 'mira';
+      const u = rumoAteBranca(p);
+      if (partida.bolaNaMao && d2 < perto * perto) arrastando = 'branca';
+      else if (u && noTaco(p)) {
+        arrastando = 'taco';
+        // giroDoTaco = mira ÷ u, como números complexos (u tem comprimento 1)
+        giroDoTaco = { x: mira.x * u.x + mira.y * u.y, y: mira.y * u.x - mira.x * u.y };
+      } else arrastando = 'mira';
       tela.setPointerCapture(evento.pointerId);
       if (arrastando === 'mira') mirarEm(p);
       pedirQuadro();
     }
 
     function aoMover(evento) {
-      if (!arrastando || fase !== 'mirando') return;
+      if (!arrastando) {
+        // No computador, a mãozinha avisa que dá para pegar o taco
+        if (evento.pointerType === 'mouse') tela.style.cursor = fase === 'mirando' && noTaco(noMundo(evento)) ? 'grab' : '';
+        return;
+      }
+      if (fase !== 'mirando') return;
       const p = noMundo(evento);
       if (arrastando === 'branca') moverBranca(p);
+      else if (arrastando === 'taco') girarTaco(p);
       else mirarEm(p);
       pedirQuadro();
     }
@@ -1578,6 +1627,7 @@
     function aoSoltar() {
       if (arrastando === 'branca') salvarPartida();
       arrastando = null;
+      giroDoTaco = null;
     }
 
     function girar(angulo) {
