@@ -1,6 +1,6 @@
 # Sinuca
 
-A sinuca de bar no modo par ou ímpar, com a bola 1 no final ou sem ela. É para jogar a dois no mesmo aparelho, e funciona direto no navegador, sem propagandas nem microtransações.
+A sinuca de bar no modo par ou ímpar, com a bola 1 no final ou sem ela. É para jogar a dois no mesmo aparelho ou contra o computador, em três níveis, e funciona direto no navegador, sem propagandas nem microtransações.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)**
 
@@ -21,6 +21,18 @@ Os dois modos têm também uma versão com **bolas grandes**: a mesa encolhe par
 - **Mesa aberta:** até alguém encaçapar uma bola, vale mirar em qualquer uma (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.
 - **A vez:** encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez.
 - **Faltas:** a branca não tocar em nenhuma bola, tocar primeiro numa bola do adversário (ou na 1 antes da hora) ou cair na caçapa, e encaçapar uma bola do adversário (ela fica caída e conta para ele). Na falta, sai da mesa a **menor bola do adversário**, que conta para ele, e a vez passa. A 1 nunca sai assim. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez. Se a branca caiu, ela volta para a marca da cabeceira.
+
+### Contra o computador
+
+Escolha o adversário no seletor ao lado do modo: **2 jogadores** ou o **computador**, nos níveis fácil, médio e difícil. O computador é o Jogador 2, e a saída alterna entre os dois a cada partida. Na vez dele, os controles ficam apagados e dá para ver o taco girando até a mira, a força subindo e o efeito escolhido.
+
+| Nível | Como ele joga |
+| --- | --- |
+| **Fácil** | Só pensa em encaçapar, com uma força só, e erra bastante a mira. Faz faltas com frequência. |
+| **Médio** | Testa três forças e o efeito para trás, pensa um pouco na próxima tacada e, sem boa jogada, só encosta numa bola dele. Erra menos. |
+| **Difícil** | Testa sete forças e quatro efeitos, escolhe onde a branca para, joga na defesa e acha tacadas de tabela quando as bolas dele estão escondidas. Erra pouco. |
+
+Jogando contra si mesmo, na mesa normal, o difícil venceu o médio em 7 de 8 partidas, e o médio venceu o fácil em 7 de 8.
 
 ### Na tela
 
@@ -44,7 +56,7 @@ Tudo está em um único arquivo, [sinuca.html](sinuca.html), sem dependências: 
 Os outros jogos desenham em SVG, mas aqui 16 bolas se mexem a 60 quadros por segundo, e algumas animações SVG não rodam bem em todo celular. A mesa é um `<canvas>` 2D:
 
 - a mesa parada (madeira, pano, tabelas, caçapas) é desenhada uma vez numa tela escondida, e cada quadro só a copia;
-- cada bola também é desenhada uma vez, na resolução da tela, e depois só copiada. Enquanto rola, ela é redesenhada pixel a pixel, girando em 3D: a orientação acompanha o giro que a física calcula (escorregando sem giro ela não gira; com efeito para trás, gira ao contrário). Quando tudo para, todas voltam juntas para o número de frente e em pé, e o sprite pronto volta a ser usado. A branca tem 8 pontinhos vermelhos, nos cantos de um cubo, para o giro dela aparecer também. A orientação fica fora da simulação, só na tela;
+- cada bola também é desenhada uma vez, na resolução da tela, e depois só copiada. Enquanto rola, ela é redesenhada pixel a pixel, girando em 3D: a orientação acompanha o giro que a física calcula (escorregando sem giro ela não gira; com efeito para trás, gira ao contrário). Quando tudo para, as numeradas voltam juntas para o número de frente e em pé, e o sprite pronto volta a ser usado. A branca tem 8 pontinhos vermelhos, nos cantos de um cubo, para o giro dela aparecer também, e fica como parou. A orientação fica fora da simulação, só na tela;
 - o jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
 
 As medidas são em centímetros, de uma mesa de bar: área de jogo de 200 × 100 e bolas de 6 cm (3% do comprimento, um pouco maiores que as de verdade, como nos jogos de sinuca para celular). As bocas das caçapas, medidas entre as pontas das tabelas, têm 1,8 bola no canto e 2 no meio. As quinas do meio fecham um pouco para trás, então o fundo da caçapa é mais estreito que a boca. Em volta de cada caçapa uma capa cobre o recorte na madeira, como nas mesas de bar, e o buraco desenhado não passa das costas das tabelas. O do canto fica bem para fora da quina, e o do meio, todo atrás da linha da tabela. `usarMundo()` monta a transformação de centímetros para pixels, deitada ou girada 90°.
@@ -66,3 +78,16 @@ A simulação só usa `+ - * /` e `Math.sqrt`, que dão o mesmo resultado em qua
 ### Regras
 
 `avaliarTacada(sim)` roda quando todas as bolas param. A simulação anota a primeira bola que a branca tocou e as que caíram, em ordem. A partir disso e de `alvoDe(jogador)` (mesa aberta, ímpares, pares ou só a 1), a função decide a falta, os grupos, a bola que a falta tira do adversário, quem joga e se a partida acabou.
+
+### Computador
+
+Como a física é dele mesmo, o computador sabe o que cada tacada faria: ele a roda numa cópia da mesa, com as mesmas regras (`avaliarTacada` com a partida e as bolas trocadas por cópias), e dá uma nota para como a mesa ficaria.
+
+1. **Encaçapar:** para cada bola que vale e cada caçapa, a mira da bola fantasma, se o caminho estiver livre e o corte não for fino demais. A física anda em passos, então a bola atingida sai um pouco torta, mais nas tacadas fortes. O médio e o difícil corrigem a mira pelo método da secante, simulando só até o primeiro choque. Se a bola cai, ele testa as outras forças e efeitos.
+2. **Defesa:** só encostar numa bola que vale, devagar, de cheio ou de raspão.
+3. **Varredura:** se nada disso escapa da falta, ele testa todas as direções, o que acha as tacadas de tabela.
+4. **Robustez:** as melhores são testadas de novo, mirando um pouco para cada lado, como ele vai errar, e fica a que perdoa mais.
+
+A nota soma as bolas dele que caíram, tira as do adversário que saíram e a falta, e soma a facilidade da próxima tacada se ele continua, ou tira a do adversário se a vez passa. Depois, ele erra de propósito ao tacar, com um desvio de mira sorteado que depende do nível. Na mesa menor das bolas grandes, o desvio cresce na proporção do comprimento, para cada nível continuar igual. Uma tacada simulada custa uns 1,5 ms no computador, e ele pensa aos pouquinhos, entre um quadro e outro, para a tela não travar. Com a CPU 4 vezes mais lenta, o maior travamento medido foi de 92 ms.
+
+Seno, cosseno e o sorteio do erro são usados à vontade: ficam fora de `passo()`, e o que vai para a mesa é só a tacada escolhida, como a de um jogador.

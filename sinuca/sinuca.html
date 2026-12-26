@@ -43,8 +43,9 @@
       font-size: 1.4em;
     }
 
-    /* O título é o seletor de modo */
-    #modo {
+    /* O título é o seletor de modo; ao lado, o do adversário */
+    #modo,
+    #oponente {
       padding: 4px 40px 4px 12px;
       font: inherit;
       color: inherit;
@@ -57,7 +58,12 @@
       background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
     }
 
-    #modo option {
+    #oponente {
+      font-size: 0.95em;
+    }
+
+    #modo option,
+    #oponente option {
       color: white;
       background-color: #282828;
     }
@@ -119,6 +125,10 @@
     /* A 1 do modo "1 no final" fica apagada até chegar a vez dela */
     .bolinha.espera {
       opacity: 0.3;
+    }
+
+    .curto {
+      display: none;
     }
 
     #telaCheia {
@@ -292,6 +302,7 @@
     }
 
     #modo:focus-visible,
+    #oponente:focus-visible,
     #telaCheia:focus-visible,
     #controles button:focus-visible,
     #botoes button:focus-visible,
@@ -375,6 +386,10 @@
         display: none;
       }
 
+      .curto {
+        display: inline;
+      }
+
       .lado {
         gap: 4px;
         padding: 2px 4px;
@@ -428,6 +443,10 @@
         display: none;
       }
 
+      .curto {
+        display: inline;
+      }
+
       #aviso {
         height: auto;
         flex-direction: column;
@@ -454,14 +473,15 @@
 
   <header>
     <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
+    <select id="oponente" aria-label="Adversário"></select>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
       </svg>
     </button>
     <div id="placar">
-      <div class="lado" id="lado0"><span class="nome"><span class="longo">Jogador </span><span>1</span></span><span class="bolinhas" id="bolinhas0"></span></div>
-      <div class="lado" id="lado1"><span class="nome"><span class="longo">Jogador </span><span>2</span></span><span class="bolinhas" id="bolinhas1"></span></div>
+      <div class="lado" id="lado0"><span class="nome"><span class="longo" id="nomeLongo0">Jogador 1</span><span class="curto" id="nomeCurto0">1</span></span><span class="bolinhas" id="bolinhas0"></span></div>
+      <div class="lado" id="lado1"><span class="nome"><span class="longo" id="nomeLongo1">Jogador 2</span><span class="curto" id="nomeCurto1">2</span></span><span class="bolinhas" id="bolinhas1"></span></div>
     </div>
   </header>
 
@@ -504,6 +524,9 @@
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
       <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). O triângulo tem só 10 bolas, da 2 à 11 (5 pares e 5 ímpares). No modo 1 no final, a 1 começa fora e só entra quando alguém termina as suas, colada na tabela do pé, o mais perto do meio que estiver livre. A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
     </ul>
+
+    <h3>Contra o computador</h3>
+    <p>No seletor ao lado do modo, escolha jogar a dois ou contra o computador, que é o Jogador 2, nos níveis fácil, médio ou difícil. Na vez dele, os controles ficam apagados enquanto ele mira e taca.</p>
 
     <h3>Saída e mesa aberta</h3>
     <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para o lugar dela, colada na tabela. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
@@ -815,11 +838,16 @@
     //  - saida: se a próxima tacada é a saída; bolaNaMao: 'cabeceira' na saída (a branca vai
     //    para qualquer lugar atrás da linha), senão null: depois da saída a branca nunca se move;
     //  - quemSaiu: quem deu a saída, para alternar na próxima partida;
-    //  - fim: null ou { vencedor, motivo }; nota: o que aconteceu na última tacada.
+    //  - fim: null ou { vencedor, motivo }; nota: o que aconteceu na última tacada;
+    //  - falta: se a última tacada foi falta; oponente: 'humano' ou o nível do computador.
     let partida = null;
     let bolas = [];
 
-    const nome = j => 'Jogador ' + (j + 1);
+    // Contra o computador, ele é o jogador 2 (veja a seção Computador)
+    const COMPUTADOR = 1;
+    const contraComputador = () => !!partida && !!NIVEIS[partida.oponente];
+    const vezDoComputador = () => contraComputador() && !partida.fim && partida.vez === COMPUTADOR;
+    const nome = j => j === COMPUTADOR && contraComputador() ? 'Computador' : 'Jogador ' + (j + 1);
     const paridade = n => n % 2 ? 'impar' : 'par';
     const grupoDa = n => comUm(partida.modo) && n === 1 ? 'um' : paridade(n);
     const restantes = grupo => bolas.filter(b => b.n > 0 && !b.fora && grupoDa(b.n) === grupo).length;
@@ -996,6 +1024,7 @@
       }
       if (!falta && doAdversario !== undefined) falta = `a ${doAdversario} caiu, e ela é do adversário`;
       if (falta) notas.push(`Falta: ${falta}.`);
+      p.falta = !!falta;
 
       const terminar = (vencedor, motivo) => {
         p.fim = { vencedor, motivo };
@@ -1059,7 +1088,7 @@
     function textoDaVez() {
       const p = partida;
       if (p.fim) return `${nome(p.fim.vencedor)} venceu! ${p.fim.motivo}`;
-      if (p.saida) return `Saída do ${nome(p.vez)}. A branca pode ir para qualquer lugar atrás da linha.`;
+      if (p.saida) return vezDoComputador() ? 'Saída do Computador.' : `Saída do ${nome(p.vez)}. A branca pode ir para qualquer lugar atrás da linha.`;
       const alvo = alvoDe(p.vez);
       let texto = `Vez do ${nome(p.vez)}: ` + (alvo === 'aberta' ? 'mesa aberta' : alvo === 'um' ? 'agora é a bola 1' : NOME_GRUPO[alvo]);
       return texto + '.';
@@ -1575,21 +1604,25 @@
       }
     }
 
+    // A branca não tem número: ela fica como parou
     function comecarEndireitar() {
-      if (!orientacao.some(q => q)) return;
-      endireitando = { inicio: performance.now(), de: orientacao.map(q => q && (q[0] < 0 ? q.map(v => -v) : q)) };
+      if (!orientacao.some((q, n) => n > 0 && q)) return;
+      endireitando = { inicio: performance.now(), de: orientacao.map((q, n) => n > 0 && q && (q[0] < 0 ? q.map(v => -v) : q)) };
     }
 
-    // Volta todas, juntas, para o número de frente e em pé
+    // Volta todas as numeradas, juntas, para o número de frente e em pé
     function endireitar(agora) {
       if (!endireitando) return false;
       const t = Math.min(1, (agora - endireitando.inicio) / DURACAO_ENDIREITAR);
+      const branca = orientacao[0];
       if (t >= 1) {
         zerarGiros();
+        orientacao[0] = branca;
         return false;
       }
       const e = t * t * (3 - 2 * t);
       orientacao = endireitando.de.map(q => q && normalizarQ([q[0] * (1 - e) + e, q[1] * (1 - e), q[2] * (1 - e), q[3] * (1 - e)]));
+      orientacao[0] = branca;
       return true;
     }
 
@@ -1925,7 +1958,7 @@
 
     function aoApertar(evento) {
       iniciarAudio();
-      if (fase !== 'mirando') return;
+      if (fase !== 'mirando' || vezDoComputador()) return;
       const p = noMundo(evento), b = bolas[0];
       const perto = Math.max(4 * R, 28 / vista.s);
       const d2 = (p.x - b.x) * (p.x - b.x) + (p.y - b.y) * (p.y - b.y);
@@ -1944,7 +1977,7 @@
     function aoMover(evento) {
       if (!arrastando) {
         // No computador, a mãozinha avisa que dá para pegar o taco
-        if (evento.pointerType === 'mouse') tela.style.cursor = fase === 'mirando' && noTaco(noMundo(evento)) ? 'grab' : '';
+        if (evento.pointerType === 'mouse') tela.style.cursor = fase === 'mirando' && !vezDoComputador() && noTaco(noMundo(evento)) ? 'grab' : '';
         return;
       }
       if (fase !== 'mirando') return;
@@ -1962,7 +1995,7 @@
     }
 
     function girar(angulo) {
-      if (fase !== 'mirando') return;
+      if (fase !== 'mirando' || vezDoComputador()) return;
       const c = Math.cos(angulo), s = Math.sin(angulo);
       const x = mira.x * c - mira.y * s, y = mira.x * s + mira.y * c;
       const d = Math.sqrt(x * x + y * y);
@@ -2000,7 +2033,7 @@
     }
 
     function aoApertarForca(evento) {
-      if (fase !== 'mirando') return;
+      if (fase !== 'mirando' || vezDoComputador()) return;
       iniciarAudio();
       $('forca').setPointerCapture(evento.pointerId);
       inicioForca = evento.clientY;
@@ -2047,8 +2080,12 @@
         y /= d;
       }
       efeito = { x, y };
-      $('pontoEfeito').style.left = (50 + x * 36) + '%';
-      $('pontoEfeito').style.top = (50 - y * 36) + '%';
+      mostrarEfeito();
+    }
+
+    function mostrarEfeito() {
+      $('pontoEfeito').style.left = (50 + efeito.x * 36) + '%';
+      $('pontoEfeito').style.top = (50 - efeito.y * 36) + '%';
     }
 
     // ---------------------------------------------------------------- Som
@@ -2109,6 +2146,8 @@
 
     function desenharPlacar() {
       for (const j of [0, 1]) {
+        $('nomeLongo' + j).textContent = nome(j);
+        $('nomeCurto' + j).textContent = j === COMPUTADOR && contraComputador() ? 'PC' : String(j + 1);
         $('lado' + j).classList.toggle('vez', !partida.fim && partida.vez === j);
         const caixa = $('bolinhas' + j);
         caixa.textContent = '';
@@ -2125,7 +2164,7 @@
     }
 
     function atualizarControles() {
-      $('controles').classList.toggle('desligado', fase !== 'mirando');
+      $('controles').classList.toggle('desligado', fase !== 'mirando' || vezDoComputador());
     }
 
     function atualizarTudo() {
@@ -2134,16 +2173,409 @@
       $('acao').hidden = !partida.fim;
       atualizarControles();
       pedirQuadro();
+      jogarComputador();
+    }
+
+    // ---------------------------------------------------------------- Computador
+    // Contra o computador, ele é o jogador 2. Ele testa tacadas na mesma física que roda a mesa,
+    // então sabe o que cada uma faria; escolhe a melhor e erra um pouco ao tacar. Quanto mais
+    // fácil, mais ele erra e menos tacadas testa. A conta das tacadas usa seno e cosseno à
+    // vontade: fica fora de passo(), e o que vai para a mesa é só a tacada escolhida.
+    const OPONENTES = [
+      { id: 'humano', nome: '2 jogadores' },
+      { id: 'facil', nome: 'Computador · fácil' },
+      { id: 'medio', nome: 'Computador · médio' },
+      { id: 'dificil', nome: 'Computador · difícil' },
+    ];
+    // erro: o desvio da mira ao tacar, em graus (desvio padrão, na mesa normal), e o da força,
+    // em fração;
+    // corte: o corte mais fino que ele tenta (o cosseno do ângulo); forcas e efeitos: o que ele
+    // testa em cada jogada (a primeira força é a do primeiro teste); refinar: quantas vezes ele
+    // corrige a mira na física; posicao: o peso da próxima tacada (a dele ou a do adversário);
+    // defesa: em quantos pontos de cada bola ele testa só encostar; robustez: quantas das
+    // melhores ele testa de novo com o erro dele, para ficar com as que perdoam; varredura:
+    // quantas direções ele tenta quando não acha tacada sem falta; tempo: quanto ele pensa, em
+    // ms, antes de parar de procurar; saida: a força da saída
+    const NIVEIS = {
+      facil: {
+        erro: 1.6, erroForca: 0.15, corte: 0.45, forcas: [0.3], efeitos: [0], refinar: 0,
+        posicao: 0, defesa: 0, robustez: 0, varredura: 24, tempo: 400, saida: 0.8,
+      },
+      medio: {
+        erro: 0.55, erroForca: 0.08, corte: 0.3, forcas: [0.3, 0.18, 0.45], efeitos: [0, -0.5], refinar: 1,
+        posicao: 0.6, defesa: 1, robustez: 4, varredura: 48, tempo: 1200, saida: 0.92,
+      },
+      dificil: {
+        erro: 0.2, erroForca: 0.04, corte: 0.2, forcas: [0.3, 0.12, 0.18, 0.24, 0.38, 0.55, 0.75], efeitos: [0, 0.5, -0.5, 0.9], refinar: 2,
+        posicao: 1, defesa: 3, robustez: 8, varredura: 72, tempo: 2500, saida: 1,
+      },
+    };
+    const PENSAR_NO_MINIMO = 700;           // ms, para dar tempo de ver a tacada anterior
+    const PASSOS_NO_TESTE = 600 * 20;       // a trava das tacadas de teste: 20 s de mesa
+
+    let turnoDoComputador = 0;               // muda a cada partida nova, para largar o que ele fazia
+    let computadorJogando = false;
+    let efeitoGuardado = null;               // o efeito do jogador, enquanto o computador usa o dele
+
+    const direcao = angulo => ({ x: Math.cos(angulo), y: Math.sin(angulo) });
+    // O erro da mira, em radianos. Na mesa menor das bolas grandes, o mesmo ângulo erra a
+    // caçapa por menos, então ele cresce na mesma proporção, para cada nível continuar igual.
+    const erroDaMira = nivel => nivel.erro * Math.PI / 180 * 200 / L;
+    const copiarBolas = lista => lista.map(b => Object.assign({}, b));
+
+    // Roda f com outra partida e outras bolas no lugar das de verdade, que é com o que as regras
+    // trabalham. Nada do que f faz fica na mesa.
+    function comEstado(p, lista, f) {
+      const p0 = partida, b0 = bolas, q0 = quedas, o1 = orientacao[1];
+      partida = p;
+      bolas = lista;
+      quedas = [];
+      try {
+        return f();
+      } finally {
+        partida = p0;
+        bolas = b0;
+        quedas = q0;
+        orientacao[1] = o1;
+      }
+    }
+
+    // A tacada inteira numa cópia da mesa, com as regras: como ficariam a partida e as bolas
+    function simularTacada(t) {
+      const lista = copiarBolas(bolas);
+      const s = { bolas: lista, primeira: null, caidas: [], eventos: [], passos: 0, alvo: alvoDe(partida.vez) };
+      aplicarTacada(lista[0], t);
+      while (passo(s) && ++s.passos <= PASSOS_NO_TESTE) {
+        if (s.eventos.length > 100) s.eventos.length = 0;
+      }
+      for (const b of lista) b.vx = b.vy = b.wx = b.wy = b.ez = 0;
+      const p = JSON.parse(JSON.stringify(partida));
+      comEstado(p, lista, () => avaliarTacada(s));
+      return { p, bolas: lista, caidas: s.caidas };
+    }
+
+    // Só até a branca bater na primeira bola: o seno do ângulo entre para onde a bola n saiu e
+    // para onde devia sair (o ponto P). null se a primeira bola tocada não for a n.
+    function desvioDaMira(angulo, forca, ey, n, P) {
+      const lista = copiarBolas(bolas), d = direcao(angulo);
+      const s = { bolas: lista, primeira: null, caidas: [], eventos: [], passos: 0 };
+      aplicarTacada(lista[0], { dx: d.x, dy: d.y, forca, ex: 0, ey });
+      while (s.primeira === null && ++s.passos <= PASSOS_NO_TESTE && passo(s)) s.eventos.length = 0;
+      if (s.primeira !== n) return null;
+      const b = lista[n], v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      const qx = P.x - b.x, qy = P.y - b.y, q = Math.sqrt(qx * qx + qy * qy);
+      if (v < 1e-6 || q < 1e-6) return null;
+      return (b.vx * qy - b.vy * qx) / (v * q);
+    }
+
+    // A mira da bola fantasma não é exata na física, que anda em passos: a bola atingida sai um
+    // pouco torta, mais nas tacadas fortes. Corrige pelo método da secante.
+    function refinarMira(angulo, forca, ey, n, P, vezes) {
+      let e = desvioDaMira(angulo, forca, ey, n, P);
+      if (e === null) return null;
+      const h = 0.002;
+      for (let i = 0; i < vezes && Math.abs(e) > 1e-4; i++) {
+        const e2 = desvioDaMira(angulo + h, forca, ey, n, P);
+        if (e2 === null || e2 === e) break;
+        const novo = angulo - e * h / (e2 - e);
+        if (Math.abs(novo - angulo) > 0.05) break;
+        const e3 = desvioDaMira(novo, forca, ey, n, P);
+        if (e3 === null || Math.abs(e3) >= Math.abs(e)) break;
+        angulo = novo;
+        e = e3;
+      }
+      return angulo;
+    }
+
+    function distanciaAoSegmento2(px, py, ax, ay, bx, by) {
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = px - ax - dx * t, ey = py - ay - dy * t;
+      return ex * ex + ey * ey;
+    }
+
+    // Para onde mandar a bola em cada caçapa: no canto, o meio da boca e, para as bolas que vêm
+    // coladas numa tabela, um ponto rente a cada uma; no meio, o fundo e um pouco para cada lado
+    function pontosDeMira() {
+      const pontos = [];
+      let k = 0;
+      for (const [lx, ly] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        for (const [x, y] of [[1.2, 1.2], [-2, 2.6], [2.6, -2]]) {
+          pontos.push({ x: lx ? L - x : x, y: ly ? A - y : y, meio: false, cacapa: k });
+        }
+        k++;
+      }
+      for (const ly of [0, 1]) {
+        for (const x of [0, -1.5, 1.5]) pontos.push({ x: L / 2 + x, y: ly ? A + 2.5 : -2.5, meio: true, cacapa: k });
+        k++;
+      }
+      return pontos;
+    }
+
+    // As tacadas diretas da branca, em bolas que valem, para cada caçapa, da mais fácil para a
+    // mais difícil. A facilidade vai de 0 a 1: corte fino e caminho longo deixam mais difícil.
+    function jogadasDiretas(lista, vale, corteMinimo) {
+      const c = lista[0], jogadas = [];
+      const pontas = TABELAS.flatMap(p => [p[1], p[2]]);
+      const pontos = pontosDeMira();
+      for (const b of lista) {
+        if (b.n === 0 || b.fora || !vale(b.n)) continue;
+        for (const P of pontos) {
+          let ux = P.x - b.x, uy = P.y - b.y;
+          const d2 = Math.sqrt(ux * ux + uy * uy);
+          ux /= d2;
+          uy /= d2;
+          // Na caçapa do meio, a bola precisa chegar de frente o bastante
+          if (P.meio && Math.abs(uy) < 0.45) continue;
+          const gx = b.x - 2 * R * ux, gy = b.y - 2 * R * uy;
+          if (gx < R || gx > L - R || gy < R || gy > A - R) continue;
+          let wx = gx - c.x, wy = gy - c.y;
+          const d1 = Math.sqrt(wx * wx + wy * wy);
+          if (d1 < 0.5) continue;
+          wx /= d1;
+          wy /= d1;
+          const cos = wx * ux + wy * uy;
+          if (cos < corteMinimo) continue;
+          let livre = true;
+          for (const o of lista) {
+            if (o === b || o.n === 0 || o.fora) continue;
+            if (distanciaAoSegmento2(o.x, o.y, c.x, c.y, gx, gy) < DIAMETRO2 || distanciaAoSegmento2(o.x, o.y, b.x, b.y, P.x, P.y) < DIAMETRO2) {
+              livre = false;
+              break;
+            }
+          }
+          // A bola passa pelas pontas das tabelas (com uma folga, porque as quinas são inclinadas)
+          if (!livre || pontas.some(([qx, qy]) => distanciaAoSegmento2(qx, qy, b.x, b.y, P.x, P.y) < (R - 0.5) * (R - 0.5))) continue;
+          const facilidade = cos * cos / (1 + (d1 + d2) / L) * (P.meio ? Math.abs(uy) : 1);
+          jogadas.push({ n: b.n, P, angulo: Math.atan2(wy, wx), facilidade });
+        }
+      }
+      return jogadas.sort((a, b) => b.facilidade - a.facilidade);
+    }
+
+    // As bolas de um grupo que ainda estão na mesa (a 1 do modo 1 no final não é de grupo)
+    function contarGrupo(lista, grupo) {
+      if (!grupo) return 0;
+      const final = comUm(partida.modo);
+      let k = 0;
+      for (const b of lista) if (b.n > 0 && !b.fora && !(final && b.n === 1) && paridade(b.n) === grupo) k++;
+      return k;
+    }
+
+    // Quão fácil fica a tacada seguinte para quem vai jogar
+    function facilidadeDaVez(p, lista) {
+      return comEstado(p, lista, () => {
+        const jogadas = jogadasDiretas(lista, ehAlvoLegal, 0.25);
+        return jogadas.length ? jogadas[0].facilidade : 0;
+      });
+    }
+
+    // A nota, para quem está tacando, de como a mesa fica: bolas dele que caíram, as do adversário que saíram, falta,
+    // se ele continua jogando e como fica a próxima tacada
+    function pontuar(r, nivel) {
+      const p = r.p, eu = partida.vez;
+      if (p.fim) return p.fim.vencedor === eu ? 1e5 : -1e5;
+      const meu = p.grupos[eu], dele = p.grupos[1 - eu];
+      let nota = p.falta ? -30 : 0;
+      nota += 100 * (contarGrupo(bolas, meu) - contarGrupo(r.bolas, meu));
+      nota -= 100 * (contarGrupo(bolas, dele) - contarGrupo(r.bolas, dele));
+      const f = nivel.posicao ? nivel.posicao * facilidadeDaVez(p, r.bolas) : 0;
+      return nota + (p.vez === eu ? 40 + 60 * f : -60 * f);
+    }
+
+    // Pensa aos pouquinhos (devolve o controle a cada tacada testada) e, no fim, devolve a
+    // tacada escolhida: { angulo, forca, ey }
+    function* pensar(nivel, prazo) {
+      const testadas = [];
+      const testar = (angulo, forca, ey) => {
+        const d = direcao(angulo);
+        const r = simularTacada({ dx: d.x, dy: d.y, forca, ex: 0, ey });
+        testadas.push({ t: { angulo, forca, ey }, nota: pontuar(r, nivel), falta: r.p.falta });
+        return r;
+      };
+      const semTempo = () => performance.now() > prazo && testadas.length > 0;
+
+      // 1. Encaçapar: em cada jogada, primeiro um teste; se a bola cai, as outras forças e efeitos
+      const feitas = new Set();
+      for (const j of jogadasDiretas(bolas, ehAlvoLegal, nivel.corte)) {
+        const chave = j.n + ':' + j.P.cacapa;
+        if (feitas.has(chave)) continue;
+        if (semTempo()) break;
+        const f0 = nivel.forcas[0];
+        const angulo = nivel.refinar ? refinarMira(j.angulo, f0, 0, j.n, j.P, nivel.refinar) : j.angulo;
+        if (angulo === null) {
+          yield;
+          continue;
+        }
+        const r = testar(angulo, f0, 0);
+        yield;
+        // Não caiu: ainda tenta o próximo ponto da mesma caçapa
+        if (!r.caidas.includes(j.n)) continue;
+        feitas.add(chave);
+        for (const f of nivel.forcas) {
+          for (const ey of nivel.efeitos) {
+            if ((f === f0 && ey === 0) || semTempo()) continue;
+            const a = nivel.refinar ? refinarMira(angulo, f, ey, j.n, j.P, 1) : angulo;
+            if (a !== null) testar(a, f, ey);
+            yield;
+          }
+        }
+      }
+
+      // 2. Defesa: só encostar numa bola que vale, de cheio ou de raspão, devagar
+      if (nivel.defesa) {
+        const c = bolas[0];
+        for (const b of bolas) {
+          if (b.n === 0 || b.fora || !ehAlvoLegal(b.n) || semTempo()) continue;
+          const dx = b.x - c.x, dy = b.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
+          const base = Math.atan2(dy, dx), raspao = Math.asin(Math.min(1, 1.6 * R / d));
+          for (const lado of nivel.defesa > 1 ? [0, -1, 1] : [0]) {
+            for (const f of [0.12, 0.22]) {
+              testar(base + lado * raspao, f, 0);
+              yield;
+            }
+          }
+        }
+      }
+
+      // 3. Nenhuma sem falta (bolas escondidas, por exemplo): tenta todas as direções, que
+      // acham as tacadas de tabela
+      if (!testadas.some(c => !c.falta)) {
+        for (let k = 0; k < nivel.varredura; k++) {
+          if (performance.now() > prazo + nivel.tempo && testadas.length) break;
+          testar(2 * Math.PI * k / nivel.varredura, 0.4, 0);
+          yield;
+        }
+      }
+
+      // 4. As melhores de novo, mirando um pouco para cada lado, como ele vai errar: fica com a
+      // que perdoa mais
+      testadas.sort((a, b) => b.nota - a.nota);
+      if (!nivel.robustez) return testadas[0].t;
+      const sigma = erroDaMira(nivel);
+      const melhores = testadas.slice(0, nivel.robustez);
+      for (const c of melhores) {
+        let soma = c.nota;
+        for (const lado of [-1, 1]) {
+          const d = direcao(c.t.angulo + lado * sigma);
+          soma += pontuar(simularTacada({ dx: d.x, dy: d.y, forca: c.t.forca, ex: 0, ey: c.t.ey }), nivel);
+          yield;
+        }
+        c.media = soma / 3;
+      }
+      melhores.sort((a, b) => b.media - a.media);
+      return melhores[0].t;
+    }
+
+    // Na saída: a branca num ponto da linha da cabeceira, e com força na primeira bola do
+    // triângulo (empatadas, na mais perto da branca)
+    function tacadaDeSaida(nivel) {
+      const c = bolas[0];
+      c.x = MARCA_CABECEIRA.x;
+      c.y = A / 2 + (Math.random() - 0.5) * A * 0.3;
+      let alvo = null;
+      for (const b of bolas) {
+        if (b.n === 0 || b.fora) continue;
+        if (!alvo || b.x < alvo.x - 0.01 || (b.x < alvo.x + 0.01 && Math.abs(b.y - c.y) < Math.abs(alvo.y - c.y))) alvo = b;
+      }
+      return { angulo: Math.atan2(alvo.y - c.y, alvo.x - c.x), forca: nivel.saida, ey: 0 };
+    }
+
+    // Um número sorteado com distribuição normal (média 0, desvio 1)
+    function sortearNormal() {
+      let u = 0;
+      while (!u) u = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+    }
+
+    function jogarComputador() {
+      if (fase !== 'mirando' || !vezDoComputador() || computadorJogando) return;
+      computadorJogando = true;
+      const turno = turnoDoComputador, nivel = NIVEIS[partida.oponente], inicio = performance.now();
+      const valendo = () => turno === turnoDoComputador;
+      if (partida.saida) {
+        const t = tacadaDeSaida(nivel);
+        pedirQuadro();
+        setTimeout(() => valendo() && executarTacada(t, nivel, turno), PENSAR_NO_MINIMO);
+        return;
+      }
+      const pensamento = pensar(nivel, inicio + nivel.tempo);
+      const continuar = () => {
+        if (!valendo()) return;
+        const limite = performance.now() + 15;
+        let r;
+        do r = pensamento.next(); while (!r.done && performance.now() < limite);
+        if (!r.done) return void setTimeout(continuar, 0);
+        const espera = Math.max(0, inicio + PENSAR_NO_MINIMO - performance.now());
+        setTimeout(() => valendo() && executarTacada(r.value, nivel, turno), espera);
+      };
+      setTimeout(continuar, 30);
+    }
+
+    // Uma animação curta: aCada(u), com u de 0 a 1, e depois aoFim
+    function animar(turno, duracao, aCada, aoFim) {
+      const inicio = performance.now();
+      const seguir = agora => {
+        if (turno !== turnoDoComputador) return;
+        const u = Math.min(1, Math.max(0, (agora - inicio) / duracao));
+        aCada(u);
+        pedirQuadro();
+        if (u < 1) requestAnimationFrame(seguir);
+        else aoFim();
+      };
+      requestAnimationFrame(seguir);
+    }
+
+    // Erra um pouco, gira o taco até a mira, puxa a força e taca
+    function executarTacada(t, nivel, turno) {
+      const angulo = t.angulo + sortearNormal() * erroDaMira(nivel);
+      const forca = Math.min(1, Math.max(0.03, t.forca * (1 + sortearNormal() * nivel.erroForca)));
+      const ey = Math.min(1, Math.max(-1, t.ey + sortearNormal() * nivel.erroForca));
+      const de = Math.atan2(mira.y, mira.x);
+      let giro = angulo - de;
+      giro -= 2 * Math.PI * Math.round(giro / (2 * Math.PI));
+      animar(turno, 200 + 450 * Math.min(1, Math.abs(giro)), u => {
+        mira = direcao(de + giro * u * u * (3 - 2 * u));
+      }, () => {
+        mira = direcao(angulo);
+        efeitoGuardado = efeito;
+        efeito = { x: 0, y: ey };
+        mostrarEfeito();
+        animar(turno, 450, u => {
+          potencia = forca * u;
+          atualizarForca();
+        }, () => {
+          potencia = forca;
+          computadorJogando = false;
+          tacar();
+          devolverEfeito();
+        });
+      });
+    }
+
+    function devolverEfeito() {
+      if (!efeitoGuardado) return;
+      efeito = efeitoGuardado;
+      efeitoGuardado = null;
+      mostrarEfeito();
+    }
+
+    function pararComputador() {
+      turnoDoComputador++;
+      computadorJogando = false;
+      devolverEfeito();
     }
 
     // ---------------------------------------------------------------- Partida
     function novaPartida() {
+      pararComputador();
       const modo = $('modo').value;
       const quemSai = partida ? 1 - partida.quemSaiu : 0;
       definirMesa(modo);
       if (vista.L !== L || vista.recortada !== recortada) ajustarTela();
       bolas = arrumar(modo, Math.floor(Math.random() * 4294967296));
-      partida = { modo, vez: quemSai, quemSaiu: quemSai, grupos: [null, null], saida: true, bolaNaMao: 'cabeceira', fim: null, nota: '' };
+      partida = { modo, oponente: $('oponente').value, vez: quemSai, quemSaiu: quemSai, grupos: [null, null], saida: true, bolaNaMao: 'cabeceira', fim: null, nota: '' };
       // umVem: nos modos de bolas grandes com a 1, ela ainda vai entrar
       if (comUm(modo) && dadosDoModo(modo).grande) partida.umVem = true;
       mira = { x: 1, y: 0 };
@@ -2158,6 +2590,11 @@
 
     function trocarModo() {
       salvar('modo', $('modo').value);
+      novaPartida();
+    }
+
+    function trocarOponente() {
+      salvar('oponente', $('oponente').value);
       novaPartida();
     }
 
@@ -2187,10 +2624,19 @@
       $('modo').appendChild(opcao);
     }
     $('modo').value = MODOS.some(m => m.id === ler('modo')) ? ler('modo') : MODOS[0].id;
+    for (const o of OPONENTES) {
+      const opcao = document.createElement('option');
+      opcao.value = o.id;
+      opcao.textContent = o.nome;
+      $('oponente').appendChild(opcao);
+    }
+    $('oponente').value = OPONENTES.some(o => o.id === ler('oponente')) ? ler('oponente') : OPONENTES[0].id;
     $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
 
     if (carregarPartida()) {
       $('modo').value = partida.modo;
+      if (!NIVEIS[partida.oponente]) partida.oponente = 'humano';
+      $('oponente').value = partida.oponente;
       fase = partida.fim ? 'fim' : 'mirando';
       // Mira para a bola mais próxima que vale, ou para o triângulo
       const alvo = bolas.find(b => b.n > 0 && !b.fora && ehAlvoLegal(b.n));
@@ -2227,6 +2673,7 @@
     const caixaEfeito = $('efeito');
     caixaEfeito.addEventListener('pointerdown', evento => {
       iniciarAudio();
+      if (vezDoComputador()) return;
       caixaEfeito.setPointerCapture(evento.pointerId);
       mexendoEfeito = true;
       definirEfeito(evento);
@@ -2251,6 +2698,7 @@
     $('nova').addEventListener('click', novaPartida);
     $('acao').addEventListener('click', novaPartida);
     $('modo').addEventListener('change', trocarModo);
+    $('oponente').addEventListener('change', trocarOponente);
 
     if (document.fullscreenEnabled) {
       atualizarTelaCheia();
