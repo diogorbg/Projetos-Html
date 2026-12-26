@@ -1243,6 +1243,7 @@
         g.fillStyle = corDa(n);
         g.fillRect(-r - 2, -r - 2, 2 * r + 4, 2 * r + 4);
       }
+      if (n === 0) pintarPontinhos(g, r);
       if (n > 0) {
         g.fillStyle = '#ffffff';
         g.beginPath();
@@ -1254,6 +1255,34 @@
         g.textBaseline = 'middle';
         g.fillText(String(n), 0, r * 0.06);
       }
+    }
+
+    // Os pontinhos vermelhos da branca, para ver o giro dela: 8, nos cantos de um cubo, e
+    // na pintura aparecem os 4 da frente (os de trás são os mesmos, vistos do outro lado).
+    // Pintados pixel a pixel, para ficarem redondos na esfera e achatados perto da borda.
+    function pintarPontinhos(g, r) {
+      const lado = g.canvas.width, meio = lado / 2;
+      const img = g.getImageData(0, 0, lado, lado), d = img.data;
+      const a = 1 / Math.sqrt(3), raio = 0.17, borda = 1.2 / r;   // raio do pontinho, em radianos
+      const cosDentro = Math.cos(raio - borda / 2), cosFora = Math.cos(raio + borda / 2);
+      for (let j = 0; j < lado; j++) {
+        for (let i = 0; i < lado; i++) {
+          let px = (i + 0.5 - meio) / r, py = (j + 0.5 - meio) / r;
+          const q = px * px + py * py;
+          if (q > 1) { const k = 1 / Math.sqrt(q); px *= k; py *= k; }
+          const pz = -Math.sqrt(Math.max(0, 1 - px * px - py * py));
+          // o mais perto dos 4 cantos da frente: (±a, ±a, -a)
+          const c = (Math.abs(px) + Math.abs(py) - pz) * a;
+          if (c <= cosFora) continue;
+          const t = c >= cosDentro ? 1 : (c - cosFora) / (cosDentro - cosFora);
+          const k = (j * lado + i) * 4;
+          if (d[k + 3] === 0) continue;   // fora do recorte do sprite
+          d[k] += (200 - d[k]) * t;
+          d[k + 1] += (24 - d[k + 1]) * t;
+          d[k + 2] += (40 - d[k + 2]) * t;
+        }
+      }
+      g.putImageData(img, 0, 0);
     }
 
     // Sombra na borda, brilho no alto à esquerda e o contorno: não giram com a bola
