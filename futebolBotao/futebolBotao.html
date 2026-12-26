@@ -380,7 +380,7 @@
 
     <h3>A jogada</h3>
     <p>Ponha o dedo num botão do seu time, puxe para trás, como um estilingue, e solte. Ele vai para o lado contrário ao que você puxou.</p>
-    <p>Se o botão estiver perto da beira da tela, toque nele, sem arrastar, para marcá-lo com um anel amarelo. Depois, arraste o dedo em <b>qualquer parte da tela</b> e solte: o botão marcado vai para o lado contrário. A marcação vale só para essa jogada.</p>
+    <p>Se o botão estiver perto da beira da tela, toque nele, sem arrastar, para marcá-lo com um anel amarelo. Depois, arraste o dedo em <b>qualquer parte da tela</b> e solte: o botão marcado vai para o lado contrário. Ele continua marcado nos toques seguintes do seu turno; jogar ou tocar noutro botão seu troca a marcação.</p>
     <p>Quanto mais puxar, mais forte, e a linha atrás dele cresce e passa do verde ao vermelho. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Para desistir, volte o dedo até perto de onde começou e solte.</p>
 
     <h3>A vez</h3>
@@ -394,6 +394,7 @@
     <ul>
       <li>Uma mureta cerca o campo: a bola não sai, bate e volta.</li>
       <li>O goleiro é jogado como os botões, mas não sai da pequena área.</li>
+      <li>Antes de começar cada turno, os botões de linha dos dois times que estiverem na pequena área saem dela, para o lugar livre mais perto.</li>
       <li>Os botões não entram no gol: só a bola.</li>
       <li><b>Gol</b> é quando a bola passa inteira da linha. Gol contra vale para o adversário. Depois do gol, os times voltam para o meio, e a saída é de quem sofreu.</li>
     </ul>
@@ -739,6 +740,50 @@
         p.vez = outro;
         p.toques = 0;
       }
+    }
+
+    // Antes de cada turno, os botões de linha dos dois times que tocam numa pequena área saem
+    // dela: para a frente ou para o lado, o que for mais perto, até um lugar livre. O goleiro
+    // e a bola ficam onde estão. Devolve as peças movidas, com de onde saíram.
+    function tirarDaPequenaArea() {
+      const movidos = [], meia = PEQ_LARG / 2, folga = 0.3;
+      const livre = (p, x, y) => {
+        if (y < p.r || y > A - p.r || x < p.r || x > L - p.r) return false;
+        const f = { x, y, r: p.r, h: 0 };
+        for (const q of pecas) {
+          if (q === p) continue;
+          const rr = p.r + q.r + folga;
+          if (aproximar(f, q) < rr * rr) return false;
+        }
+        return true;
+      };
+      for (const p of pecas) {
+        if (p.tipo !== 'botao') continue;
+        const fundo = p.x < L / 2 ? 0 : L, sentido = fundo === 0 ? 1 : -1;
+        const fx = (p.x - fundo) * sentido, dy = p.y - A / 2, lado = dy < 0 ? -1 : 1;
+        if (fx >= PEQ_FUNDO + p.r || Math.abs(dy) >= meia + p.r) continue;
+        // As saídas, da mais perto para a mais longe: o quanto anda e para onde
+        const saidas = [
+          { d: PEQ_FUNDO + p.r + folga - fx, ux: sentido, uy: 0 },
+          { d: meia + p.r + folga - Math.abs(dy), ux: 0, uy: lado },
+          { d: meia + p.r + folga + Math.abs(dy), ux: 0, uy: -lado },
+        ].sort((a, b) => a.d - b.d);
+        let destino = null;
+        for (let mais = 0; !destino && mais <= 30; mais += 0.5) {
+          for (const s of saidas) {
+            const x = p.x + s.ux * (s.d + mais), y = p.y + s.uy * (s.d + mais);
+            if (livre(p, x, y)) {
+              destino = { x, y };
+              break;
+            }
+          }
+        }
+        if (!destino) continue;
+        movidos.push({ p, x0: p.x, y0: p.y });
+        p.x = destino.x;
+        p.y = destino.y;
+      }
+      return movidos;
     }
 
     function textoDaVez() {
@@ -1233,6 +1278,7 @@
         if (parou) fimDaJogada();
         else continuar = true;
       }
+      if (fase === 'arrumando' && deslizarArrumando(agora)) continuar = true;
       if (moverCamera(dt)) continuar = true;
       desenhar(agora);
       if (agora < golAte) continuar = true;
@@ -1257,17 +1303,51 @@
     function fimDaJogada() {
       // Se a trava de segurança parou o campo, as peças param onde estão
       for (const p of pecas) p.vx = p.vy = p.wx = p.wy = 0;
+      const vez = partida.vez;
       avaliarJogada(sim);
       sim = null;
-      partida.marcadas = [null, null];
+      // No mesmo turno, o botão marcado continua marcado; turno novo começa sem marcado
+      const turnoNovo = partida.vez !== vez || partida.arrumar;
+      if (turnoNovo) partida.marcadas = [null, null];
+      let movidos = [];
       if (partida.fim) fase = 'fim';
       else if (partida.arrumar) {
         fase = 'gol';
         timerGol = setTimeout(voltarParaOMeio, 2000);
-      } else fase = 'mirando';
+      } else {
+        fase = 'mirando';
+        if (turnoNovo) movidos = tirarDaPequenaArea();
+      }
       if (seguir) enquadrar(pecas[0].x, pecas[0].y, 0.55);
       salvarPartida();
+      // Salvo já no lugar novo; a tela mostra os botões deslizando até lá
+      if (movidos.length) {
+        arrumando = { t0: 0, movidos: movidos.map(m => ({ ...m, x1: m.p.x, y1: m.p.y })) };
+        for (const m of movidos) {
+          m.p.x = m.x0;
+          m.p.y = m.y0;
+        }
+        fase = 'arrumando';
+      }
       atualizarTudo();
+    }
+
+    // Os botões saindo da pequena área, em 0,5 s; enquanto isso, não dá para jogar
+    let arrumando = null;
+    const TEMPO_ARRUMAR = 500;
+
+    function deslizarArrumando(agora) {
+      if (!arrumando.t0) arrumando.t0 = agora;
+      const k = Math.min(1, (agora - arrumando.t0) / TEMPO_ARRUMAR), e = k * k * (3 - 2 * k);
+      for (const m of arrumando.movidos) {
+        m.p.x = k === 1 ? m.x1 : m.x0 + (m.x1 - m.x0) * e;
+        m.p.y = k === 1 ? m.y1 : m.y0 + (m.y1 - m.y0) * e;
+      }
+      if (k < 1) return true;
+      arrumando = null;
+      fase = 'mirando';
+      atualizarTudo();
+      return false;
     }
 
     function voltarParaOMeio() {
@@ -1294,8 +1374,8 @@
     }
 
     // ==================================================================== Toque na tela
-    // Cada jogada começa sem botão marcado. Pôr o dedo num botão seu e puxar joga esse botão;
-    // só tocar nele, sem arrastar, o marca. Com um botão marcado, um dedo em qualquer outra parte
+    // Cada turno começa sem botão marcado, e o marcado continua marcado até o turno acabar. Pôr
+    // o dedo num botão seu e puxar joga esse botão e o marca; só tocar nele, sem arrastar, o marca. Com um botão marcado, um dedo em qualquer outra parte
     // da tela puxa o marcado, como um estilingue; sem marcado, arrasta a vista. Dois dedos:
     // arrastar a vista e aproximar ou afastar.
     // Com as peças rolando, um dedo arrasta a vista. No computador, o botão direito ou o do
@@ -1425,6 +1505,7 @@
         gesto = null;
         if (evento.type === 'pointerup' && podeJogar()) {
           if (g.dir) {
+            partida.marcadas[g.peca.time] = g.peca.i;
             petelecar(g.peca, g.dir.x, g.dir.y, g.forca);
           } else if (g.tocou) marcar(g.tocou);
         }
@@ -1502,6 +1583,7 @@
     }
 
     function pararTudo() {
+      arrumando = null;
       clearTimeout(timerGol);
       timerGol = 0;
       sim = null;
