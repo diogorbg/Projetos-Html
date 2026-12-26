@@ -1015,6 +1015,9 @@
     // cabeceira fica embaixo
     let vista = { s: 1, ox: 0, oy: 0, emPe: false };
     let sprites = [], spriteSombra = null, tamSprite = 0, tamSombra = 0;
+    // Para desenhar as bolas girando: a pintura de cada uma sem luz (o número de frente),
+    // a luz por cima, os pixels do disco e uma tela de rascunho
+    let pinturas = [], spriteLuz = null, pixelsDisco = null, rascunho = null, rascunhoImg = null;
 
     function ajustarTela() {
       const caixa = $('mesa').getBoundingClientRect();
@@ -1229,6 +1232,54 @@
       }
     }
 
+    // A pintura da bola com o número de frente: lisa, ou branca com a faixa (da 9 à 15)
+    function pintarBola(g, n, r) {
+      if (n > 8) {
+        g.fillStyle = CORES[0];
+        g.fillRect(-r - 2, -r - 2, 2 * r + 4, 2 * r + 4);
+        g.fillStyle = corDa(n);
+        g.fillRect(-r - 2, -r * 0.58, 2 * r + 4, r * 1.16);
+      } else {
+        g.fillStyle = corDa(n);
+        g.fillRect(-r - 2, -r - 2, 2 * r + 4, 2 * r + 4);
+      }
+      if (n > 0) {
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(0, 0, r * 0.6, 0, 2 * Math.PI);
+        g.fill();
+        g.fillStyle = '#111111';
+        g.font = `bold ${(n > 9 ? 0.7 : 0.8) * r}px Arial, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(String(n), 0, r * 0.06);
+      }
+    }
+
+    // Sombra na borda, brilho no alto à esquerda e o contorno: não giram com a bola
+    function pintarLuz(g, r) {
+      g.save();
+      g.beginPath();
+      g.arc(0, 0, r, 0, 2 * Math.PI);
+      g.clip();
+      let gr = g.createRadialGradient(0, 0, r * 0.45, 0, 0, r);
+      gr.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      gr.addColorStop(1, 'rgba(0, 0, 0, 0.4)');
+      g.fillStyle = gr;
+      g.fillRect(-r, -r, 2 * r, 2 * r);
+      gr = g.createRadialGradient(-r * 0.35, -r * 0.42, 0, -r * 0.35, -r * 0.42, r * 0.6);
+      gr.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+      gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = gr;
+      g.fillRect(-r, -r, 2 * r, 2 * r);
+      g.restore();
+      g.beginPath();
+      g.arc(0, 0, r, 0, 2 * Math.PI);
+      g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      g.lineWidth = Math.max(1, r * 0.07);
+      g.stroke();
+    }
+
     // As bolas são desenhadas uma vez em pequenas telas, e a cada quadro só copiadas.
     // O brilho fica sempre no alto à esquerda da tela, mesmo com a mesa em pé.
     function criarSprites() {
@@ -1244,44 +1295,46 @@
         g.beginPath();
         g.arc(0, 0, r, 0, 2 * Math.PI);
         g.clip();
-        if (n > 8) {
-          g.fillStyle = CORES[0];
-          g.fillRect(-r, -r, 2 * r, 2 * r);
-          g.fillStyle = corDa(n);
-          g.fillRect(-r, -r * 0.58, 2 * r, r * 1.16);
-        } else {
-          g.fillStyle = corDa(n);
-          g.fillRect(-r, -r, 2 * r, 2 * r);
-        }
-        if (n > 0) {
-          g.fillStyle = '#ffffff';
-          g.beginPath();
-          g.arc(0, 0, r * 0.6, 0, 2 * Math.PI);
-          g.fill();
-          g.fillStyle = '#111111';
-          g.font = `bold ${(n > 9 ? 0.7 : 0.8) * r}px Arial, sans-serif`;
-          g.textAlign = 'center';
-          g.textBaseline = 'middle';
-          g.fillText(String(n), 0, r * 0.06);
-        }
-        let gr = g.createRadialGradient(0, 0, r * 0.45, 0, 0, r);
-        gr.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        gr.addColorStop(1, 'rgba(0, 0, 0, 0.4)');
-        g.fillStyle = gr;
-        g.fillRect(-r, -r, 2 * r, 2 * r);
-        gr = g.createRadialGradient(-r * 0.35, -r * 0.42, 0, -r * 0.35, -r * 0.42, r * 0.6);
-        gr.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
-        gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        g.fillStyle = gr;
-        g.fillRect(-r, -r, 2 * r, 2 * r);
+        pintarBola(g, n, r);
         g.restore();
-        g.beginPath();
-        g.arc(0, 0, r, 0, 2 * Math.PI);
-        g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-        g.lineWidth = Math.max(1, r * 0.07);
-        g.stroke();
+        pintarLuz(g, r);
         sprites.push(c);
       }
+
+      // A pintura sem recorte nem luz, lida pixel a pixel para desenhar a bola girando
+      pinturas = [];
+      for (let n = 0; n <= 15; n++) {
+        const c = document.createElement('canvas');
+        c.width = c.height = tamSprite;
+        const g = c.getContext('2d');
+        g.translate(tamSprite / 2, tamSprite / 2);
+        pintarBola(g, n, r);
+        pinturas.push(g.getImageData(0, 0, tamSprite, tamSprite).data);
+      }
+      spriteLuz = document.createElement('canvas');
+      spriteLuz.width = spriteLuz.height = tamSprite;
+      const gl = spriteLuz.getContext('2d');
+      gl.translate(tamSprite / 2, tamSprite / 2);
+      pintarLuz(gl, r);
+
+      // Os pixels do disco, com a direção da superfície em cada um (x para a direita, y para
+      // baixo, z para dentro da tela; a face virada para quem olha tem z negativo)
+      const meio = tamSprite / 2, lista = [];
+      for (let j = 0; j < tamSprite; j++) {
+        for (let i = 0; i < tamSprite; i++) {
+          const px = (i + 0.5 - meio) / r, py = (j + 0.5 - meio) / r;
+          const d = Math.sqrt(px * px + py * py);
+          const alfa = Math.min(1, Math.max(0, (1 - d) * r + 0.5));
+          if (alfa <= 0) continue;
+          const k = d > 1 ? 1 / d : 1;
+          const nx = px * k, ny = py * k;
+          lista.push(j * tamSprite + i, nx, ny, -Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), Math.round(alfa * 255));
+        }
+      }
+      pixelsDisco = Float64Array.from(lista);
+      rascunho = document.createElement('canvas');
+      rascunho.width = rascunho.height = tamSprite;
+      rascunhoImg = rascunho.getContext('2d').createImageData(tamSprite, tamSprite);
       tamSombra = Math.ceil(r * 3);
       spriteSombra = document.createElement('canvas');
       spriteSombra.width = spriteSombra.height = tamSombra;
@@ -1306,6 +1359,117 @@
     let arrastando = null;            // 'mira', 'taco' ou 'branca'
     let giroDoTaco = null;            // arrastando o taco: a mira em relação à direção do dedo
     const DURACAO_TACADA = 90;
+
+    // ---------------------------------------------------------------- Bolas girando
+    // Só para a tela, fora da simulação: a orientação de cada bola é um quatérnio [w, x, y, z]
+    // na tela (x para a direita, y para baixo, z para dentro). null é o número de frente e em
+    // pé, que usa o sprite pronto. A bola gira com o giro (wx, wy) da física: escorregando sem
+    // giro ela não gira, e com efeito para trás gira ao contrário do caminho.
+    let orientacao = new Array(16).fill(null);
+    const giroNoQuadro = [];
+    for (let n = 0; n <= 15; n++) giroNoQuadro.push({ x: 0, y: 0, z: 0 });
+    let endireitando = null;           // depois que tudo para: { inicio, de: [quatérnios] }
+    const DURACAO_ENDIREITAR = 350;
+
+    function multiplicarQ(a, b) {
+      return [
+        a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+        a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+        a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+        a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+      ];
+    }
+
+    function normalizarQ(q) {
+      const d = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+      return [q[0] / d, q[1] / d, q[2] / d, q[3] / d];
+    }
+
+    function zerarGiros() {
+      orientacao = new Array(16).fill(null);
+      endireitando = null;
+    }
+
+    // A cada passo da simulação, soma o caminho que o giro de cada bola faria rolando
+    function somarGiros() {
+      for (const b of bolas) {
+        if (b.fora) continue;
+        const g = giroNoQuadro[b.n];
+        g.x += b.wx * PASSO;
+        g.y += b.wy * PASSO;
+        g.z += b.ez * PASSO;
+      }
+    }
+
+    // Uma vez por quadro, gira cada bola pelo caminho somado
+    function aplicarGiros() {
+      for (let n = 0; n <= 15; n++) {
+        const g = giroNoQuadro[n];
+        if (g.x === 0 && g.y === 0 && g.z === 0) continue;
+        // O caminho na tela (em pé, a mesa está girada)
+        const sx = vista.emPe ? g.y : g.x, sy = vista.emPe ? -g.x : g.y;
+        // Rolar para +x gira em volta de -y; o efeito lateral gira em volta de z
+        const ax = sy / R, ay = -sx / R, az = g.z / R;
+        g.x = g.y = g.z = 0;
+        const angulo = Math.sqrt(ax * ax + ay * ay + az * az);
+        if (angulo < 1e-9) continue;
+        const sen = Math.sin(angulo / 2) / angulo;
+        const giro = [Math.cos(angulo / 2), ax * sen, ay * sen, az * sen];
+        orientacao[n] = normalizarQ(multiplicarQ(giro, orientacao[n] || [1, 0, 0, 0]));
+      }
+    }
+
+    function comecarEndireitar() {
+      if (!orientacao.some(q => q)) return;
+      endireitando = { inicio: performance.now(), de: orientacao.map(q => q && (q[0] < 0 ? q.map(v => -v) : q)) };
+    }
+
+    // Volta todas, juntas, para o número de frente e em pé
+    function endireitar(agora) {
+      if (!endireitando) return false;
+      const t = Math.min(1, (agora - endireitando.inicio) / DURACAO_ENDIREITAR);
+      if (t >= 1) {
+        zerarGiros();
+        return false;
+      }
+      const e = t * t * (3 - 2 * t);
+      orientacao = endireitando.de.map(q => q && normalizarQ([q[0] * (1 - e) + e, q[1] * (1 - e), q[2] * (1 - e), q[3] * (1 - e)]));
+      return true;
+    }
+
+    // Desenha a bola n com a orientação q, centrada em (x, y) px do aparelho e com o lado dado
+    function desenharBolaGirada(n, q, x, y, lado) {
+      if (!q) {
+        ctx.drawImage(sprites[n], x - lado / 2, y - lado / 2, lado, lado);
+        return;
+      }
+      const [w, a, b, c] = q;
+      // Da tela para a bola: a transposta da matriz do quatérnio
+      const m00 = 1 - 2 * (b * b + c * c), m01 = 2 * (a * b - w * c), m02 = 2 * (a * c + w * b);
+      const m10 = 2 * (a * b + w * c), m11 = 1 - 2 * (a * a + c * c), m12 = 2 * (b * c - w * a);
+      const m20 = 2 * (a * c - w * b), m21 = 2 * (b * c + w * a), m22 = 1 - 2 * (a * a + b * b);
+      const fonte = pinturas[n], destino = rascunhoImg.data, px = pixelsDisco;
+      const tam = tamSprite, meio = tam / 2, r = R * vista.s * dpr, ultimo = tam - 1;
+      for (let k = 0; k < px.length; k += 5) {
+        const nx = px[k + 1], ny = px[k + 2], nz = px[k + 3];
+        let lx = m00 * nx + m10 * ny + m20 * nz;
+        const ly = m01 * nx + m11 * ny + m21 * nz;
+        const lz = m02 * nx + m12 * ny + m22 * nz;
+        // A metade de trás é a mesma pintura vista do outro lado (o outro número, espelhado)
+        if (lz > 0) lx = -lx;
+        let u = Math.floor(meio + lx * r), v = Math.floor(meio + ly * r);
+        u = u < 0 ? 0 : u > ultimo ? ultimo : u;
+        v = v < 0 ? 0 : v > ultimo ? ultimo : v;
+        const de = (v * tam + u) * 4, para = px[k] * 4;
+        destino[para] = fonte[de];
+        destino[para + 1] = fonte[de + 1];
+        destino[para + 2] = fonte[de + 2];
+        destino[para + 3] = px[k + 4];
+      }
+      rascunho.getContext('2d').putImageData(rascunhoImg, 0, 0);
+      ctx.drawImage(rascunho, x - lado / 2, y - lado / 2, lado, lado);
+      ctx.drawImage(spriteLuz, x - lado / 2, y - lado / 2, lado, lado);
+    }
 
     let pedido = 0;
     function pedirQuadro() {
@@ -1333,11 +1497,14 @@
             parou = true;
             break;
           }
+          somarGiros();
         }
+        aplicarGiros();
         tratarEventos(agora);
         if (parou) fimDaRolagem();
         else continuar = true;
       }
+      if (endireitar(agora)) continuar = true;
       desenhar(agora);
       if (quedas.length) continuar = true;
       if (continuar) pedirQuadro();
@@ -1439,7 +1606,7 @@
       for (const b of bolas) {
         if (b.fora) continue;
         const [x, y] = naTela(b.x, b.y);
-        ctx.drawImage(sprites[b.n], x * dpr - r, y * dpr - r);
+        desenharBolaGirada(b.n, orientacao[b.n], x * dpr, y * dpr, tamSprite);
       }
       // As que caíram encolhem a caminho do fundo da caçapa
       quedas = quedas.filter(q => agora - q.inicio < 260);
@@ -1448,7 +1615,7 @@
         const [x, y] = naTela(q.x + (q.cx - q.x) * t, q.y + (q.cy - q.y) * t);
         const lado = tamSprite * (1 - 0.55 * t);
         ctx.globalAlpha = 1 - t * 0.8;
-        ctx.drawImage(sprites[q.n], x * dpr - lado / 2, y * dpr - lado / 2, lado, lado);
+        desenharBolaGirada(q.n, q.giro, x * dpr, y * dpr, lado);
         ctx.globalAlpha = 1;
       }
     }
@@ -1518,6 +1685,7 @@
       // Se a trava de segurança parou a mesa, as bolas param onde estão
       for (const b of bolas) b.vx = b.vy = b.wx = b.wy = b.ez = 0;
       avaliarTacada(sim);
+      comecarEndireitar();
       fase = partida.fim ? 'fim' : 'mirando';
       salvarPartida();
       atualizarTudo();
@@ -1535,7 +1703,7 @@
               perto = k;
             }
           }
-          quedas.push({ n: e.bola, x: e.x, y: e.y, cx: perto.x, cy: perto.y, inicio: agora });
+          quedas.push({ n: e.bola, x: e.x, y: e.y, cx: perto.x, cy: perto.y, inicio: agora, giro: orientacao[e.bola] });
           sons.push({ tipo: 'cacapa', forca: 1, peso: 1000 });
         } else if (e.forca > 8) {
           sons.push({ tipo: e.tipo, forca: e.forca / 400, peso: e.forca });
@@ -1814,6 +1982,7 @@
       mira = { x: 1, y: 0 };
       fase = 'mirando';
       quedas = [];
+      zerarGiros();
       potencia = 0;
       atualizarForca();
       salvarPartida();
