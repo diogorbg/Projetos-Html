@@ -37,8 +37,16 @@
       gap: 6px 16px;
     }
 
+    #seletores {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    #oponente,
     #meta {
-      padding: 4px 40px 4px 12px;
+      padding: 4px 34px 4px 10px;
       font: inherit;
       color: inherit;
       cursor: pointer;
@@ -47,9 +55,10 @@
       /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
       -webkit-appearance: none;
       appearance: none;
-      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
     }
 
+    #oponente option,
     #meta option {
       color: white;
       background-color: #282828;
@@ -201,6 +210,7 @@
       display: none;
     }
 
+    #oponente:focus-visible,
     #meta:focus-visible,
     #telaCheia:focus-visible,
     #zoom button:focus-visible,
@@ -359,7 +369,10 @@
 <body>
 
   <header>
-    <select id="meta" aria-label="Até quantos gols"></select>
+    <div id="seletores">
+      <select id="oponente" aria-label="Adversário"></select>
+      <select id="meta" aria-label="Até quantos gols"></select>
+    </div>
     <div id="placar">
       <div class="lado" id="lado0"><span class="cor" style="--cor: #1f5fd1"></span><span class="nome">Azul</span><b class="gols" id="gols0">0</b></div>
       <span class="x">×</span>
@@ -399,6 +412,9 @@
     <p>Ponha o dedo num botão do seu time, puxe para trás, como um estilingue, e solte. Ele vai para o lado contrário ao que você puxou.</p>
     <p>Se o botão estiver perto da beira da tela, toque nele, sem arrastar, para marcá-lo com um anel amarelo. Depois, arraste o dedo em <b>qualquer parte da tela</b> e solte: o botão marcado vai para o lado contrário. Ele continua marcado nos toques seguintes do seu turno; jogar ou tocar noutro botão seu troca a marcação.</p>
     <p>Quanto mais puxar, mais forte, e a linha atrás dele cresce e passa do verde ao vermelho. A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Para desistir, volte o dedo até perto de onde começou e solte.</p>
+
+    <h3>Contra o computador</h3>
+    <p>No seletor de adversário, escolha jogar a dois ou contra o computador, que joga com o Vermelho, nos níveis fácil, médio ou difícil. Na vez dele, você vê o elástico dele puxando antes da jogada.</p>
 
     <h3>A vez</h3>
     <ul>
@@ -731,7 +747,7 @@
       if (sim.gol !== null) {
         const marcou = 1 - sim.gol;
         p.placar[marcou]++;
-        p.nota = marcou === time ? `Gol do ${NOMES[marcou]}!` : `Gol contra! Ponto do ${NOMES[marcou]}.`;
+        p.nota = marcou === time ? `Gol do ${nomeDe(marcou)}!` : `Gol contra! Ponto do ${nomeDe(marcou)}.`;
         p.toques = 0;
         if (p.meta && p.placar[marcou] >= p.meta) {
           p.fim = { vencedor: marcou };
@@ -810,13 +826,18 @@
       const p = partida;
       if (p.fim) {
         const v = p.fim.vencedor;
+        if (contraComputador()) return v === COMPUTADOR ? `O computador venceu por ${p.placar[v]} × ${p.placar[1 - v]}.` : `Você venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
         return `O ${NOMES[v]} venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
       }
       if (fase === 'gol' || fase === 'rolando') return '';
       const dica = p.jogadas > 0 ? '' : marcada() ? ' Puxe em qualquer parte da tela e solte.' : ' Puxe um botão seu para trás e solte.';
-      if (p.saida) return `Saída do ${NOMES[p.vez]}.` + dica;
-      if (p.toques > 0) return `${NOMES[p.vez]} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + dica;
-      return `Vez do ${NOMES[p.vez]}.` + dica;
+      if (vezDoComputador()) {
+        const toque = p.toques > 0 ? `, toque ${p.toques + 1} de ${MAX_TOQUES}` : '';
+        return (p.saida ? 'Saída do computador.' : `Vez do computador${toque}.`) + ' Ele está pensando…';
+      }
+      if (p.saida) return `Saída do ${nomeDe(p.vez)}.` + dica;
+      if (p.toques > 0) return `${nomeDe(p.vez)} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + dica;
+      return `Vez do ${nomeDe(p.vez)}.` + dica;
     }
 
     // ==================================================================== Armazenamento
@@ -847,6 +868,7 @@
         if (!salvo || salvo.campo !== CHAVE_CAMPO || salvo.pecas.length !== 13) return false;
         partida = salvo.partida;
         if (!partida.marcadas) partida.marcadas = [null, null];
+        if (!NIVEIS[partida.oponente]) partida.oponente = 'humano';
         pecas = salvo.pecas.map(([x, y], i) => novaPeca(i, x, y));
         return true;
       } catch (e) {
@@ -1128,7 +1150,8 @@
 
     // Os botões da vez ganham um anel tracejado; o marcado, o que vai ser jogado, um anel amarelo
     function desenharAneis() {
-      const m = gesto && gesto.tipo === 'puxar' ? gesto.peca : marcada();
+      const g = miraAtual();
+      const m = g ? g.peca : vezDoComputador() ? null : marcada();
       ctx.lineWidth = 0.3;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
       ctx.setLineDash([0.9, 0.7]);
@@ -1181,9 +1204,16 @@
       return `hsl(${Math.round(120 * (1 - forca))}, 90%, 55%)`;
     }
 
-    function desenharMira() {
-      const p = gesto.peca, d = gesto.dir, forca = gesto.forca;
-      const tras = p.r + gesto.puxado;
+    // A mira na tela: a do dedo do jogador ou a do computador
+    function miraAtual() {
+      if (fase !== 'mirando') return null;
+      if (miraDoComputador) return miraDoComputador;
+      return gesto && gesto.tipo === 'puxar' ? gesto : null;
+    }
+
+    function desenharMira(g) {
+      const p = g.peca, d = g.dir, forca = g.forca;
+      const tras = p.r + g.puxado;
       ctx.strokeStyle = corDaForca(forca);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.lineWidth = 0.4 + forca * 0.7;
@@ -1215,11 +1245,11 @@
     }
 
     // O arrasto do dedo, em pixels da tela: um círculo onde ele começou e uma linha até onde está
-    function desenharArrasto() {
-      const a = gesto.inicio, b = gesto.atual;
+    function desenharArrasto(g) {
+      const a = g.inicio, b = g.atual;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 0.75;
-      ctx.strokeStyle = corDaForca(gesto.forca);
+      ctx.strokeStyle = corDaForca(g.forca);
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 5]);
       linha(ctx, a.x, a.y, b.x, b.y);
@@ -1245,10 +1275,11 @@
       if (fase === 'mirando' && !partida.fim) desenharAneis();
       desenharPecas();
       desenharRedes(ctx);
-      if (gesto && gesto.tipo === 'puxar' && gesto.dir && fase === 'mirando') {
-        desenharMira();
+      const g = miraAtual();
+      if (g && g.dir) {
+        desenharMira(g);
         // Puxando a partir da própria peça, o elástico já mostra o arrasto
-        if (gesto.tocou !== gesto.peca) desenharArrasto();
+        if (g.tocou !== g.peca) desenharArrasto(g);
       }
       if (agora < golAte) {
         const t = 1 - (golAte - agora) / 1800;
@@ -1405,7 +1436,7 @@
     const dedos = new Map();
     let gesto = null;
 
-    const podeJogar = () => fase === 'mirando' && !partida.fim;
+    const podeJogar = () => fase === 'mirando' && !partida.fim && !vezDoComputador();
 
     // O botão marcado do time da vez, ou null
     function marcada() {
@@ -1593,19 +1624,316 @@
       $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
     }
 
+    // ==================================================================== Computador
+    // Contra o computador, ele joga com o Vermelho. Ele testa jogadas na mesma física do campo,
+    // numa cópia das peças, e dá uma nota a como cada uma deixa o campo; escolhe a melhor e erra
+    // um pouco ao jogar. Quanto mais fácil, mais ele erra, menos jogadas testa e menos pensa no
+    // que deixa para o adversário. As contas da escolha usam seno e cosseno à vontade: ficam
+    // fora de passo(), e o que vai para o campo é só a jogada escolhida.
+    const COMPUTADOR = 1;
+    const OPONENTES = [
+      { id: 'humano', nome: '2 jogadores' },
+      { id: 'facil', nome: 'Computador · fácil' },
+      { id: 'medio', nome: 'Computador · médio' },
+      { id: 'dificil', nome: 'Computador · difícil' },
+    ];
+    // erro: o desvio da mira ao jogar, em graus (desvio padrão), e erroForca, o da força, em
+    // fração; alvos: os pontos do gol em que ele mira a bola (cm do meio do gol); desvios: as
+    // direções em volta do gol (graus) em que ele tenta levar a bola, para driblar quem está
+    // na frente; raspoes: toques de lado na bola (fração do raspão mais fino), que a tiram
+    // dos cantos e de perto da mureta; forcas: as que ele testa; posicionar: se ele também testa só ajeitar a defesa;
+    // robustez: quantas das melhores ele testa de novo com o erro dele, para ficar com as que
+    // perdoam; leitura: o peso do que a jogada deixa (chance para ele, perigo do adversário);
+    // tempo: quanto ele pensa, em ms, antes de parar de procurar
+    const NIVEIS = {
+      facil: {
+        erro: 5, erroForca: 0.2, alvos: [0], desvios: [], raspoes: [], forcas: [0.6, 0.9],
+        posicionar: false, robustez: 0, leitura: 0.25, tempo: 400,
+      },
+      medio: {
+        erro: 2, erroForca: 0.1, alvos: [0, -4.5, 4.5], desvios: [-30, 30], raspoes: [-0.6, 0.6], forcas: [0.3, 0.5, 0.7, 0.9],
+        posicionar: true, robustez: 4, leitura: 0.7, tempo: 1200,
+      },
+      dificil: {
+        erro: 1, erroForca: 0.05, alvos: [0, -3, 3, -5.5, 5.5], desvios: [-15, 15, -35, 35, -60, 60], raspoes: [-0.8, -0.4, 0.4, 0.8], forcas: [0.18, 0.3, 0.45, 0.6, 0.75, 0.9, 1],
+        posicionar: true, robustez: 8, leitura: 1, tempo: 2500,
+      },
+    };
+    const PENSAR_NO_MINIMO = 700;            // ms, para dar tempo de ver a jogada anterior
+    const PASSOS_NO_TESTE = 600 * 15;        // a trava das jogadas de teste: 15 s de campo
+
+    const contraComputador = () => !!partida && !!NIVEIS[partida.oponente];
+    const vezDoComputador = () => contraComputador() && !partida.fim && partida.vez === COMPUTADOR;
+    const nomeDe = t => t === COMPUTADOR && contraComputador() ? 'Computador' : NOMES[t];
+
+    let turnoDoComputador = 0;               // muda a cada partida nova, para largar o que ele fazia
+    let computadorJogando = false;
+    let miraDoComputador = null;             // o elástico dele, desenhado como o do jogador
+
+    const golDe = t => ({ x: t === 0 ? 0 : L, y: A / 2 });       // o gol que o time t defende
+    const direcao = angulo => ({ x: Math.cos(angulo), y: Math.sin(angulo) });
+
+    // A força que leva o botão a andar d sozinho (a conta inversa de alcance())
+    function forcaPara(d) {
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 20; k++) {
+        const f = (lo + hi) / 2;
+        if (alcance(VEL_MIN + f * (VEL_MAX - VEL_MIN)) < d) lo = f;
+        else hi = f;
+      }
+      return hi;
+    }
+
+    // A jogada inteira numa cópia do campo: onde as peças param e o que aconteceu
+    function simularJogada(j) {
+      const lista = pecas.map(p => Object.assign({}, p));
+      const s = { pecas: lista, jogada: j.i, primeira: null, tocouBola: false, gol: null, eventos: [], passos: 0 };
+      aplicarPeteleco(lista[j.i], j);
+      while (passo(s) && ++s.passos <= PASSOS_NO_TESTE) {
+        s.eventos.length = 0;
+        if (s.gol !== null) break;
+      }
+      return { pecas: lista, gol: s.gol, primeira: s.primeira === null ? null : lista[s.primeira], tocou: s.tocouBola };
+    }
+
+    // Que parte do gol do time t a bola vê, em linha reta, sem nenhuma peça no caminho (0 a 1)
+    function abertura(lista, t) {
+      const b = lista[0], g = golDe(t);
+      let livres = 0;
+      const n = 7;
+      for (let k = 0; k < n; k++) {
+        const y = G0 + RB + 0.5 + (GOL - 2 * RB - 1) * k / (n - 1);
+        const dx = g.x - b.x, dy = y - b.y, l2 = dx * dx + dy * dy;
+        let livre = true;
+        for (const q of lista) {
+          if (q.tipo === 'bola') continue;
+          // A distância do caminho ao esqueleto da peça (no goleiro, três pontos dele)
+          for (const qy of q.h ? [q.y - q.h, q.y, q.y + q.h] : [q.y]) {
+            let u = ((q.x - b.x) * dx + (qy - b.y) * dy) / l2;
+            u = u < 0 ? 0 : u > 1 ? 1 : u;
+            const ex = q.x - b.x - dx * u, ey = qy - b.y - dy * u;
+            if (ex * ex + ey * ey < (q.r + RB) * (q.r + RB)) {
+              livre = false;
+              break;
+            }
+          }
+          if (!livre) break;
+        }
+        if (livre) livres++;
+      }
+      return livres / n;
+    }
+
+    // A chance de gol do time t na próxima jogada: um botão dele perto da bola e atrás dela, na
+    // direção do gol do adversário, com o caminho aberto e o gol perto
+    function chanceDe(lista, t) {
+      const b = lista[0], g = golDe(1 - t);
+      const gx = g.x - b.x, gy = g.y - b.y, dg = Math.sqrt(gx * gx + gy * gy) || 1;
+      const ab = abertura(lista, 1 - t);
+      let melhor = 0;
+      for (const q of lista) {
+        if (q.time !== t || q.tipo !== 'botao') continue;
+        const vx = b.x - q.x, vy = b.y - q.y, d = Math.sqrt(vx * vx + vy * vy) || 1;
+        if (d > 55) continue;
+        const c = (vx * gx + vy * gy) / (d * dg);
+        if (c < 0.2) continue;
+        melhor = Math.max(melhor, c * c * (1 - d / 60));
+      }
+      return melhor * (0.25 + 0.75 * ab) * (1 - 0.7 * Math.min(1, dg / (0.8 * L)));
+    }
+
+    // A nota, para o time eu, de como a jogada deixa o campo
+    function pontuar(r, eu, nivel) {
+      if (r.gol !== null) return 1 - r.gol === eu ? 1e4 : -1e4;
+      const falta = r.primeira && r.primeira.time === 1 - eu;
+      const continua = !falta && r.tocou && partida.toques + 1 < MAX_TOQUES;
+      const b = r.pecas[0], meu = golDe(eu), dele = golDe(1 - eu);
+      const dAtaque = Math.hypot(dele.x - b.x, dele.y - b.y), dDefesa = Math.hypot(meu.x - b.x, meu.y - b.y);
+      let nota = 40 * (1 - dAtaque / L);
+      if (continua) nota += 60 + 300 * nivel.leitura * chanceDe(r.pecas, eu);
+      else {
+        nota -= 300 * nivel.leitura * chanceDe(r.pecas, 1 - eu);
+        nota -= 40 * nivel.leitura * Math.max(0, 1 - dDefesa / (0.6 * L));
+        if (falta) nota -= 20;
+      }
+      return nota;
+    }
+
+    // As jogadas que ele testa: cada peça dele que alcança a bola, mandando a bola para o gol
+    // ou para os lados; e, se o nível deixa, só ajeitar a defesa entre a bola e o gol dele
+    function jogadasPossiveis(nivel) {
+      const eu = partida.vez, b = pecas[0], g = golDe(1 - eu), meu = golDe(eu);
+      const lista = [];
+      const base = Math.atan2(g.y - b.y, g.x - b.x);
+      const direcoes = nivel.alvos.map(y => Math.atan2(g.y + y - b.y, g.x - b.x)).concat(nivel.desvios.map(a => base + a * Math.PI / 180));
+      const alcanceMax = alcance(VEL_MAX);
+      for (const p of pecas) {
+        if (p.time !== eu) continue;
+        // O goleiro só sai para a bola quando ela está perto do gol
+        if (p.tipo === 'goleiro' && Math.hypot(b.x - meu.x, b.y - meu.y) > 30) continue;
+        for (const a of direcoes) {
+          const u = direcao(a), rr = p.r + RB;
+          const cx = b.x - u.x * rr, cy = b.y - u.y * rr;  // onde a peça tem que encostar
+          const wx = cx - p.x, wy = cy - p.y, d = Math.sqrt(wx * wx + wy * wy);
+          if (d < 0.01 || d > alcanceMax) continue;
+          if ((wx * u.x + wy * u.y) / d < 0.25) continue;    // corte fino demais
+          const minimo = forcaPara(d + 1);
+          for (const f of nivel.forcas) if (f >= minimo) lista.push({ i: p.i, dx: wx / d, dy: wy / d, forca: f });
+        }
+        // De cheio na bola, com a força toda: a de quem não acha nada melhor
+        const vx = b.x - p.x, vy = b.y - p.y, d = Math.sqrt(vx * vx + vy * vy);
+        if (d > 0.01 && d < alcanceMax) {
+          lista.push({ i: p.i, dx: vx / d, dy: vy / d, forca: Math.min(1, forcaPara(d) + 0.3) });
+          // De raspão, para um lado ou para o outro
+          const centro = Math.atan2(vy, vx), minimo = forcaPara(d);
+          for (const k of nivel.raspoes) {
+            const u = direcao(centro + Math.asin(Math.max(-1, Math.min(1, k * (p.r + RB) / d))));
+            for (const f of nivel.forcas) if (f >= minimo) lista.push({ i: p.i, dx: u.x, dy: u.y, forca: f });
+          }
+        }
+      }
+      if (nivel.posicionar) {
+        // Um botão na frente da bola, no caminho do gol dele; o goleiro na altura da bola
+        const gx = meu.x - b.x, gy = meu.y - b.y, dg = Math.sqrt(gx * gx + gy * gy);
+        for (const p of pecas) {
+          if (p.time !== eu) continue;
+          const alvos = p.tipo === 'goleiro'
+            ? [{ x: meu.x + (eu === 0 ? 1 : -1) * (p.r + 1.5), y: Math.max(G0, Math.min(G1, b.y)) }]
+            : [8, 16, 26].filter(k => k < dg - PEQ_FUNDO - 4).map(k => ({ x: b.x + gx / dg * k, y: b.y + gy / dg * k }));
+          for (const q of alvos) {
+            const wx = q.x - p.x, wy = q.y - p.y, d = Math.sqrt(wx * wx + wy * wy);
+            if (d < 2 || d > alcanceMax) continue;
+            lista.push({ i: p.i, dx: wx / d, dy: wy / d, forca: forcaPara(d) });
+          }
+        }
+      }
+      // Ninguém alcança a bola: o botão mais perto vai na direção dela com toda a força
+      if (!lista.length) {
+        let perto = null, menor = Infinity;
+        for (const p of pecas) {
+          if (p.time !== eu || p.tipo !== 'botao') continue;
+          const d = Math.hypot(b.x - p.x, b.y - p.y);
+          if (d < menor) {
+            menor = d;
+            perto = p;
+          }
+        }
+        lista.push({ i: perto.i, dx: (b.x - perto.x) / menor, dy: (b.y - perto.y) / menor, forca: 1 });
+      }
+      return lista;
+    }
+
+    // Pensa aos pouquinhos (devolve o controle a cada jogada testada) e, no fim, devolve a
+    // jogada escolhida
+    function* pensar(nivel, prazo) {
+      const eu = partida.vez, testadas = [];
+      for (const j of jogadasPossiveis(nivel)) {
+        if (performance.now() > prazo && testadas.length) break;
+        testadas.push({ j, nota: pontuar(simularJogada(j), eu, nivel) });
+        yield;
+      }
+      testadas.sort((a, b) => b.nota - a.nota);
+      if (!nivel.robustez) return testadas[0].j;
+      // As melhores de novo, com o erro que ele vai ter: fica com a que perdoa mais
+      const sigma = nivel.erro * Math.PI / 180;
+      const melhores = testadas.slice(0, nivel.robustez);
+      for (const c of melhores) {
+        let soma = c.nota;
+        const a = Math.atan2(c.j.dy, c.j.dx);
+        for (const [lado, f] of [[-1, 1], [1, 1], [0, 1 - nivel.erroForca], [0, 1 + nivel.erroForca]]) {
+          const d = direcao(a + lado * sigma);
+          soma += pontuar(simularJogada({ i: c.j.i, dx: d.x, dy: d.y, forca: Math.min(1, c.j.forca * f) }), eu, nivel);
+          yield;
+        }
+        c.media = soma / 5;
+      }
+      melhores.sort((a, b) => b.media - a.media);
+      return melhores[0].j;
+    }
+
+    // Um número sorteado com distribuição normal (média 0, desvio 1)
+    function sortearNormal() {
+      let u = 0;
+      while (!u) u = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+    }
+
+    function jogarComputador() {
+      if (fase !== 'mirando' || !vezDoComputador() || computadorJogando) return;
+      computadorJogando = true;
+      const turno = turnoDoComputador, nivel = NIVEIS[partida.oponente], inicio = performance.now();
+      const valendo = () => turno === turnoDoComputador;
+      const pensamento = pensar(nivel, inicio + nivel.tempo);
+      const continuar = () => {
+        if (!valendo()) return;
+        const limite = performance.now() + 15;
+        let r;
+        do r = pensamento.next(); while (!r.done && performance.now() < limite);
+        if (!r.done) return void setTimeout(continuar, 0);
+        const espera = Math.max(0, inicio + PENSAR_NO_MINIMO - performance.now());
+        setTimeout(() => valendo() && executarJogada(r.value, nivel, turno), espera);
+      };
+      setTimeout(continuar, 30);
+    }
+
+    // Uma animação curta: aCada(u), com u de 0 a 1, e depois aoFim
+    function animar(turno, duracao, aCada, aoFim) {
+      const inicio = performance.now();
+      const passar = agora => {
+        if (turno !== turnoDoComputador) return;
+        const u = Math.min(1, Math.max(0, (agora - inicio) / duracao));
+        aCada(u);
+        pedirQuadro();
+        if (u < 1) requestAnimationFrame(passar);
+        else aoFim();
+      };
+      requestAnimationFrame(passar);
+    }
+
+    // Erra um pouco, mostra o elástico sendo puxado e joga
+    function executarJogada(j, nivel, turno) {
+      const peca = pecas[j.i];
+      const a = Math.atan2(j.dy, j.dx) + sortearNormal() * nivel.erro * Math.PI / 180;
+      const forca = Math.min(1, Math.max(0.02, j.forca * (1 + sortearNormal() * nivel.erroForca)));
+      const d = direcao(a);
+      partida.marcadas[peca.time] = peca.i;
+      enquadrar(peca.x, peca.y, 0.5);
+      const max = puxadaMaxima(), morto = 8;
+      miraDoComputador = { peca, tocou: peca, dir: d, forca: 0, puxado: 0 };
+      animar(turno, 650, u => {
+        const e = u * (2 - u);
+        miraDoComputador.forca = forca * e;
+        miraDoComputador.puxado = (morto + forca * e * (max - morto)) / s;
+      }, () => setTimeout(() => {
+        if (turno !== turnoDoComputador) return;
+        miraDoComputador = null;
+        computadorJogando = false;
+        petelecar(peca, d.x, d.y, forca);
+      }, 250));
+    }
+
+    function pararComputador() {
+      turnoDoComputador++;
+      computadorJogando = false;
+      miraDoComputador = null;
+    }
+
     // ==================================================================== Placar e aviso
     function atualizarTudo() {
       for (const t of [0, 1]) {
         $('gols' + t).textContent = partida.placar[t];
         $('lado' + t).classList.toggle('vez', !partida.fim && partida.vez === t);
       }
+      $('lado1').querySelector('.nome').textContent = nomeDe(1);
       const texto = fase === 'rolando' ? '' : [partida.nota, textoDaVez()].filter(Boolean).join(' ');
       $('mensagem').textContent = texto;
       $('acao').hidden = !partida.fim;
       pedirQuadro();
+      jogarComputador();
     }
 
     function pararTudo() {
+      pararComputador();
       arrumando = null;
       clearTimeout(timerGol);
       timerGol = 0;
@@ -1619,13 +1947,18 @@
     // quemSai: sem ele, alterna com a partida anterior
     function novaPartida(quemSai = partida ? 1 - partida.quemSaiu : 0) {
       pararTudo();
-      partida = { meta: Number($('meta').value), placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0, marcadas: [null, null] };
+      partida = { meta: Number($('meta').value), oponente: $('oponente').value, placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0, marcadas: [null, null] };
       arrumarSaida(quemSai);
       fase = 'mirando';
       alvoCam = { x: L / 2, y: A / 2 };
       limitarCamera(alvoCam);
       salvarPartida();
       atualizarTudo();
+    }
+
+    function trocarOponente() {
+      salvar('oponente', $('oponente').value);
+      novaPartida(0);
     }
 
     function trocarMeta() {
@@ -1661,8 +1994,17 @@
     $('meta').value = ['3', '5', '10', '0'].includes(ler('meta')) ? ler('meta') : '3';
     $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
 
+    for (const o of OPONENTES) {
+      const opcao = document.createElement('option');
+      opcao.value = o.id;
+      opcao.textContent = o.nome;
+      $('oponente').appendChild(opcao);
+    }
+    $('oponente').value = OPONENTES.some(o => o.id === ler('oponente')) ? ler('oponente') : 'humano';
+
     if (carregarPartida()) {
       $('meta').value = String(partida.meta);
+      $('oponente').value = partida.oponente;
       if (partida.arrumar) {
         arrumarSaida(partida.vez);
         partida.arrumar = false;
@@ -1708,6 +2050,7 @@
     $('nova').addEventListener('click', () => novaPartida());
     $('acao').addEventListener('click', () => novaPartida());
     $('meta').addEventListener('change', trocarMeta);
+    $('oponente').addEventListener('change', trocarOponente);
 
     if (document.fullscreenEnabled) {
       atualizarTelaCheia();

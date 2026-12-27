@@ -1,6 +1,6 @@
 # Futebol de Botão
 
-Futebol de botão para dois jogadores no mesmo aparelho, com 5 botões e um goleiro em cada time. Funciona direto no navegador, sem propagandas nem microtransações.
+Futebol de botão para dois jogadores no mesmo aparelho, ou contra o computador em três níveis, com 5 botões e um goleiro em cada time. Funciona direto no navegador, sem propagandas nem microtransações.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/futebolBotao/futebolBotao.html)**
 
@@ -19,6 +19,10 @@ O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Ve
 - **A formação:** os dois zagueiros ficam juntos, na linha da grande área, e os meias mais à frente e por dentro. Assim, o chute direto logo depois da saída quase sempre bate em alguém: só uns 4% dos chutes retos de longe passam.
 - **O campo** é cercado por uma mureta: a bola não sai, bate e volta. Os botões não entram no gol.
 - **Gol** é quando a bola passa inteira da linha. Gol contra vale para o adversário. Depois do gol, os times voltam para o meio, e a saída é de quem sofreu. A primeira saída alterna a cada partida.
+
+### Contra o computador
+
+No seletor de adversário, escolha **2 jogadores** ou **Computador**, nos níveis fácil, médio ou difícil. O computador joga com o Vermelho; na vez dele, a tela mostra o elástico dele puxando, com a mesma mira que você vê. Na vez dele, um dedo só arrasta o campo.
 
 ### Na tela
 
@@ -59,6 +63,24 @@ O que mudou em relação à sinuca:
 - **Gol no lugar das caçapas:** a simulação anota o gol quando a bola passa inteira da linha, e também a primeira peça em que o botão jogado bateu e se ele tocou na bola. Com isso, `avaliarJogada()` decide o placar, a falta e de quem é a vez.
 
 Com força máxima, um botão sozinho anda 64 cm (40% do campo, que tem 160 × 100 cm), e a bola, batida de cheio, cruza mais de 130 cm. Com metade da força, o botão anda 18 cm e a bola uns 60: a distância cresce com o quadrado da força, o que deixa os passes curtos fáceis de dosar.
+
+### Computador
+
+O computador testa jogadas na mesma física do campo, numa cópia das peças, e dá uma nota a como cada uma deixa o campo. É o mesmo jeito da [Sinuca](../sinuca/README.md). As jogadas que ele testa são:
+
+- **Bola no gol ou para os lados:** para cada peça dele que alcança a bola, ele calcula onde ela tem que encostar para mandar a bola para um ponto do gol, ou numa direção em volta, para driblar quem está na frente. Cada uma vai com algumas forças. O goleiro só sai para a bola quando ela está perto do gol.
+- **De raspão:** toques de lado na bola, que a tiram dos cantos e de perto da mureta. Sem eles, a bola presa num canto ficava lá por centenas de jogadas, porque mandá-la para o gol pediria encostar por trás dela, fora do campo.
+- **Ajeitar a defesa:** pôr um botão entre a bola e o gol dele, ou o goleiro na altura da bola, com a força exata para parar lá (a conta inversa de `alcance()`).
+
+A nota soma quanto a bola avançou e, se ele continua jogando, a chance de gol que fica: um botão dele perto e atrás da bola, na direção do gol, com o caminho aberto. Se a vez passa, ele desconta a chance que deixa para o adversário e a bola perto do gol dele. Gol vale tudo, e falta desconta. Depois, as melhores jogadas são testadas de novo com o erro dele, e ele fica com a que perdoa mais. Por fim, ele erra a mira e a força ao jogar, por um sorteio com distribuição normal.
+
+| Nível | Erro da mira | Erro da força | Jogadas testadas na saída | Pensa no que deixa |
+|---|---|---|---|---|
+| Fácil | 5° | 20% | ~9 | pouco |
+| Médio | 2° | 10% | ~55 | bastante |
+| Difícil | 1° | 5% | ~180 | tudo |
+
+Em partidas de computador contra computador até 3 gols, o difícil ganhou todas do médio, e o médio todas do fácil. Cada jogada testada custa uns 0,3 ms num computador; o difícil pensa uns 30 ms por jogada (no máximo uns 80), e o tempo limite dele é 2,5 s, folga para celulares lentos. O computador pensa aos pouquinhos, devolvendo o controle à tela a cada jogada testada, e espera pelo menos 0,7 s, para dar tempo de ver a jogada anterior.
 
 ### Desenho e vista
 
