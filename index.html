@@ -51,8 +51,13 @@
       color: #ecf0f1;
     }
 
-    #instalar {
+    #acoes {
+      display: flex;
+      gap: 8px;
       margin-left: auto;
+    }
+
+    #acoes button {
       padding: 8px 16px;
       font: inherit;
       font-weight: bold;
@@ -63,8 +68,16 @@
       background-color: #00897b;
     }
 
-    #instalar:hover {
+    #acoes button:hover {
       background-color: #00a08f;
+    }
+
+    #acoes #compartilhar {
+      background-color: #4a4a4a;
+    }
+
+    #acoes #compartilhar:hover {
+      background-color: #5a5a5a;
     }
 
     #dica {
@@ -151,7 +164,10 @@
     <header>
       <img src="icon.svg" alt="">
       <h1>Play</h1>
-      <button id="instalar" hidden>Instalar</button>
+      <div id="acoes">
+        <button id="compartilhar">Compartilhar</button>
+        <button id="instalar" hidden>Instalar</button>
+      </div>
       <p id="dica" hidden>No iPhone ou iPad, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
     </header>
 
@@ -206,7 +222,28 @@
 
     addEventListener('appinstalled', () => botaoInstalar.hidden = true);
 
-    const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    // Compartilhar: usa o menu do sistema quando existe; senão copia o link
+    const botaoCompartilhar = document.getElementById('compartilhar');
+    botaoCompartilhar.addEventListener('click', async () => {
+      const dados = { title: 'Play', text: 'Jogos simples em HTML, sem propagandas, que funcionam offline.', url: location.href };
+      if (navigator.share) {
+        try {
+          await navigator.share(dados);
+        } catch (erro) {
+          // Cancelado pelo usuário: nada a fazer
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(dados.url);
+        botaoCompartilhar.textContent = 'Link copiado!';
+      } catch (erro) {
+        botaoCompartilhar.textContent = 'Não deu para copiar';
+      }
+      setTimeout(() => botaoCompartilhar.textContent = 'Compartilhar', 2000);
+    });
+
+    const ehIOS =/iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (ehIOS && !instalado) document.getElementById('dica').hidden = false;
 
