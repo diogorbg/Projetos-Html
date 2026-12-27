@@ -11,12 +11,13 @@ Futebol de botão para dois jogadores no mesmo aparelho, em dois celulares, ou c
 O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Vence quem fizer primeiro o número de gols escolhido no seletor: 3, 5 ou 10. Também dá para jogar sem limite.
 
 - **A jogada:** ponha o dedo num botão do seu time, puxe para trás, como um estilingue, e solte: ele vai para o lado contrário. Se o botão estiver perto da beira da tela, sem espaço para puxar, toque nele sem arrastar: ele fica marcado com um anel amarelo, e aí dá para puxar em **qualquer parte da tela**. Cada turno começa sem botão marcado, e o jogo nunca marca sozinho. O botão jogado ou tocado fica marcado nos toques seguintes do mesmo turno. Arrastar a partir de um botão seu sempre joga esse botão, mesmo com outro marcado, e passa a marcá-lo. Enquanto você puxa, uma linha tracejada liga o ponto onde o dedo começou até onde ele está.
-- **A força** aparece no tamanho e na cor do elástico atrás do botão, do verde (fraco) ao vermelho (forte). A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Se for um botão do adversário, o contorno fica vermelho, porque seria falta. Para desistir, volte o dedo até perto de onde começou e solte.
+- **A força** aparece no tamanho e na cor do elástico atrás do botão, do verde (fraco) ao vermelho (forte). A linha pontilhada mostra até onde ele iria sozinho e em quem bate primeiro. Se for um botão do adversário, o contorno fica vermelho, porque seria falta. Para desistir, volte o dedo até perto de onde começou e solte, ou toque com outro dedo na tela (no computador, clique com o botão direito).
 - **A vez:** se o botão jogado tocar na bola, você joga de novo, com qualquer botão, até **3 toques**. Depois do terceiro, ou se o botão não tocar na bola, passa a vez.
 - **Falta:** se o botão bater primeiro num botão do adversário, antes da bola, passa a vez.
 - **O goleiro** é uma caixinha que se joga como os botões, mas que não sai da pequena área.
+- **Movimento extra do goleiro:** quando o goleiro chuta a bola e o turno continua, ele ganha um movimento extra, para voltar para o gol. É a próxima vez que ele for jogado no mesmo turno: não conta como toque e não passa a vez, mesmo sem tocar na bola. O turno não espera por ele: se o terceiro toque acontecer antes, ou se o próprio goleiro chutar no terceiro toque, não há movimento extra. A mensagem avisa quando ele está valendo.
 - **A pequena área é do goleiro:** antes de começar cada turno, os botões de linha dos dois times que estiverem nela, mesmo que só encostando, saem para a frente ou para o lado, o que for mais perto, até um lugar livre. Eles deslizam até lá em meio segundo.
-- **A formação:** os dois zagueiros ficam juntos, na linha da grande área, e os meias mais à frente e por dentro. Assim, o chute direto logo depois da saída quase sempre bate em alguém: só uns 4% dos chutes retos de longe passam.
+- **A formação:** os dois zagueiros ficam juntos, na linha da grande área, e os meias mais à frente e por dentro. Assim, o chute direto logo depois da saída quase sempre bate em alguém. Para nenhuma saída ser igual à outra, cada botão começa um pouco fora do lugar (até 1,5 cm, e o goleiro até 2 cm para os lados), e quem dá a saída fica num ponto sorteado em volta da bola, de 20 graus para um lado a 20 para o outro.
 - **O campo** é cercado por uma mureta: a bola não sai, bate e volta. Os botões não entram no gol.
 - **Gol** é quando a bola passa inteira da linha. Gol contra vale para o adversário. Depois do gol, os times voltam para o meio, e a saída é de quem sofreu. A primeira saída alterna a cada partida.
 
@@ -39,6 +40,7 @@ O campo não cabe inteiro no celular com botões de um tamanho bom para o dedo, 
 - Com **dois dedos**, arraste o campo para ver outra parte, e aproxime ou afaste. No computador, arraste com o botão direito do mouse e use a rodinha ou os botões − e +.
 - Sem nenhum botão marcado, ou enquanto as peças rolam, um dedo fora dos botões também arrasta o campo.
 - Durante a jogada, a vista acompanha a bola (ou o botão, se ele não tocou nela). Arrastar no meio da jogada desliga isso até a próxima.
+- Para desistir de um chute no meio do arrasto, toque com um segundo dedo (que passa a mexer na vista) ou, no computador, clique com o botão direito.
 
 Em **Regras**, no fim, há a opção de esconder a linha que mostra para onde a bola (ou a peça atingida) vai depois do choque, para quem quiser mirar só no olho.
 
@@ -52,6 +54,7 @@ As regras foram escolhidas para começar simples. Podem mudar:
 - **Falta:** hoje ela só passa a vez. Poderia dar um tiro livre a quem sofreu.
 - **Mureta:** não há lateral nem escanteio; a bola volta para o campo.
 - **Goleiro:** hoje ele só se mexe quando o dono o joga. No jogo de verdade, quem defende pode ajeitar o goleiro antes do chute ("pode chutar?").
+- **O movimento extra do goleiro** não é julgado: pode tocar na bola ou bater num adversário sem ser falta, e não conta toque. Só o gol vale, mesmo gol contra. Cada chute do goleiro que não acaba o turno dá um movimento novo.
 - **Chute a gol de qualquer lugar:** não há exigência de passar do meio-campo.
 
 ## Como o código funciona
@@ -79,6 +82,7 @@ O computador testa jogadas na mesma física do campo, numa cópia das peças, e 
 - **Bola no gol ou para os lados:** para cada peça dele que alcança a bola, ele calcula onde ela tem que encostar para mandar a bola para um ponto do gol, ou numa direção em volta, para driblar quem está na frente. Cada uma vai com algumas forças. O goleiro só sai para a bola quando ela está perto do gol.
 - **De raspão:** toques de lado na bola, que a tiram dos cantos e de perto da mureta. Sem eles, a bola presa num canto ficava lá por centenas de jogadas, porque mandá-la para o gol pediria encostar por trás dela, fora do campo.
 - **Ajeitar a defesa:** pôr um botão entre a bola e o gol dele, ou o goleiro na altura da bola, com a força exata para parar lá (a conta inversa de `alcance()`).
+- **Movimento extra do goleiro:** quando ganha um, ele o usa logo, antes de qualquer outra jogada, para pôr o goleiro na frente do gol, na altura da bola (`voltaDoGoleiro()`). Se o goleiro já está lá, deixa o movimento sem usar e não joga o goleiro, para não gastar o movimento sem querer.
 
 A nota soma quanto a bola avançou e, se ele continua jogando, a chance de gol que fica: um botão dele perto e atrás da bola, na direção do gol, com o caminho aberto. Se a vez passa, ele desconta a chance que deixa para o adversário e a bola perto do gol dele. Gol vale tudo, e falta desconta. Depois, as melhores jogadas são testadas de novo com o erro dele, e ele fica com a que perdoa mais. Por fim, ele erra a mira e a força ao jogar, por um sorteio com distribuição normal.
 
@@ -99,7 +103,7 @@ O campo é um `<canvas>` 2D, desenhado inteiro a cada quadro com a transformaç�
 A sala e a ligação entre os aparelhos são as mesmas da Sinuca e do Jogo do Pontinho: o [conexao.js](../comum/conexao.js), na pasta `comum`, conversa com o [servidor de salas](../servidor), que só apresenta um celular ao outro. Depois, as mensagens vão direto de um ao outro, por WebRTC. O que é do futebol está em [doisCelulares.js](doisCelulares.js).
 
 - **Jogada:** como a física é determinística, quem joga manda o campo de antes e o peteleco (o botão, a direção e a força), e o outro roda a mesma física e vê as peças andarem. Junto vai o campo de depois, que quem jogou calcula na hora, numa cópia, com `simularAteParar()`: os mesmos passos de `quadro()` e as mesmas regras de `concluirJogada()` (placar, vez, marcado e os botões que saem da pequena área). Ele é o que vale: quando as peças param no outro celular, o campo fica igual a ele, o que corrigiria uma diferença se algum dia as contas não batessem. Nos testes entre o Chromium e o Firefox e entre o Chromium e o WebKit, com 40 jogadas sorteadas em cada, os dois campos terminaram iguais em todas, sem precisar de correção.
-- **Depois do gol,** cada celular espera os 2 segundos da comemoração e põe os times no meio sozinho; é a mesma conta nos dois.
+- **Depois do gol,** cada celular espera os 2 segundos da comemoração e põe os times no meio sozinho; é a mesma conta nos dois. Os lugares sorteados da saída saem de `sortear()`, um gerador com a semente guardada na partida (`partida.semente`), feito só de contas com inteiros, e o giro de quem sai usa cos e sen calculados com `+ - * /` (o ângulo é 2·atan(u)). Assim, o sorteio dá o mesmo nos dois celulares.
 - **Mira:** a cada 80 ms, se algo mudou, vai o botão marcado e, enquanto o dedo puxa, o botão, a direção e a força. O outro desenha o elástico como o do computador.
 - **Versões:** cada mudança (partida nova ou jogada) aumenta um número de versão. Quem recebe uma versão menor que a sua a ignora; num empate, vale a de quem criou a sala. Ao se ligarem, de novo ou pela primeira vez, os dois mandam o campo que têm, e quem ficou para trás se atualiza. Uma jogada que chega com a anterior ainda rolando larga a anterior e começa do campo que veio.
 - **Mensagens:** a nota do gol marca o time (`{gol:1}`, `{para:0}`), e `escrever()` a completa na hora de mostrar, do ponto de vista de cada aparelho.
