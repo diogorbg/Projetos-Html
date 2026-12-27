@@ -64,6 +64,24 @@
       background-color: #282828;
     }
 
+    #oponente[hidden],
+    #botaoSala[hidden] {
+      display: none;
+    }
+
+    /* Em dois celulares, no lugar do seletor do adversário */
+    #botaoSala {
+      padding: 4px 12px;
+      font: inherit;
+      font-weight: bold;
+      color: black;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #ffc107;
+      touch-action: manipulation;
+    }
+
     #placar {
       display: flex;
       align-items: center;
@@ -95,6 +113,11 @@
     .nome {
       font-weight: bold;
       color: white;
+    }
+
+    /* O adversário sem ligação, em dois celulares */
+    .lado.longe .nome {
+      color: #9e9e9e;
     }
 
     .gols {
@@ -212,6 +235,7 @@
 
     #oponente:focus-visible,
     #meta:focus-visible,
+    #botaoSala:focus-visible,
     #telaCheia:focus-visible,
     #zoom button:focus-visible,
     #botoes button:focus-visible,
@@ -293,6 +317,107 @@
       cursor: pointer;
     }
 
+    /* ------------------------------------------------------ Dois celulares */
+    #janelaSala {
+      width: min(400px, calc(100% - 24px));
+    }
+
+    #janelaSala form {
+      margin: 0;
+      text-align: left;
+    }
+
+    #janelaSala .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    #janelaSala h2 {
+      margin: 0;
+    }
+
+    #janelaSala .fechar {
+      width: 44px;
+      margin: -8px -8px -8px 0;
+      padding: 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    #janelaSala .principal {
+      color: black;
+      font-weight: bold;
+      background-color: #ffc107;
+    }
+
+    #escolherSala,
+    #salaAberta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    #escolherSala[hidden],
+    #salaAberta[hidden],
+    #janelaSala button[hidden],
+    #qr[hidden] {
+      display: none;
+    }
+
+    #janelaSala p {
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    #janelaSala p:empty {
+      display: none;
+    }
+
+    .entrada {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .entrada button {
+      padding: 0 20px;
+    }
+
+    #codigo {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      font: bold 1.3em monospace;
+      letter-spacing: 0.3em;
+      text-align: center;
+      text-transform: uppercase;
+      color: white;
+      border: 2px solid #757575;
+      border-radius: 5px;
+      background-color: #363636;
+      /* Sem isto, o Safari não deixa digitar, por causa do user-select do body */
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    #codigoSala {
+      font: bold 2.6em monospace;
+      letter-spacing: 0.2em;
+      text-indent: 0.2em;
+      text-align: center;
+      color: white;
+    }
+
+    #qr {
+      justify-self: center;
+      width: min(220px, 100%);
+      border-radius: 8px;
+      background-color: white;
+    }
+
     /* Celular em pé: placar e botões mais compactos */
     @media (max-width: 640px) {
       body {
@@ -371,6 +496,7 @@
   <header>
     <div id="seletores">
       <select id="oponente" aria-label="Adversário"></select>
+      <button id="botaoSala" hidden>Sala</button>
       <select id="meta" aria-label="Até quantos gols"></select>
     </div>
     <div id="placar">
@@ -416,6 +542,9 @@
     <h3>Contra o computador</h3>
     <p>No seletor de adversário, escolha jogar a dois ou contra o computador, que joga com o Vermelho, nos níveis fácil, médio ou difícil. Na vez dele, você vê o elástico dele puxando antes da jogada.</p>
 
+    <h3>Em dois celulares</h3>
+    <p>No mesmo seletor, escolha <b>Dois celulares</b> e toque em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra o Futebol de Botão, escolha Dois celulares e digite o código. Quem cria a sala joga com o Azul e dá a primeira saída; quem entra joga com o Vermelho. Cada um vê o campo com o próprio gol embaixo. Na vez do outro, dá para ver o elástico dele puxando. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
+
     <h3>A vez</h3>
     <ul>
       <li>Se o botão que você jogou tocar na bola, você joga de novo, com qualquer botão, até <b>3 toques</b>. Depois do terceiro, passa a vez.</li>
@@ -445,6 +574,36 @@
     <form method="dialog"><button>Entendi</button></form>
   </dialog>
 
+  <dialog id="janelaSala" aria-labelledby="tituloSala">
+    <form>
+      <div class="topo">
+        <h2 id="tituloSala">Dois celulares</h2>
+        <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
+      </div>
+      <div id="escolherSala">
+        <p id="erroSala" role="alert"></p>
+        <button type="button" id="criarSala" class="principal">Criar sala</button>
+        <button type="button" id="voltarSala"></button>
+        <div>
+          <label for="codigo">Ou digite o código que aparece no outro celular:</label>
+          <div class="entrada">
+            <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button id="entrar">Entrar</button>
+          </div>
+        </div>
+      </div>
+      <div id="salaAberta">
+        <output id="codigoSala" aria-label="Código da sala"></output>
+        <svg id="qr" role="img" aria-label="QR code com o link da sala"><path /></svg>
+        <p id="avisoSala" role="status"></p>
+        <button type="button" id="sairSala"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../comum/qrCode.js"></script>
+  <script src="../comum/conexao.js"></script>
+  <script src="doisCelulares.js"></script>
   <script>
     const $ = id => document.getElementById(id);
 
@@ -747,7 +906,8 @@
       if (sim.gol !== null) {
         const marcou = 1 - sim.gol;
         p.placar[marcou]++;
-        p.nota = marcou === time ? `Gol do ${nomeDe(marcou)}!` : `Gol contra! Ponto do ${nomeDe(marcou)}.`;
+        // A nota marca o time, e escrever() a completa do ponto de vista de cada aparelho
+        p.nota = marcou === time ? `{gol:${marcou}}` : `Gol contra! Ponto {para:${marcou}}.`;
         p.toques = 0;
         if (p.meta && p.placar[marcou] >= p.meta) {
           p.fim = { vencedor: marcou };
@@ -758,7 +918,7 @@
         p.arrumar = true;
         return;
       }
-      const primeira = sim.primeira === null ? null : pecas[sim.primeira];
+      const primeira = sim.primeira === null ? null : sim.pecas[sim.primeira];
       if (primeira && primeira.time === outro) {
         p.nota = 'Falta: bateu no adversário antes da bola.';
         p.vez = outro;
@@ -781,7 +941,7 @@
     // Antes de cada turno, os botões de linha dos dois times que tocam numa pequena área saem
     // dela: para a frente ou para o lado, o que for mais perto, até um lugar livre. O goleiro
     // e a bola ficam onde estão. Devolve as peças movidas, com de onde saíram.
-    function tirarDaPequenaArea() {
+    function tirarDaPequenaArea(pecas) {
       const movidos = [], meia = PEQ_LARG / 2, folga = 0.3;
       const livre = (p, x, y) => {
         if (y < p.r || y > A - p.r || x < p.r || x > L - p.r) return false;
@@ -825,15 +985,20 @@
     function textoDaVez() {
       const p = partida;
       if (p.fim) {
-        const v = p.fim.vencedor;
-        if (contraComputador()) return v === COMPUTADOR ? `O computador venceu por ${p.placar[v]} × ${p.placar[1 - v]}.` : `Você venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
-        return `O ${NOMES[v]} venceu por ${p.placar[v]} × ${p.placar[1 - v]}!`;
+        const v = p.fim.vencedor, placar = `${p.placar[v]} × ${p.placar[1 - v]}`;
+        if (emSala()) return euSou(v) ? `Você venceu por ${placar}!` : `O adversário venceu por ${placar}.`;
+        if (contraComputador()) return v === COMPUTADOR ? `O computador venceu por ${placar}.` : `Você venceu por ${placar}!`;
+        return `O ${NOMES[v]} venceu por ${placar}!`;
       }
       if (fase === 'gol' || fase === 'rolando') return '';
       const dica = p.jogadas > 0 ? '' : marcada() ? ' Puxe em qualquer parte da tela e solte.' : ' Puxe um botão seu para trás e solte.';
-      if (vezDoComputador()) {
-        const toque = p.toques > 0 ? `, toque ${p.toques + 1} de ${MAX_TOQUES}` : '';
-        return (p.saida ? 'Saída do computador.' : `Vez do computador${toque}.`) + ' Ele está pensando…';
+      const toque = p.toques > 0 ? `, toque ${p.toques + 1} de ${MAX_TOQUES}` : '';
+      if (vezDoComputador()) return (p.saida ? 'Saída do computador.' : `Vez do computador${toque}.`) + ' Ele está pensando…';
+      if (emSala()) {
+        const cor = p.jogadas > 0 ? '' : ` Você é o ${NOMES[sala.lugar]}.`;
+        if (minhaVez()) return (p.saida ? 'Sua saída.' : p.toques > 0 ? `Você joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` : 'Sua vez.') + cor + dica;
+        if (!conectado()) return 'Esperando o outro celular voltar…';
+        return (p.saida ? 'Saída do adversário.' : `Vez do adversário${toque}.`) + cor;
       }
       if (p.saida) return `Saída do ${nomeDe(p.vez)}.` + dica;
       if (p.toques > 0) return `${nomeDe(p.vez)} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + dica;
@@ -858,7 +1023,9 @@
     // Uma partida guardada com outras medidas ou regras não serve mais
     const CHAVE_CAMPO = [L, A, GOL, RBOTAO, RB, 'r1'].join('x');
 
+    // Em dois celulares, a partida fica na sala, e a deste aparelho espera a volta
     function salvarPartida() {
+      if (emSala()) return guardarCampo();
       salvar('partida', JSON.stringify({ campo: CHAVE_CAMPO, partida, pecas: pecas.map(p => [p.x, p.y]) }));
     }
 
@@ -909,29 +1076,36 @@
       c.y = lim(c.y, m.y, -MARGEM, A + MARGEM);
     }
 
+    // Em dois celulares, quem joga com o Vermelho vê o campo girado meia volta, com o gol dele
+    // embaixo (em pé) ou à esquerda (deitado): g é -1, e não 1
+    const sentidoDaVista = () => emSala() && sala.lugar === 1 ? -1 : 1;
+
     function usarCamera(c) {
-      const k = s * dpr;
-      if (emPe) c.setTransform(0, -k, k, 0, (W / 2 - cam.y * s) * dpr, (H / 2 + cam.x * s) * dpr);
-      else c.setTransform(k, 0, 0, k, (W / 2 - cam.x * s) * dpr, (H / 2 - cam.y * s) * dpr);
+      const g = sentidoDaVista(), k = g * s * dpr;
+      if (emPe) c.setTransform(0, -k, k, 0, (W / 2 - g * cam.y * s) * dpr, (H / 2 + g * cam.x * s) * dpr);
+      else c.setTransform(k, 0, 0, k, (W / 2 - g * cam.x * s) * dpr, (H / 2 - g * cam.y * s) * dpr);
     }
 
     // Um ponto da tela (em px, a partir do canto do campo) no campo, e um deslocamento na tela no campo
     function noMundo(sx, sy) {
-      return emPe ? { x: cam.x - (sy - H / 2) / s, y: cam.y + (sx - W / 2) / s } : { x: cam.x + (sx - W / 2) / s, y: cam.y + (sy - H / 2) / s };
+      const g = sentidoDaVista() / s;
+      return emPe ? { x: cam.x - (sy - H / 2) * g, y: cam.y + (sx - W / 2) * g } : { x: cam.x + (sx - W / 2) * g, y: cam.y + (sy - H / 2) * g };
     }
 
     function vetorNoMundo(dsx, dsy) {
-      return emPe ? { x: -dsy / s, y: dsx / s } : { x: dsx / s, y: dsy / s };
+      const g = sentidoDaVista() / s;
+      return emPe ? { x: -dsy * g, y: dsx * g } : { x: dsx * g, y: dsy * g };
     }
 
     // Move a vista para o ponto p do campo ficar embaixo do ponto (sx, sy) da tela
     function fixarPonto(p, sx, sy) {
+      const g = sentidoDaVista() / s;
       if (emPe) {
-        cam.y = p.y - (sx - W / 2) / s;
-        cam.x = p.x + (sy - H / 2) / s;
+        cam.y = p.y - (sx - W / 2) * g;
+        cam.x = p.x + (sy - H / 2) * g;
       } else {
-        cam.x = p.x - (sx - W / 2) / s;
-        cam.y = p.y - (sy - H / 2) / s;
+        cam.x = p.x - (sx - W / 2) * g;
+        cam.y = p.y - (sy - H / 2) * g;
       }
       limitarCamera(cam);
     }
@@ -1101,7 +1275,8 @@
 
     // A luz vem do alto e da esquerda da tela; no campo, isso depende de como ele está virado
     function luz() {
-      return emPe ? { x: 0.7, y: -0.7 } : { x: -0.7, y: -0.7 };
+      const g = 0.7 * sentidoDaVista();
+      return emPe ? { x: g, y: -g } : { x: -g, y: -g };
     }
 
     function desenharPeca(c, p, l) {
@@ -1151,7 +1326,7 @@
     // Os botões da vez ganham um anel tracejado; o marcado, o que vai ser jogado, um anel amarelo
     function desenharAneis() {
       const g = miraAtual();
-      const m = g ? g.peca : vezDoComputador() ? null : marcada();
+      const m = g ? g.peca : vezDoComputador() ? null : vezDoOutroCelular() ? pecas[marcadaDeFora] ?? null : marcada();
       ctx.lineWidth = 0.3;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
       ctx.setLineDash([0.9, 0.7]);
@@ -1204,10 +1379,11 @@
       return `hsl(${Math.round(120 * (1 - forca))}, 90%, 55%)`;
     }
 
-    // A mira na tela: a do dedo do jogador ou a do computador
+    // A mira na tela: a do dedo do jogador, a do computador ou a do outro celular
     function miraAtual() {
       if (fase !== 'mirando') return null;
       if (miraDoComputador) return miraDoComputador;
+      if (vezDoOutroCelular()) return miraDeFora;
       return gesto && gesto.tipo === 'puxar' ? gesto : null;
     }
 
@@ -1343,7 +1519,8 @@
     let timerGol = 0;
 
     function petelecar(peca, dx, dy, forca) {
-      sim = { pecas, jogada: peca.i, primeira: null, tocouBola: false, gol: null, eventos: [], passos: 0 };
+      enviarJogada({ i: peca.i, dx, dy, forca }); // em dois celulares, para o outro ver
+      sim = novaSimulacao(pecas, peca.i);
       aplicarPeteleco(peca, { dx, dy, forca });
       tocarSom('peteleco', 0.3 + forca);
       partida.nota = '';
@@ -1353,28 +1530,55 @@
       atualizarTudo();
     }
 
-    function fimDaJogada() {
+    const novaSimulacao = (lista, i) => ({ pecas: lista, jogada: i, primeira: null, tocouBola: false, gol: null, eventos: [], passos: 0 });
+
+    // As regras depois que as peças param: o placar, a vez e o marcado, e os botões que saem da
+    // pequena área (devolvidos, com de onde saíram). Mexe em partida e pecas.
+    function concluirJogada(sim) {
       // Se a trava de segurança parou o campo, as peças param onde estão
       for (const p of pecas) p.vx = p.vy = p.wx = p.wy = 0;
       const vez = partida.vez;
       avaliarJogada(sim);
-      sim = null;
       // No mesmo turno, o botão marcado continua marcado; turno novo começa sem marcado
       const turnoNovo = partida.vez !== vez || partida.arrumar;
       if (turnoNovo) partida.marcadas = [null, null];
-      let movidos = [];
+      return turnoNovo && !partida.fim && !partida.arrumar ? tirarDaPequenaArea(pecas) : [];
+    }
+
+    // A jogada inteira, de uma vez, numa cópia da partida e das peças: como o campo fica quando
+    // tudo para, com os mesmos passos que quadro() dá (em dois celulares, quem joga manda isto)
+    function simularAteParar(j) {
+      const guardada = { partida, pecas };
+      partida = JSON.parse(JSON.stringify(partida));
+      pecas = pecas.map(p => Object.assign({}, p));
+      try {
+        const s = novaSimulacao(pecas, j.i);
+        aplicarPeteleco(pecas[j.i], j);
+        while (true) {
+          s.passos++;
+          if (!passo(s) || s.passos > MAX_PASSOS) break;
+          if (s.eventos.length > 100) s.eventos.length = 0;
+        }
+        concluirJogada(s);
+        return { partida, pecas };
+      } finally {
+        ({ partida, pecas } = guardada);
+      }
+    }
+
+    function fimDaJogada() {
+      const movidos = concluirJogada(sim);
+      sim = null;
+      depoisDaJogada(); // a jogada do outro celular: vale o campo que ele mandou
       if (partida.fim) fase = 'fim';
       else if (partida.arrumar) {
         fase = 'gol';
         timerGol = setTimeout(voltarParaOMeio, 2000);
-      } else {
-        fase = 'mirando';
-        if (turnoNovo) movidos = tirarDaPequenaArea();
-      }
+      } else fase = 'mirando';
       if (seguir) enquadrar(pecas[0].x, pecas[0].y, 0.55);
       salvarPartida();
       // Salvo já no lugar novo; a tela mostra os botões deslizando até lá
-      if (movidos.length) {
+      if (movidos.length && fase === 'mirando') {
         arrumando = { t0: 0, movidos: movidos.map(m => ({ ...m, x1: m.p.x, y1: m.p.y })) };
         for (const m of movidos) {
           m.p.x = m.x0;
@@ -1436,7 +1640,7 @@
     const dedos = new Map();
     let gesto = null;
 
-    const podeJogar = () => fase === 'mirando' && !partida.fim && !vezDoComputador();
+    const podeJogar = () => fase === 'mirando' && !partida.fim && !vezDeOutro();
 
     // O botão marcado do time da vez, ou null
     function marcada() {
@@ -1633,6 +1837,7 @@
     const COMPUTADOR = 1;
     const OPONENTES = [
       { id: 'humano', nome: '2 jogadores' },
+      { id: 'doisCelulares', nome: 'Dois celulares' },   // abre a janela da sala (doisCelulares.js)
       { id: 'facil', nome: 'Computador · fácil' },
       { id: 'medio', nome: 'Computador · médio' },
       { id: 'dificil', nome: 'Computador · difícil' },
@@ -1665,6 +1870,22 @@
     const contraComputador = () => !!partida && !!NIVEIS[partida.oponente];
     const vezDoComputador = () => contraComputador() && !partida.fim && partida.vez === COMPUTADOR;
     const nomeDe = t => t === COMPUTADOR && contraComputador() ? 'Computador' : NOMES[t];
+    // Em dois celulares (veja doisCelulares.js), cada um é "Você", e o outro, "Adversário"
+    const vezDoOutroCelular = () => emSala() && !partida.fim && !minhaVez();
+    // O dedo só joga na vez de quem está neste aparelho
+    const vezDeOutro = () => vezDoComputador() || vezDoOutroCelular();
+
+    function nomeNoPlacar(t) {
+      if (emSala()) return euSou(t) ? 'Você' : conectado() ? 'Adversário' : 'Reconectando…';
+      return nomeDe(t);
+    }
+
+    // As notas marcam os times ({gol:1}, {para:0}), e cada aparelho as escreve do seu ponto de vista
+    function escrever(texto) {
+      return texto
+        .replace(/\{gol:(\d)\}/g, (_, t) => emSala() ? (euSou(+t) ? 'Gol! Você marcou.' : 'Gol do adversário!') : `Gol do ${nomeDe(+t)}!`)
+        .replace(/\{para:(\d)\}/g, (_, t) => emSala() ? (euSou(+t) ? 'para você' : 'para o adversário') : `para o ${nomeDe(+t)}`);
+    }
 
     let turnoDoComputador = 0;               // muda a cada partida nova, para largar o que ele fazia
     let computadorJogando = false;
@@ -1919,13 +2140,18 @@
     }
 
     // ==================================================================== Placar e aviso
-    function atualizarTudo() {
+    function atualizarPlacar() {
       for (const t of [0, 1]) {
         $('gols' + t).textContent = partida.placar[t];
         $('lado' + t).classList.toggle('vez', !partida.fim && partida.vez === t);
+        $('lado' + t).classList.toggle('longe', emSala() && !euSou(t) && !conectado());
+        $('lado' + t).querySelector('.nome').textContent = nomeNoPlacar(t);
       }
-      $('lado1').querySelector('.nome').textContent = nomeDe(1);
-      const texto = fase === 'rolando' ? '' : [partida.nota, textoDaVez()].filter(Boolean).join(' ');
+    }
+
+    function atualizarTudo() {
+      atualizarPlacar();
+      const texto = fase === 'rolando' ? '' : [escrever(partida.nota), textoDaVez()].filter(Boolean).join(' ');
       $('mensagem').textContent = texto;
       $('acao').hidden = !partida.fim;
       pedirQuadro();
@@ -1942,28 +2168,70 @@
       dedos.clear();
       alvoCam = null;
       golAte = 0;
+      jogadaDeFora = false;
+      miraDeFora = null;
+      marcadaDeFora = null;
     }
 
     // quemSai: sem ele, alterna com a partida anterior
     function novaPartida(quemSai = partida ? 1 - partida.quemSaiu : 0) {
       pararTudo();
-      partida = { meta: Number($('meta').value), oponente: $('oponente').value, placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0, marcadas: [null, null] };
+      const oponente = emSala() ? 'humano' : $('oponente').value;
+      partida = { meta: Number($('meta').value), oponente, placar: [0, 0], vez: quemSai, quemSaiu: quemSai, toques: 0, saida: true, fim: null, nota: '', arrumar: false, jogadas: 0, marcadas: [null, null] };
       arrumarSaida(quemSai);
       fase = 'mirando';
       alvoCam = { x: L / 2, y: A / 2 };
       limitarCamera(alvoCam);
+      if (emSala()) sala.versao++;
       salvarPartida();
       atualizarTudo();
+      enviarEstado();
     }
 
+    // Em dois celulares, começar outra partida no meio acaba com a dos dois
+    function podeRecomecar() {
+      return !emSala() || partida.fim || partida.jogadas === 0 ||
+        confirm('Começar outra partida? A de agora acaba também no outro celular.');
+    }
+
+    function pedirNovaPartida() {
+      if (podeRecomecar()) novaPartida();
+    }
+
+    const metaSalva = () => ['3', '5', '10', '0'].includes(ler('meta')) ? ler('meta') : '3';
+    const oponenteSalvo = () => OPONENTES.some(o => o.id === ler('oponente') && o.id !== 'doisCelulares') ? ler('oponente') : 'humano';
+
     function trocarOponente() {
+      if ($('oponente').value === 'doisCelulares') return abrirJanelaSala();
       salvar('oponente', $('oponente').value);
       novaPartida(0);
     }
 
     function trocarMeta() {
-      salvar('meta', $('meta').value);
+      if (!podeRecomecar()) {
+        $('meta').value = String(partida.meta);
+        return;
+      }
+      if (!emSala()) salvar('meta', $('meta').value);
       novaPartida();
+    }
+
+    // A partida deste aparelho, guardada; sem ela, uma nova
+    function abrirPartidaLocal() {
+      pararTudo();
+      $('oponente').value = oponenteSalvo();
+      $('meta').value = metaSalva();
+      if (!carregarPartida()) return novaPartida(0);
+      $('meta').value = String(partida.meta);
+      $('oponente').value = partida.oponente;
+      if (partida.arrumar) {
+        arrumarSaida(partida.vez);
+        partida.arrumar = false;
+      }
+      fase = partida.fim ? 'fim' : 'mirando';
+      cam = { x: pecas[0].x, y: pecas[0].y };
+      limitarCamera(cam);
+      atualizarTudo();
     }
 
     // ---------------------------------------------------------------- Tela cheia
@@ -1991,28 +2259,21 @@
       opcao.textContent = texto;
       $('meta').appendChild(opcao);
     }
-    $('meta').value = ['3', '5', '10', '0'].includes(ler('meta')) ? ler('meta') : '3';
+    $('meta').value = metaSalva();
     $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
 
     for (const o of OPONENTES) {
+      if (o.id === 'doisCelulares' && !SERVIDOR) continue;
       const opcao = document.createElement('option');
       opcao.value = o.id;
       opcao.textContent = o.nome;
       $('oponente').appendChild(opcao);
     }
-    $('oponente').value = OPONENTES.some(o => o.id === ler('oponente')) ? ler('oponente') : 'humano';
+    $('oponente').value = oponenteSalvo();
 
-    if (carregarPartida()) {
-      $('meta').value = String(partida.meta);
-      $('oponente').value = partida.oponente;
-      if (partida.arrumar) {
-        arrumarSaida(partida.vez);
-        partida.arrumar = false;
-      }
-      fase = partida.fim ? 'fim' : 'mirando';
-      cam = { x: pecas[0].x, y: pecas[0].y };
-      atualizarTudo();
-    } else novaPartida(0);
+    // Se a página foi recarregada com a sala aberta, a partida é a da sala
+    if (!prepararDoisCelulares()) abrirPartidaLocal();
+    iniciarSala();
     ajustarTela();
     if (alvoCam) {
       cam = alvoCam;
@@ -2042,8 +2303,8 @@
       mostrarDirecao = evento.target.checked;
       salvar('direcao', mostrarDirecao ? 'sim' : 'nao');
     });
-    $('nova').addEventListener('click', () => novaPartida());
-    $('acao').addEventListener('click', () => novaPartida());
+    $('nova').addEventListener('click', pedirNovaPartida);
+    $('acao').addEventListener('click', pedirNovaPartida);
     $('meta').addEventListener('change', trocarMeta);
     $('oponente').addEventListener('change', trocarOponente);
 

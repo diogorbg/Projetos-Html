@@ -1,6 +1,6 @@
 # Futebol de Botão
 
-Futebol de botão para dois jogadores no mesmo aparelho, ou contra o computador em três níveis, com 5 botões e um goleiro em cada time. Funciona direto no navegador, sem propagandas nem microtransações.
+Futebol de botão para dois jogadores no mesmo aparelho, em dois celulares, ou contra o computador em três níveis, com 5 botões e um goleiro em cada time. Funciona direto no navegador, sem propagandas nem microtransações.
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/futebolBotao/futebolBotao.html)**
 
@@ -24,6 +24,14 @@ O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Ve
 
 No seletor de adversário, escolha **2 jogadores** ou **Computador**, nos níveis fácil, médio ou difícil. O computador joga com o Vermelho; na vez dele, a tela mostra o elástico dele puxando, com a mesma mira que você vê. Na vez dele, um dedo só arrasta o campo.
 
+### Em dois celulares
+
+No seletor de adversário, escolha **Dois celulares** e toque em **Criar sala**. No outro celular, aponte a câmera para o QR code, ou abra o Futebol de Botão, escolha Dois celulares e digite o código de 4 letras. Quem cria a sala joga com o Azul e dá a primeira saída; quem entra joga com o Vermelho. A meta de gols é a de quem criou, e os dois podem trocá-la depois, o que começa outra partida.
+
+Cada um vê o campo com o **próprio gol embaixo** (ou à esquerda, com o celular deitado): no celular do Vermelho, o campo aparece girado meia volta. Na vez do outro, dá para ver o anel do botão que ele marcou e o elástico dele puxando, e a vista vai até o botão que ele começa a puxar. Um dedo só arrasta o campo. Cada celular escreve as mensagens do seu ponto de vista ("Sua vez", "Gol do adversário!"), e o placar mostra "Você" e "Adversário" com a cor de cada um. Se a ligação cair, o adversário aparece como "Reconectando…", e a partida continua de onde parou quando os celulares se acharem de novo. Recarregar a página também volta para a sala. Começar outra partida no meio pede confirmação, porque acaba com a dos dois. A partida que estava no aparelho antes de entrar na sala fica guardada e volta ao sair.
+
+Funciona melhor no mesmo Wi-Fi. Fora dele, algumas redes de celular não deixam um aparelho falar direto com o outro, e a janela da sala avisa.
+
 ### Na tela
 
 O campo não cabe inteiro no celular com botões de um tamanho bom para o dedo, e uma jogada não vai muito longe. Por isso a tela mostra um pedaço do campo:
@@ -34,7 +42,7 @@ O campo não cabe inteiro no celular com botões de um tamanho bom para o dedo, 
 
 Em **Regras**, no fim, há a opção de esconder a linha que mostra para onde a bola (ou a peça atingida) vai depois do choque, para quem quiser mirar só no olho.
 
-Com a tela em pé, o campo também fica em pé. A partida e o zoom ficam salvos no navegador,.
+Com a tela em pé, o campo também fica em pé. A partida e o zoom ficam salvos no navegador.
 
 ## A revisar
 
@@ -48,11 +56,11 @@ As regras foram escolhidas para começar simples. Podem mudar:
 
 ## Como o código funciona
 
-O jogo está em [futebolBotao.html](futebolBotao.html), sem dependências: basta abrir no navegador.
+O jogo está em [futebolBotao.html](futebolBotao.html), sem dependências: basta abrir no navegador. Só o jogo em dois celulares usa outros arquivos: o [doisCelulares.js](doisCelulares.js), desta pasta, e o `conexao.js` e o `qrCode.js`, da pasta [comum](../comum).
 
 ### Física
 
-É a física da [Sinuca](../sinuca/README.md), adaptada: passos fixos de 1/600 s, só com `+ - * /` e `Math.sqrt`, para a mesma jogada terminar sempre igual em qualquer navegador. Isso foi conferido no Chromium, no Firefox e no WebKit (Safari), com 60 petelecos sorteados seguidos. É o que vai permitir jogar em dois celulares mandando só a jogada, como na sinuca.
+É a física da [Sinuca](../sinuca/README.md), adaptada: passos fixos de 1/600 s, só com `+ - * /` e `Math.sqrt`, para a mesma jogada terminar sempre igual em qualquer navegador. Isso foi conferido no Chromium, no Firefox e no WebKit (Safari), com 60 petelecos sorteados seguidos. É o que permite jogar em dois celulares mandando só a jogada, como na sinuca.
 
 O que mudou em relação à sinuca:
 
@@ -85,3 +93,15 @@ Em partidas de computador contra computador até 3 gols, o difícil ganhou todas
 ### Desenho e vista
 
 O campo é um `<canvas>` 2D, desenhado inteiro a cada quadro com a transformação da vista (são só retângulos, linhas e 13 peças). Assim, o zoom fica nítido em qualquer escala, e a pinça não precisa de nada especial. A vista é o centro `cam` e a escala `s`, em pixels por centímetro; em pé, o campo gira 90°. A escala padrão mostra 66 cm no lado menor da tela, o que deixa o botão com uns 30 px no celular. O jogo só pede quadros enquanto algo se mexe; parado, não gasta bateria.
+
+### Dois celulares
+
+A sala e a ligação entre os aparelhos são as mesmas da Sinuca e do Jogo do Pontinho: o [conexao.js](../comum/conexao.js), na pasta `comum`, conversa com o [servidor de salas](../servidor), que só apresenta um celular ao outro. Depois, as mensagens vão direto de um ao outro, por WebRTC. O que é do futebol está em [doisCelulares.js](doisCelulares.js).
+
+- **Jogada:** como a física é determinística, quem joga manda o campo de antes e o peteleco (o botão, a direção e a força), e o outro roda a mesma física e vê as peças andarem. Junto vai o campo de depois, que quem jogou calcula na hora, numa cópia, com `simularAteParar()`: os mesmos passos de `quadro()` e as mesmas regras de `concluirJogada()` (placar, vez, marcado e os botões que saem da pequena área). Ele é o que vale: quando as peças param no outro celular, o campo fica igual a ele, o que corrigiria uma diferença se algum dia as contas não batessem. Nos testes entre o Chromium e o Firefox e entre o Chromium e o WebKit, com 40 jogadas sorteadas em cada, os dois campos terminaram iguais em todas, sem precisar de correção.
+- **Depois do gol,** cada celular espera os 2 segundos da comemoração e põe os times no meio sozinho; é a mesma conta nos dois.
+- **Mira:** a cada 80 ms, se algo mudou, vai o botão marcado e, enquanto o dedo puxa, o botão, a direção e a força. O outro desenha o elástico como o do computador.
+- **Versões:** cada mudança (partida nova ou jogada) aumenta um número de versão. Quem recebe uma versão menor que a sua a ignora; num empate, vale a de quem criou a sala. Ao se ligarem, de novo ou pela primeira vez, os dois mandam o campo que têm, e quem ficou para trás se atualiza. Uma jogada que chega com a anterior ainda rolando larga a anterior e começa do campo que veio.
+- **Mensagens:** a nota do gol marca o time (`{gol:1}`, `{para:0}`), e `escrever()` a completa na hora de mostrar, do ponto de vista de cada aparelho.
+- **Vista virada:** no celular do Vermelho, `sentidoDaVista()` vale -1, e a transformação da vista, `noMundo()`, `vetorNoMundo()`, `fixarPonto()` e a luz das peças giram o campo meia volta. A física e a partida não mudam.
+- **Guardar:** na sala, `salvarPartida()` guarda o campo na própria sala (na sessionStorage e na localStorage, pelo `conexao.js`), e a partida do aparelho fica intocada até sair da sala.

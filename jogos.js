@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-27.1';
+const VERSAO = '2026-12-27.2';
 
 const JOGOS = [
   {
@@ -83,8 +83,8 @@ const JOGOS = [
   {
     nome: 'Futebol de Botão',
     pagina: 'futebolBotao/futebolBotao.html',
-    descricao: 'Puxe o botão como um estilingue e solte. 5 botões e um goleiro, a dois no mesmo aparelho.',
-    arquivos: [],
+    descricao: 'Puxe o botão como um estilingue e solte. 5 botões e um goleiro, a dois, em dois celulares ou contra o computador.',
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', 'doisCelulares.js'],
   },
 ];
 
