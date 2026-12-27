@@ -58,6 +58,9 @@
     }
 
     #acoes button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       padding: 8px 16px;
       font: inherit;
       font-weight: bold;
@@ -68,12 +71,36 @@
       background-color: #00897b;
     }
 
+    #acoes button[hidden] {
+      display: none;
+    }
+
     #acoes button:hover {
       background-color: #00a08f;
     }
 
+    #acoes svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     #acoes #compartilhar {
+      padding: 8px;
       background-color: #4a4a4a;
+    }
+
+    #compartilhar .copiado,
+    #compartilhar.copiado .normal {
+      display: none;
+    }
+
+    #compartilhar.copiado .copiado {
+      display: block;
     }
 
     #acoes #compartilhar:hover {
@@ -165,8 +192,23 @@
       <img src="icon.svg" alt="">
       <h1>Play</h1>
       <div id="acoes">
-        <button id="compartilhar">Compartilhar</button>
-        <button id="instalar" hidden>Instalar</button>
+        <button id="compartilhar" title="Compartilhar" aria-label="Compartilhar">
+          <svg class="normal" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+          </svg>
+          <svg class="copiado" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </button>
+        <button id="instalar" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3" />
+          </svg>
+          Instalar
+        </button>
       </div>
       <p id="dica" hidden>No iPhone ou iPad, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
     </header>
@@ -236,11 +278,15 @@
       }
       try {
         await navigator.clipboard.writeText(dados.url);
-        botaoCompartilhar.textContent = 'Link copiado!';
+        botaoCompartilhar.classList.add('copiado');
+        botaoCompartilhar.title = 'Link copiado!';
+        setTimeout(() => {
+          botaoCompartilhar.classList.remove('copiado');
+          botaoCompartilhar.title = 'Compartilhar';
+        }, 2000);
       } catch (erro) {
-        botaoCompartilhar.textContent = 'Não deu para copiar';
+        prompt('Copie o link:', dados.url);
       }
-      setTimeout(() => botaoCompartilhar.textContent = 'Compartilhar', 2000);
     });
 
     const ehIOS =/iPhone|iPad|iPod/.test(navigator.userAgent) ||
