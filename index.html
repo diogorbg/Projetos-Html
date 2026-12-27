@@ -94,17 +94,81 @@
       background-color: #4a4a4a;
     }
 
-    #compartilhar .copiado,
-    #compartilhar.copiado .normal {
-      display: none;
-    }
-
-    #compartilhar.copiado .copiado {
-      display: block;
-    }
-
     #acoes #compartilhar:hover {
       background-color: #5a5a5a;
+    }
+
+    /* Janela com o QR code, para quando o navegador não tem o compartilhar do sistema */
+    #janelaCompartilhar {
+      width: min(340px, calc(100% - 24px));
+      padding: 20px 24px;
+      color: #bdbdbd;
+      text-align: center;
+      border: none;
+      border-radius: 10px;
+      background-color: #282828;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    #janelaCompartilhar::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    #janelaCompartilhar .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    #janelaCompartilhar h2 {
+      margin: 0;
+      font-size: 1.3em;
+      color: #ecf0f1;
+    }
+
+    #janelaCompartilhar button {
+      font: inherit;
+      color: #ecf0f1;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+    }
+
+    #fecharCompartilhar {
+      width: 44px;
+      height: 44px;
+      margin: -10px -12px -10px 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    #qr {
+      display: block;
+      width: min(220px, 100%);
+      margin: 0 auto 12px;
+      border-radius: 8px;
+      background-color: white;
+    }
+
+    #linkCompartilhar {
+      display: block;
+      margin-bottom: 16px;
+      font-size: 0.9em;
+      color: #4db6ac;
+      word-break: break-all;
+    }
+
+    #copiarLink {
+      width: 100%;
+      padding: 10px 16px;
+      font-weight: bold;
+      background-color: #00897b;
+    }
+
+    #copiarLink:hover {
+      background-color: #00a08f;
     }
 
     #dica {
@@ -193,14 +257,11 @@
       <h1>Play</h1>
       <div id="acoes">
         <button id="compartilhar" title="Compartilhar" aria-label="Compartilhar">
-          <svg class="normal" viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="18" cy="5" r="3" />
             <circle cx="6" cy="12" r="3" />
             <circle cx="18" cy="19" r="3" />
             <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
-          </svg>
-          <svg class="copiado" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </button>
         <button id="instalar" hidden>
@@ -220,7 +281,18 @@
     </footer>
   </main>
 
+  <dialog id="janelaCompartilhar" aria-labelledby="tituloCompartilhar">
+    <div class="topo">
+      <h2 id="tituloCompartilhar">Compartilhar</h2>
+      <button type="button" id="fecharCompartilhar" aria-label="Fechar">×</button>
+    </div>
+    <svg id="qr" role="img" aria-label="QR code com o link do Play"><path /></svg>
+    <a id="linkCompartilhar"></a>
+    <button type="button" id="copiarLink">Copiar link</button>
+  </dialog>
+
   <script src="jogos.js"></script>
+  <script src="comum/qrCode.js"></script>
   <script>
     // Cartões dos jogos
     const lista = document.getElementById('jogos');
@@ -264,32 +336,57 @@
 
     addEventListener('appinstalled', () => botaoInstalar.hidden = true);
 
-    // Compartilhar: usa o menu do sistema quando existe; senão copia o link
-    const botaoCompartilhar = document.getElementById('compartilhar');
-    botaoCompartilhar.addEventListener('click', async () => {
-      const dados = { title: 'Play', text: 'Jogos simples em HTML, sem propagandas, que funcionam offline.', url: location.href };
+    // Compartilhar: sempre o endereço publicado, mesmo aberto do computador ou de outro servidor.
+    // Usa o menu do sistema quando existe; senão abre a janela com o QR code.
+    const ENDERECO_DO_PLAY = 'https://diogorbg.github.io/Projetos-Html/index.html';
+    const janelaCompartilhar = document.getElementById('janelaCompartilhar');
+    const botaoCopiar = document.getElementById('copiarLink');
+
+    const linkCompartilhar = document.getElementById('linkCompartilhar');
+    linkCompartilhar.href = linkCompartilhar.textContent = ENDERECO_DO_PLAY;
+
+    const qr = criarQr(ENDERECO_DO_PLAY);
+    const desenhoQr = document.getElementById('qr');
+    desenhoQr.setAttribute('viewBox', `-4 -4 ${qr.length + 8} ${qr.length + 8}`);
+    desenhoQr.firstElementChild.setAttribute('d', qr.flatMap((linha, l) =>
+      linha.map((escuro, c) => escuro ? `M${c} ${l}h1v1h-1z` : '')).join(''));
+
+    document.getElementById('compartilhar').addEventListener('click', async () => {
       if (navigator.share) {
         try {
-          await navigator.share(dados);
+          await navigator.share({
+            title: 'Play',
+            text: 'Jogos simples em HTML, sem propagandas, que funcionam offline.',
+            url: ENDERECO_DO_PLAY,
+          });
         } catch (erro) {
           // Cancelado pelo usuário: nada a fazer
         }
         return;
       }
+      botaoCopiar.textContent = 'Copiar link';
+      janelaCompartilhar.showModal();
+    });
+
+    document.getElementById('fecharCompartilhar').addEventListener('click', () => janelaCompartilhar.close());
+
+    // Clicar fora da janela também fecha
+    janelaCompartilhar.addEventListener('click', evento => {
+      if (evento.target === janelaCompartilhar) janelaCompartilhar.close();
+    });
+
+    botaoCopiar.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(dados.url);
-        botaoCompartilhar.classList.add('copiado');
-        botaoCompartilhar.title = 'Link copiado!';
-        setTimeout(() => {
-          botaoCompartilhar.classList.remove('copiado');
-          botaoCompartilhar.title = 'Compartilhar';
-        }, 2000);
+        await navigator.clipboard.writeText(ENDERECO_DO_PLAY);
+        botaoCopiar.textContent = 'Link copiado!';
       } catch (erro) {
-        prompt('Copie o link:', dados.url);
+        // Sem acesso à área de transferência: seleciona o link para copiar à mão
+        getSelection().selectAllChildren(linkCompartilhar);
+        botaoCopiar.textContent = 'Selecionei o link: copie com Ctrl+C';
       }
     });
 
-    const ehIOS =/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (ehIOS && !instalado) document.getElementById('dica').hidden = false;
 

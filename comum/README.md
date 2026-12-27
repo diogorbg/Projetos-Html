@@ -5,7 +5,7 @@ Arquivos que mais de um jogo usa.
 | Arquivo | O que tem | Quem usa |
 | --- | --- | --- |
 | [conexao.js](conexao.js) | A sala e as ligações para jogar em vários aparelhos, e a janela da sala | Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
-| [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos: `criarQr(texto)` devolve a matriz de quadradinhos | Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
+| [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos: `criarQr(texto)` devolve a matriz de quadradinhos | Play (janela de compartilhar), Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
 
 Os scripts são comuns, e não módulos, para funcionarem com a página aberta direto do disco. Por isso eles dividem as variáveis com o jogo (veja [Nomes reservados](#nomes-reservados)).
 

@@ -5,7 +5,7 @@ importScripts('jogos.js');
 
 const CACHE = 'play-' + VERSAO;
 
-const ARQUIVOS_DO_PLAY = ['./', 'index.html', 'jogos.js', 'manifest.webmanifest', 'icon.svg', 'icon192.png', 'icon512.png'];
+const ARQUIVOS_DO_PLAY = ['./', 'index.html', 'jogos.js', 'comum/qrCode.js', 'manifest.webmanifest', 'icon.svg', 'icon192.png', 'icon512.png'];
 
 // Ao instalar, baixa tudo da rede (ignorando o cache HTTP) para o jogo funcionar offline mesmo que nunca tenha sido aberto
 self.addEventListener('install', evento => {
