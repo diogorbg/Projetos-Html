@@ -28,6 +28,8 @@ O campo não cabe inteiro no celular com botões de um tamanho bom para o dedo, 
 - Sem nenhum botão marcado, ou enquanto as peças rolam, um dedo fora dos botões também arrasta o campo.
 - Durante a jogada, a vista acompanha a bola (ou o botão, se ele não tocou nela). Arrastar no meio da jogada desliga isso até a próxima.
 
+Em **Regras**, no fim, há a opção de esconder a linha que mostra para onde a bola (ou a peça atingida) vai depois do choque, para quem quiser mirar só no olho.
+
 Com a tela em pé, o campo também fica em pé. A partida e o zoom ficam salvos no navegador, e as regras aparecem sozinhas na primeira visita.
 
 ## A revisar
