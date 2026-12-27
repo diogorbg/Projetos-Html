@@ -905,22 +905,25 @@
       const lim = TAN_META[max], u = entre(-lim, lim), k = 1 / (1 + u * u);
       return { cos: (1 - u * u) * k, sin: 2 * u * k };
     }
-    const TAN_META = { 15: 0.13165249758739583, 20: 0.17632698070846498 }; // tan(max / 2)
+    const TAN_META = { 30: 0.2679491924311227 }; // tan(max / 2)
 
-    // A formação de saída, com cada um um pouco fora do lugar; quem dá a saída fica de -20 a 20
-    // graus em volta da bola, e o atacante do outro, de -15 a 15, fora do círculo
+    // A formação de saída, com cada um até 1 cm fora do lugar (o goleiro, até 0,5 cm); quem dá
+    // a saída fica de -30 a 30 graus em volta da bola
     function arrumarSaida(quemSai) {
       const lugar = (t, dx, dy) => t === 0 ? [dx, A / 2 + dy] : [L - dx, A / 2 - dy];
-      const emVolta = (raio, g) => [L / 2 - raio * g.cos, raio * g.sin];
+      const mexido = (t, dx, dy, d) => lugar(t, dx + entre(-d, d), dy + entre(-d, d));
       pecas = [novaPeca(0, L / 2, A / 2)];
       for (const t of [0, 1]) {
         const base = 1 + 6 * t;
-        FORMACAO.forEach(([dx, dy], k) => pecas.push(novaPeca(base + k, ...lugar(t, dx + entre(-1.5, 1.5), dy + entre(-1.5, 1.5)))));
-        const atacante = t === quemSai
-          ? emVolta(RBOTAO + RB + 1.2, giroAte(20))
-          : emVolta(CIRCULO + RBOTAO + 1 + entre(0, 2), giroAte(15));
-        pecas.push(novaPeca(base + 4, ...lugar(t, ...atacante)));
-        pecas.push(novaPeca(base + 5, ...lugar(t, RGOL + 1.5, entre(-2, 2))));
+        FORMACAO.forEach(([dx, dy], k) => pecas.push(novaPeca(base + k, ...mexido(t, dx, dy, 1))));
+        if (t === quemSai) {
+          const raio = RBOTAO + RB + 1.2, g = giroAte(30);
+          pecas.push(novaPeca(base + 4, ...lugar(t, L / 2 - raio * g.cos, raio * g.sin)));
+        } else {
+          // Na pior das sorteadas, ele só encosta na linha do círculo, por fora
+          pecas.push(novaPeca(base + 4, ...mexido(t, L / 2 - CIRCULO - RBOTAO - 1, 0, 1)));
+        }
+        pecas.push(novaPeca(base + 5, ...mexido(t, RGOL + 1.5, 0, 0.5)));
       }
     }
 
