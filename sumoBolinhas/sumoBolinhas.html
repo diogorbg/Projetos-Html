@@ -1271,11 +1271,6 @@
 
     montarTabuleiro();
     if (!carregarPartida()) novaPartida();
-    // Na primeira visita, as regras abrem sozinhas
-    if (!ler('viuRegras')) {
-      $('dialogoRegras').showModal();
-      salvar('viuRegras', 'sim');
-    }
 
     $('modo').addEventListener('change', trocarModo);
     $('desfazer').addEventListener('click', desfazer);

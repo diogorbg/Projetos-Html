@@ -2891,11 +2891,6 @@
     if (window.ResizeObserver) new ResizeObserver(ajustarTela).observe($('mesa'));
     else window.addEventListener('resize', ajustarTela);
 
-    if (!ler('viuRegras')) {
-      $('dialogoRegras').showModal();
-      salvar('viuRegras', 'sim');
-    }
-
     tela.addEventListener('pointerdown', aoApertar);
     tela.addEventListener('pointermove', aoMover);
     tela.addEventListener('pointerup', aoSoltar);

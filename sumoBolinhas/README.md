@@ -37,7 +37,7 @@ Atrás das bolinhas empurradas precisa haver uma casa vazia ou a borda. Se for a
 - A seleção e as setas são brancas. Uma seta sobre a bolinha do adversário empurra; com um anel tracejado em volta, a bolinha cai para fora.
 - Quando a jogada não vale, o aviso embaixo do tabuleiro explica o motivo.
 
-As regras aparecem sozinhas na primeira visita e ficam no botão **Regras**.
+As regras ficam no botão **Regras**.
 
 ## Modos de jogo
 

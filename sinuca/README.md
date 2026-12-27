@@ -49,7 +49,7 @@ Funciona melhor no mesmo Wi-Fi. Fora dele, algumas redes de celular não deixam 
 - **Efeito:** toque na bolinha branca onde o taco deve bater. Em cima, a branca segue depois do choque; embaixo, volta; dos lados, muda a saída da tabela.
 - A linha pontilhada mostra onde a branca vai bater e para onde as duas bolas seguem. Com os grupos definidos, as bolas que valem ganham um anel claro, e um alvo vermelho avisa que a tacada seria falta.
 
-No celular em pé, a mesa também fica em pé, para ficar a maior possível. A partida fica salva no navegador, e as regras aparecem sozinhas na primeira visita.
+No celular em pé, a mesa também fica em pé, para ficar a maior possível. A partida fica salva no navegador,.
 
 ## A revisar
 
