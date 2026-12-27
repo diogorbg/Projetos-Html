@@ -1226,7 +1226,8 @@
       desenharRedes(ctx);
       if (gesto && gesto.tipo === 'puxar' && gesto.dir && fase === 'mirando') {
         desenharMira();
-        desenharArrasto();
+        // Puxando a partir da própria peça, o elástico já mostra o arrasto
+        if (gesto.tocou !== gesto.peca) desenharArrasto();
       }
       if (agora < golAte) {
         const t = 1 - (golAte - agora) / 1800;
