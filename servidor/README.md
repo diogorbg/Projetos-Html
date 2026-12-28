@@ -9,7 +9,7 @@ Do lado dos jogos, quem conversa com o servidor é o [conexao.js](../comum/conex
 Uma sala tem de 2 a 6 vagas, escolhidas por quem a cria; sem escolha, são 2. Os jogos pedem sempre 6, porque a sala é a mesma para todos eles (veja o [README do comum](../comum/README.md#uma-sala-para-todos-os-jogos)). Quem cria a sala é o anfitrião, e cada um que entra é apresentado só a ele: as ligações formam uma estrela, com o anfitrião no meio.
 
 - **Código:** 4 letras ou números, sem os que se confundem (I, L, O, 0 e 1).
-- **Lugar de cada um:** cada aparelho sorteia um segredo e o manda ao entrar. Com ele, quem perdeu a conexão ou recarregou a página volta para o mesmo lugar, e um aparelho a mais não entra.
+- **Lugar de cada um:** cada aparelho sorteia um segredo e o manda ao entrar. Com ele, quem perdeu a conexão ou recarregou a página volta para o mesmo lugar, e um aparelho a mais não entra. Quem sai da sala de propósito deixa o lugar livre (ele mesmo avisa, se ainda fala com o servidor, ou o anfitrião avisa por ele), e o próximo que entrar fica com o menor lugar livre. O lugar 0, do anfitrião, nunca fica livre.
 - **O que fica guardado:** só os segredos de cada lugar e o número de vagas. Os dados de conexão passam direto de um aparelho ao outro, sem ficar gravados.
 - **Validade:** a sala some 4 horas depois da última entrada. Durante a partida, o anfitrião continua ligado ao servidor, para receber quem chegar depois, e avisa a cada 30 minutos que a sala continua em uso.
 - **Quem pode usar:** só páginas do site do projeto (`ORIGENS`, no `sala.js`), de `localhost` e abertas direto do arquivo no computador.

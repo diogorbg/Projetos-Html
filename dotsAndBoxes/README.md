@@ -136,7 +136,7 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 
 Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho. Nesse caso, entre pelo código.
 
-Na sala, cada jogador fica com a cor que tem nela, a mesma da página inicial e dos outros jogos: quem criou a sala é o jogador 1. Quem sai da sala avisa o outro, e cada celular volta para a partida e as cores que tinha antes.
+Na sala, cada jogador fica com a cor que tem nela, a mesma da página inicial e dos outros jogos: quem criou a sala é o jogador 1. Quem sai da sala avisa o outro, e volta para a partida e as cores que tinha antes. Se quem saiu foi quem criou a sala, ela acaba, e o outro também volta para a sua partida. Se foi o outro, quem criou a sala continua nela: volta para a sua partida, e a janela mostra o código de novo, esperando outro adversário.
 
 ### O que acontece por trás
 
@@ -161,7 +161,7 @@ sequenceDiagram
     Note over A,B: O celular 2 sai do servidor, e os dois jogam
 ```
 
-Depois de ligados, as jogadas vão direto de um celular para o outro, sem passar pelo servidor. O celular que criou a sala continua falando com o servidor, para o outro poder voltar depois de uma queda. O servidor guarda só o código da sala e a identificação sorteada de cada jogador, por até 4 horas, e recusa um terceiro aparelho.
+Depois de ligados, as jogadas vão direto de um celular para o outro, sem passar pelo servidor. O celular que criou a sala continua falando com o servidor, para o outro poder voltar depois de uma queda. O servidor guarda só o código da sala e a identificação sorteada de cada jogador, por até 4 horas, e o lugar de quem sai fica livre para outra pessoa.
 
 A sala e a ligação ficam em [conexao.js](../comum/conexao.js), que o Quebra-Cabeça também usa; lá a sala tem até 6 vagas, e aqui, 2. O que é só do Pontinho, a troca da partida, fica em [doisCelulares.js](doisCelulares.js).
 

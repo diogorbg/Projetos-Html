@@ -7,13 +7,17 @@
 // receber quem chegar depois; os outros se desligam do servidor assim que se ligam a ele.
 //
 // A sala é a mesma para todos os jogos: quem está numa e abre outro jogo entra nela sozinho, sem
-// digitar o código de novo. Ela fica guardada em CHAVE_SALA (código, segredo, lugar e as cores de
-// cada um, de cores.js, se a sala já as tiver), e cada
+// digitar o código de novo. Ela fica guardada em CHAVE_SALA (código, segredo, lugar, as saídas e as
+// cores de cada um, de cores.js, se a sala já as tiver), e cada
 // jogo guarda à parte, em "<nome>.sala", o que é só dele, como a partida. Dois aparelhos da sala
 // só ficam ligados quando estão no mesmo jogo: ao se ligarem, cada um conta em que jogo está, e
 // a ligação com quem está em outro fica parada até ele abrir este (o servidor os apresenta de novo).
 // A sala é criada com VAGAS_SALA, para caber em qualquer jogo; num jogo com menos vagas, quem tem
 // um lugar além delas continua na sala, mas não joga aquele jogo.
+//
+// Quem sai de propósito avisa os outros (o "tchau"), e o anfitrião pede ao servidor que libere o
+// lugar, para outra pessoa entrar nele. Cada vez que um lugar fica livre, sala.saidas conta, e
+// assim um jogo sabe, com saidasDe(lugar), que quem está nele agora é outra pessoa.
 //
 // Como usar, num jogo:
 //   1. Na página, a janela com os ids janelaSala, escolherSala, erroSala, criarSala, voltarSala,
@@ -68,7 +72,7 @@ let conexao = null;     // { soquete, relogio, pingado, renovado, ligacoes }
 let semServidor = false;
 let redeBloqueada = false;
 let travaDaTela = null;
-let salaTrazida = false; // a sala já estava aberta antes desta página: de outro jogo, de antes de recarregar ou do "Voltar à sala"
+let salaTrazida = false; // a sala já estava aberta antes desta página (de outro jogo, de antes de recarregar ou do "Voltar à sala"), ou alguém já saiu dela
 
 // As ligações com quem está neste jogo, abertas
 const ligadas = () => conexao ? [...conexao.ligacoes.values()].filter(l => l.pronta && l.canal.readyState === 'open') : [];
@@ -77,6 +81,8 @@ const juntos = () => ligadas().length > 0;
 const temLink = () => location.protocol.startsWith('http');
 // Ligado a quem está em outro jogo: ao lugar "com", ou a qualquer um
 const emOutroJogo = (com = null) => conexao ? [...conexao.ligacoes.values()].some(l => l.outroJogo && (com === null || l.com === com)) : false;
+// Quantas vezes o lugar ficou livre porque alguém saiu dele
+const saidasDe = lugar => sala?.saidas?.[lugar] ?? 0;
 // O lugar deste aparelho na sala vai além das vagas deste jogo
 const semVaga = () => Number.isInteger(sala?.lugar) && sala.lugar >= jogoDaSala.vagas;
 
@@ -115,19 +121,20 @@ function escreverGuardado(chave, valor) {
 function lerSala(onde) {
   const comum = lerGuardado(CHAVE_SALA, onde);
   if (!comum?.segredo || !comum.codigo) return null;
-  const { codigo, segredo, lugar, cores } = comum;
+  const { codigo, segredo, lugar, cores, saidas } = comum;
   const doJogo = lerGuardado(chaveDoJogo(), onde);
   const lida = { ...jogoDaSala.novaSala(lugar === 0), ...(doJogo?.segredo === segredo ? doJogo : {}), codigo, segredo, lugar };
-  // As cores são da sala, e não do jogo: valem as da última página que as guardou
+  // As cores e as saídas são da sala, e não do jogo: valem as da última página que as guardou
   if (cores) lida.cores = cores;
+  if (saidas) lida.saidas = saidas;
   return lida;
 }
 
 // A parte de todos os jogos: só depois que o servidor deu o código e o lugar
 function guardarSalaComum() {
   if (!sala.codigo || !Number.isInteger(sala.lugar)) return;
-  const { codigo, segredo, lugar, cores } = sala;
-  escreverGuardado(CHAVE_SALA, { codigo, segredo, lugar, cores });
+  const { codigo, segredo, lugar, cores, saidas } = sala;
+  escreverGuardado(CHAVE_SALA, { codigo, segredo, lugar, cores, saidas });
 }
 
 function guardarSala() {
@@ -190,10 +197,17 @@ function seguirLink() {
   return true;
 }
 
-// "guardar" deixa a sala na localStorage, para oferecer a volta
+// "guardar" deixa a sala na localStorage, para oferecer a volta. Com ele, este aparelho não sai
+// de verdade (a sala foi aberta em outra aba, que ficou com o lugar), e não há tchau
 function sairDaSala(aviso = '', guardar = false) {
-  // O tchau vai também a quem está em outro jogo, porque a sala é uma só
-  for (const l of conexao?.ligacoes.values() ?? []) enviar(l, { tipo: 'tchau' });
+  if (!guardar) {
+    // O tchau vai também a quem está em outro jogo, porque a sala é uma só
+    for (const l of conexao?.ligacoes.values() ?? []) enviar(l, { tipo: 'tchau' });
+    // Quem ainda fala com o servidor (antes de se ligar ao anfitrião) libera o lugar sozinho.
+    // Com "para" igual ao próprio lugar, um servidor antigo, que não conhece "sair", só ignora
+    const soquete = conexao?.soquete;
+    if (sala?.lugar > 0 && soquete?.readyState === WebSocket.OPEN) soquete.send(JSON.stringify({ tipo: 'sair', para: sala.lugar }));
+  }
   jogoDaSala.antesDeSair();
   desligarSala();
   esquecerSala('sessionStorage');
@@ -373,10 +387,23 @@ function receberJogo(l, nome) {
 
 // Quem estava em outro jogo saiu da sala. Se foi quem a criou, ela acabou
 function saiuDeOutroJogo(l) {
+  liberarLugar(l.com);
   conexao.ligacoes.delete(l.com);
   setTimeout(() => l.par.close(), 500);
   if (l.com === 0 && sala.lugar !== 0) sairDaSala('Quem criou a sala saiu.');
   else desenharSala();
+}
+
+// O anfitrião pede ao servidor que libere o lugar de quem saiu de propósito, para outra pessoa
+// entrar nele, e conta a saída. Com "para" igual ao próprio lugar, um servidor antigo, que não
+// conhece "liberar", só ignora (e o lugar continua de quem saiu)
+function liberarLugar(lugar) {
+  if (sala.lugar !== 0 || !Number.isInteger(lugar) || lugar <= 0) return;
+  const soquete = conexao?.soquete;
+  if (soquete?.readyState === WebSocket.OPEN) soquete.send(JSON.stringify({ tipo: 'liberar', lugar, para: 0 }));
+  sala.saidas = { ...sala.saidas, [lugar]: saidasDe(lugar) + 1 };
+  salaTrazida = true; // já houve outra pessoa: fechar a janela não desiste mais da sala
+  guardarSalaComum();
 }
 
 function aparelhoLigou(l) {
@@ -420,7 +447,10 @@ function receberDoAparelho(l, recebido) {
   }
   if (recebido.tipo === 'oi') return;
   if (recebido.tipo === 'tchau') {
-    if (sala.lugar === 0) perderLigacao(l);
+    if (sala.lugar === 0) {
+      liberarLugar(l.com);
+      perderLigacao(l);
+    }
     jogoDaSala.aoTchau(l);
   } else if (recebido.tipo === 'jogadores') {
     if (sala.lugar === 0 || !Array.isArray(recebido.presentes)) return;

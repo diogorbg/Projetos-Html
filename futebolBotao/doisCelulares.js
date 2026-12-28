@@ -27,6 +27,11 @@ let relogioMira = 0;
 // A versão 0 é a da sala em que o segundo jogador ainda não chegou
 const emSala = () => sala !== null && sala.versao > 0;
 const conectado = () => juntos();
+
+let saiuOAdversario = false; // quem criou a sala espera outro adversário, porque o de antes saiu
+
+// O adversário da partida da sala saiu dela, e o lugar dele (o 1) ficou livre para outra pessoa
+const trocouDeAdversario = () => sala?.lugar === 0 && emSala() && (sala.adversario ?? 0) !== saidasDe(1);
 const minhaVez = () => !emSala() || partida.vez === sala.lugar;
 const euSou = t => emSala() && t === sala.lugar;
 
@@ -47,8 +52,10 @@ const JOGO_DOIS_CELULARES = {
     usarCampoDaSala();
   },
   aoLigar: celularesLigados,
+  // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
-    sairDaSala('O adversário saiu da sala.');
+    if (sala.lugar !== 0) sairDaSala('O adversário saiu da sala.');
+    else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
     if (recebido.tipo === 'estado') receberEstado(recebido);
@@ -68,11 +75,15 @@ const JOGO_DOIS_CELULARES = {
 
 function celularesLigados() {
   vigiarMira();
+  // Quem chegou está no lugar de quem saiu: a partida dele acabou, e começa outra
+  if (trocouDeAdversario()) sala.versao = 0;
   if (emSala()) {
     enviarEstado();
   } else if (sala.lugar === 0) {
     // Quem criou a sala começa a partida, com a meta escolhida, e dá a saída
     sala.versao = 1;
+    sala.adversario = saidasDe(1);
+    saiuOAdversario = false;
     novaPartida(0);
     $('janelaSala').close();
   }
@@ -223,13 +234,25 @@ function receberMira(m) {
 }
 
 // ---------------------------------------------------------------- Janela e cabeçalho
+// A partida da sala acabou porque o adversário saiu: volta a deste celular, como ao sair da
+// sala, e a janela mostra o convite de novo
+function esperarOutroAdversario() {
+  pararMira();
+  sala.versao = 0;
+  saiuOAdversario = true;
+  guardarSala();
+  abrirPartidaLocal();
+  abrirJanelaSala();
+}
+
 function textoDaSala() {
   if (conectado()) return 'Os dois celulares estão ligados.';
   const aviso = textoDaConexao();
   if (aviso) return aviso;
   if (emSala()) return 'Esperando o outro celular voltar…';
   if (sala.lugar !== 0) return 'Esperando o outro celular…';
-  return (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra o Futebol de Botão nele e digite o código.'
+  return (saiuOAdversario ? 'O adversário saiu da sala. ' : '') +
+    (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra o Futebol de Botão nele e digite o código.'
     : 'No outro celular, abra o Futebol de Botão, escolha "Dois celulares" e digite este código.') +
     ' Quem cria a sala joga com o Azul. Funciona melhor no mesmo Wi-Fi.';
 }
@@ -249,6 +272,11 @@ function prepararDoisCelulares() {
   prepararSala(JOGO_DOIS_CELULARES);
   $('botaoSala').addEventListener('click', abrirJanelaSala);
   $('janelaSala').addEventListener('close', desenharCabecalho);
+  // O adversário saiu enquanto este celular estava em outro jogo (ou antes de recarregar)
+  if (trocouDeAdversario()) {
+    sala.versao = 0;
+    saiuOAdversario = true;
+  }
   if (!emSala()) return false;
   usarCampoDaSala();
   vigiarMira();

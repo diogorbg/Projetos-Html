@@ -18,6 +18,11 @@ let modoDoConvite;      // o que estava marcado na janela de opções
 const emSala = () => sala !== null && sala.versao > 0;
 const conectado = () => juntos();
 
+let saiuOAdversario = false; // quem criou a sala espera outro adversário, porque o de antes saiu
+
+// O adversário da partida da sala saiu dela, e o lugar dele (o 1) ficou livre para outra pessoa
+const trocouDeAdversario = () => sala?.lugar === 0 && emSala() && (sala.adversario ?? 0) !== saidasDe(1);
+
 // O que conexao.js precisa saber deste jogo
 const JOGO_DOIS_CELULARES = {
   nome: 'dotsAndBoxes',
@@ -42,8 +47,10 @@ const JOGO_DOIS_CELULARES = {
     coresAoLigar(l);
     celularesLigados();
   },
+  // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
-    sairDaSala('O adversário saiu da sala.');
+    if (sala.lugar !== 0) sairDaSala('O adversário saiu da sala.');
+    else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
     if (coresAoReceber(l, recebido)) return;
@@ -70,10 +77,14 @@ function pintarJogadores() {
 }
 
 function celularesLigados() {
+  // Quem chegou está no lugar de quem saiu: a partida dele acabou, e começa outra
+  if (trocouDeAdversario()) sala.versao = 0;
   if (emSala()) {
     enviarEstado();
   } else if (sala.lugar === 0) {
     sala.versao = 1;
+    sala.adversario = saidasDe(1);
+    saiuOAdversario = false;
     comecarNaSala(modoPorId(sala.modo), 0);
     $('janelaSala').close();
   }
@@ -112,14 +123,25 @@ function comecarNaSala(novo, quemComeca) {
   registrar();
 }
 
+// A partida da sala acabou porque o adversário saiu: volta a deste celular, como ao sair da
+// sala, e a janela mostra o convite de novo
+function esperarOutroAdversario() {
+  sala.versao = 0;
+  saiuOAdversario = true;
+  automatico = automaticoSalvo();
+  mudarModo(modoSalvo());
+  guardarSala();
+  abrirJanelaSala();
+}
+
 function textoDaSala() {
   if (conectado()) return 'Os dois celulares estão ligados.';
   const aviso = textoDaConexao();
   if (aviso) return aviso;
   if (emSala()) return 'Esperando o outro celular voltar…';
   if (sala.lugar !== 0) return 'Esperando o outro celular…';
-  return temLink() ? 'Aponte a câmera do outro celular para o QR code ou digite o código nele. Funciona melhor no mesmo Wi-Fi.'
-    : 'No outro celular, toque em "Dois celulares" e digite este código. Funciona melhor no mesmo Wi-Fi.';
+  return (saiuOAdversario ? 'O adversário saiu da sala. ' : '') + (temLink() ? 'Aponte a câmera do outro celular para o QR code ou digite o código nele. Funciona melhor no mesmo Wi-Fi.'
+    : 'No outro celular, toque em "Dois celulares" e digite este código. Funciona melhor no mesmo Wi-Fi.');
 }
 
 function abrirSala(escolhido = modo) {
@@ -137,6 +159,11 @@ function prepararDoisCelulares() {
   });
   prepararCores(pintarJogadores);
   prepararSala(JOGO_DOIS_CELULARES);
+  // O adversário saiu enquanto este celular estava em outro jogo (ou antes de recarregar)
+  if (trocouDeAdversario()) {
+    sala.versao = 0;
+    saiuOAdversario = true;
+  }
   // A aba está numa sala em que o Pontinho já foi jogado: a página foi recarregada, ou voltou de outro jogo
   if (emSala()) usarPartida(sala);
   iniciarSala();

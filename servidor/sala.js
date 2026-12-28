@@ -7,7 +7,8 @@
 //   wss://.../sala/K7P4?segredo=S      entra na sala, ou volta para ela
 //
 // O segredo é sorteado por cada aparelho e marca o lugar dele. Com ele, quem perdeu a conexão
-// volta para o mesmo lugar, e um aparelho a mais não entra.
+// volta para o mesmo lugar, e um aparelho a mais não entra. Quem sai da sala de propósito deixa
+// o lugar livre, e o próximo que entrar fica com ele (o menor livre); o lugar 0 nunca fica livre.
 //
 // Quem erra muitos códigos seguidos fica um tempo sem poder entrar em salas novas para ele
 // (o Porteiro, no fim do arquivo), para ninguém achar a sala dos outros tentando códigos.
@@ -20,6 +21,11 @@
 //   { tipo: 'par', tentativa, com }            o aparelho do lugar "com" está pronto para ligar
 // Os dados de conexão que um aparelho manda levam "para" (o lugar de destino) e chegam ao outro
 // com "de". Sem "para", vão do anfitrião ao lugar 1, ou de qualquer outro ao anfitrião.
+// Mensagens que o servidor recebe e não repassa:
+//   { tipo: 'renovar' }                        adia a validade da sala
+//   { tipo: 'sair' }                           quem manda saiu, e o lugar dele fica livre
+//   { tipo: 'liberar', lugar }                 do anfitrião: quem estava no lugar saiu
+// Os jogos mandam "sair" e "liberar" com "para" igual ao próprio lugar, que antes era ignorado.
 import { DurableObject } from 'cloudflare:workers';
 
 const ORIGENS = [
@@ -118,7 +124,7 @@ export class Sala extends DurableObject {
   async fetch(pedido) {
     const { codigo, segredo, nova, vagas: pedidas, bloqueado } = Object.fromEntries(new URL(pedido.url).searchParams);
     const guardado = await this.ctx.storage.get(['lugares', 'vagas', 'tentativa']);
-    const lugares = guardado.get('lugares') || []; // o segredo de cada jogador
+    const lugares = guardado.get('lugares') || []; // o segredo de cada jogador, ou null num lugar livre
     // Bloqueado, só volta quem já tem lugar. A resposta é a mesma exista a sala ou não
     if (bloqueado === 'true' && !lugares.includes(segredo)) {
       return this.recusar(MUITAS_TENTATIVAS, 'Muitas tentativas.');
@@ -130,8 +136,10 @@ export class Sala extends DurableObject {
 
     let lugar = lugares.indexOf(segredo);
     if (lugar < 0) {
-      if (lugares.length >= vagas) return this.recusar(CHEIA, 'A sala está cheia.');
-      lugar = lugares.push(segredo) - 1;
+      if (lugares.filter(Boolean).length >= vagas) return this.recusar(CHEIA, 'A sala está cheia.');
+      lugar = lugares.indexOf(null);
+      if (lugar < 0) lugar = lugares.length;
+      lugares[lugar] = segredo;
       await this.ctx.storage.put({ lugares, vagas });
     }
     await this.ctx.storage.setAlarm(Date.now() + VALIDADE);
@@ -144,7 +152,7 @@ export class Sala extends DurableObject {
     // Quem chega é apresentado a quem está do outro lado da estrela: o anfitrião a todos os
     // presentes, os outros só ao anfitrião. Cada apresentação começa do zero, e o número da
     // tentativa permite ignorar dados atrasados de uma anterior.
-    const lados = lugar === 0 ? lugares.map((_, outro) => outro).slice(1) : [0];
+    const lados = lugar === 0 ? lugares.flatMap((ocupado, outro) => ocupado && outro > 0 ? [outro] : []) : [0];
     let tentativa = guardado.get('tentativa') || 0;
     for (const com of lados) {
       const [outro] = this.conexoes(com);
@@ -186,10 +194,28 @@ export class Sala extends DurableObject {
       return;
     }
     const de = Number(this.ctx.getTags(conexao)[0]);
+    if (recebido.tipo === 'sair') {
+      await this.liberar(de);
+      return;
+    }
+    if (recebido.tipo === 'liberar') {
+      if (de === 0) await this.liberar(recebido.lugar);
+      return;
+    }
     const para = recebido.para ?? (de === 0 ? 1 : 0);
     if (!Number.isInteger(para) || para === de) return;
     const repasse = JSON.stringify({ ...recebido, para, de });
     for (const outro of this.conexoes(para)) outro.send(repasse);
+  }
+
+  // O lugar fica livre para o próximo que entrar, e quem ainda estiver nele é desligado
+  async liberar(lugar) {
+    if (!Number.isInteger(lugar) || lugar <= 0) return;
+    const lugares = (await this.ctx.storage.get('lugares')) || [];
+    if (!lugares[lugar]) return;
+    lugares[lugar] = null;
+    await this.ctx.storage.put('lugares', lugares);
+    for (const conexao of this.conexoes(lugar)) conexao.close(1000, 'Saiu da sala.');
   }
 
   webSocketClose(conexao) {
