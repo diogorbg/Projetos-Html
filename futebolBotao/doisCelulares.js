@@ -38,10 +38,11 @@ const JOGO_DOIS_CELULARES = {
   novaSala: () => ({ versao: 0 }),
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
   convidando: () => !emSala(),
-  // A sala guardada tem o campo, porque só é guardada depois que a partida começa
+  // Se o Futebol de Botão já foi jogado nessa sala, o campo está guardado nela
   aoVoltar() {
+    if (!emSala()) return;
     $('janelaSala').close();
     usarCampoDaSala();
   },

@@ -6,7 +6,7 @@ Do lado dos jogos, quem conversa com o servidor é o [conexao.js](../comum/conex
 
 ## Como funciona
 
-Uma sala tem de 2 a 6 vagas, escolhidas por quem a cria; sem escolha, são 2, como no Pontinho. Quem cria a sala é o anfitrião, e cada um que entra é apresentado só a ele: as ligações formam uma estrela, com o anfitrião no meio.
+Uma sala tem de 2 a 6 vagas, escolhidas por quem a cria; sem escolha, são 2. Os jogos pedem sempre 6, porque a sala é a mesma para todos eles (veja o [README do comum](../comum/README.md#uma-sala-para-todos-os-jogos)). Quem cria a sala é o anfitrião, e cada um que entra é apresentado só a ele: as ligações formam uma estrela, com o anfitrião no meio.
 
 - **Código:** 4 letras ou números, sem os que se confundem (I, L, O, 0 e 1).
 - **Lugar de cada um:** cada aparelho sorteia um segredo e o manda ao entrar. Com ele, quem perdeu a conexão ou recarregou a página volta para o mesmo lugar, e um aparelho a mais não entra.

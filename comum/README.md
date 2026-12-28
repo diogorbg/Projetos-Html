@@ -13,6 +13,7 @@ Os scripts são comuns, e não módulos, para funcionarem com a página aberta d
 
 O `conexao.js` cuida de tudo o que não depende do jogo:
 - criar a sala, entrar pelo código ou pelo QR code e voltar depois de recarregar a página ou de fechar a aba;
+- levar a sala de um jogo para outro: ela é a mesma para todos os jogos (veja [Uma sala para todos os jogos](#uma-sala-para-todos-os-jogos));
 - ligar os aparelhos por WebRTC, em estrela, com quem criou a sala (o anfitrião) no meio;
 - perceber quando uma ligação cai e refazê-la;
 - manter a tela acesa enquanto há aparelhos ligados;
@@ -21,6 +22,16 @@ O `conexao.js` cuida de tudo o que não depende do jogo:
 O jogo decide o que vai pelas ligações: a partida, as jogadas, uma foto. Os exemplos são o [doisCelulares.js](../dotsAndBoxes/doisCelulares.js), do Pontinho, com 2 vagas, o [doisCelulares.js](../sinuca/doisCelulares.js), da Sinuca, e o [doisCelulares.js](../futebolBotao/doisCelulares.js), do Futebol de Botão, também com 2, e o [emGrupo.js](../quebraCabeca/emGrupo.js), do Quebra-Cabeça, com 6.
 
 O servidor que apresenta os aparelhos uns aos outros está na pasta [servidor](../servidor), na raiz, e o endereço dele fica em `SERVIDOR`, no começo do `conexao.js`. Vazio, o jogo deve esconder o botão da sala.
+
+### Uma sala para todos os jogos
+
+Quem está numa sala e abre outro jogo na mesma aba entra nela sozinho, sem tocar em "Conectar" nem digitar o código. Quem deixou a aba fechada vê o botão **Voltar à sala** em qualquer jogo.
+
+- **O que fica guardado:** a sala de todos os jogos (código, segredo e lugar) fica em `play.sala`, na sessionStorage e na localStorage. Cada jogo guarda à parte, em `<nome>.sala`, o que é só dele, como a partida; isso só vale enquanto o segredo for o da sala de agora. Assim, ao voltar a um jogo que já foi jogado na sala, a partida dele continua.
+- **Quem se liga a quem:** o servidor apresenta os aparelhos da sala sem saber em que jogo estão. Ao se ligarem, cada um conta ao outro em que jogo está (mensagem `jogo`). No mesmo jogo, a ligação vale; em jogos diferentes, ela fica parada, e quem não é o anfitrião continua falando com o servidor, para os dois serem apresentados de novo quando o outro abrir este jogo. A janela avisa que o outro está em outro jogo.
+- **Vagas:** a sala é criada com 6 vagas (`VAGAS_SALA`), para caber em qualquer jogo. As `vagas` do jogo dizem quantos lugares dele jogam aquele jogo: no Pontinho, na Sinuca e no Futebol de Botão, só o anfitrião e o lugar 1. Quem tem um lugar além disso continua na sala, para os outros jogos, e a janela explica por que não joga aquele.
+- **A janela:** ao abrir um jogo já numa sala, se este aparelho ainda não joga a partida da sala nele, a janela da sala abre sozinha, mostrando que espera os outros. Fechá-la não tira ninguém da sala: só fechar a janela de uma sala criada ou em que se entrou naquela página, antes de a partida começar, é desistir dela.
+- **Sair:** **Sair da sala** (ou **Encerrar a sala**), em qualquer jogo, sai da sala de todos os jogos, e o tchau vai também a quem está em outro jogo.
 
 ### Para um jogo novo
 
@@ -45,7 +56,7 @@ carregarPartidaSalva();
 iniciarSala();
 ```
 
-Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `oi`, `tchau` e `jogadores` são do `conexao.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
+Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `jogo`, `oi`, `tchau` e `jogadores` são do `conexao.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
 
 ### O objeto do jogo
 
@@ -53,16 +64,16 @@ Tudo é opcional, menos `nome`. O que faltar fica como em `JOGO_PADRAO`, no come
 
 | Item | Para que serve | Sem ele |
 | --- | --- | --- |
-| `nome` | A sala fica guardada como `<nome>.sala` na sessionStorage e na localStorage | — |
-| `vagas` | De 2 a 6, contando o anfitrião | 2 |
+| `nome` | Diz em que jogo o aparelho está, e o jogo guarda o que é dele na sala como `<nome>.sala`, na sessionStorage e na localStorage | — |
+| `vagas` | De 2 a 6, contando o anfitrião: quantos lugares da sala jogam este jogo | 2 |
 | `aparelhos` | Como os avisos chamam os aparelhos | "aparelhos" |
-| `novaSala(anfitriao)` | O que o jogo quer guardar na sala desde o começo | nada |
+| `novaSala(anfitriao)` | O que o jogo quer guardar na sala desde o começo. Vale também para uma sala que veio de outro jogo, em que este ainda não foi jogado | nada |
 | `emPartida()` | Se este aparelho já joga a partida da sala. Antes disso, fechar a janela é desistir de entrar | só o anfitrião |
 | `texto()` | O aviso da janela. Pode usar `textoDaConexao()`, que diz o que há de errado com a conexão, ou `null` | um texto genérico |
 | `textoSair()` | O texto do botão de sair | "Encerrar a sala" ou "Sair da sala" |
 | `convidando()` | Se o QR code aparece | só para o anfitrião |
 | `aoEntrar()` | O servidor deu o código e o lugar (`sala.codigo`, `sala.lugar`) | nada |
-| `aoVoltar()` | Voltou a uma sala guardada, pelo botão **Voltar à sala** | nada |
+| `aoVoltar()` | Voltou a uma sala guardada, pelo botão **Voltar à sala**. A sala pode ter sido deixada em outro jogo e não ter nada deste | nada |
 | `aoGuardar()` | Antes de `guardarSala()`: o jogo pode pôr na sala o que quiser guardar | nada |
 | `aoLigar(l)` | Ligou a outro aparelho, pela primeira vez ou de novo | nada |
 | `aoPerder(l)` | A ligação caiu, ou o outro saiu. O anfitrião espera; os outros tentam de novo sozinhos | nada |
@@ -75,7 +86,8 @@ Tudo é opcional, menos `nome`. O que faltar fica como em `JOGO_PADRAO`, no come
 ### O que o jogo pode usar
 
 - **`sala`:** `null` fora de uma sala. Dentro, tem `codigo`, `lugar` (0 é o anfitrião; `null` até o servidor responder), `presentes` (os lugares ligados agora) e o que o jogo puser nela.
-- **Ligações:** `ligadas()` devolve as ligações abertas, e `juntos()` diz se há alguma. Em cada ligação `l`, `l.com` é o lugar do outro aparelho. Quem não é o anfitrião só tem ligação com ele.
+- **`salaTrazida`:** a sala já estava aberta antes desta página (veio de outro jogo, de antes de recarregar ou do **Voltar à sala**). Serve, por exemplo, para o botão dizer "Sair da sala" em vez de "Cancelar".
+- **Ligações:** `ligadas()` devolve as ligações abertas com quem está neste jogo, e `juntos()` diz se há alguma. `emOutroJogo(com)` diz se há ligação parada com quem está em outro jogo, e `semVaga()`, se o lugar deste aparelho vai além das vagas do jogo. Em cada ligação `l`, `l.com` é o lugar do outro aparelho. Quem não é o anfitrião só tem ligação com ele.
 - **Envio:** `enviar(l, mensagem)` e `enviarATodos(mensagem, exceto)`. O anfitrião repassa aos outros o que precisar; o `conexao.js` não repassa nada sozinho.
 - **Sala:** `abrirJanelaSala()`, `sairDaSala(aviso)`, `guardarSala()` e `desenharSala()`.
 - **Textos:** `textoDaConexao()` e `temLink()`, que diz se a página tem um endereço que outro aparelho consegue abrir (aberta direto do arquivo, não tem, e o QR code não aparece).
@@ -84,7 +96,7 @@ Tudo é opcional, menos `nome`. O que faltar fica como em `JOGO_PADRAO`, no come
 
 Como os scripts dividem as variáveis, um jogo não pode declarar no nível de cima um nome que já esteja aqui. Se declarar uma função com o mesmo nome, ela substitui a daqui sem aviso; com `const` ou `let`, a página não carrega.
 
-- **conexao.js:** `SERVIDOR`, `INTERVALO_VIGIA`, `SILENCIO_MAXIMO`, `TEMPO_LIGACAO`, `INTERVALO_PING`, `INTERVALO_RENOVAR`, `JOGO_PADRAO`, `jogoDaSala`, `sala`, `conexao`, `semServidor`, `redeBloqueada`, `travaDaTela`, `ligadas`, `juntos`, `temLink`, `recusas`, `lerSala`, `guardarSala`, `esquecerSala`, `abrirSalaNova`, `entrarNaSala`, `voltarParaSala`, `seguirLink`, `sairDaSala`, `conectarSala`, `fecharSoquete`, `desligarSala`, `vigiarSala`, `receberDoServidor`, `sinalizar`, `ligarAparelho`, `receberSinal`, `aparelhoLigou`, `perderLigacao`, `enviar`, `enviarATodos`, `receberDoAparelho`, `atualizarPresentes`, `manterTelaAcesa`, `textoDaConexao`, `textoPadrao`, `desenharSala`, `abrirJanelaSala`, `prepararSala` e `iniciarSala`.
+- **conexao.js:** `SERVIDOR`, `INTERVALO_VIGIA`, `SILENCIO_MAXIMO`, `TEMPO_LIGACAO`, `INTERVALO_PING`, `INTERVALO_RENOVAR`, `VAGAS_SALA`, `CHAVE_SALA`, `JOGO_PADRAO`, `jogoDaSala`, `sala`, `conexao`, `semServidor`, `redeBloqueada`, `travaDaTela`, `salaTrazida`, `ligadas`, `juntos`, `temLink`, `emOutroJogo`, `semVaga`, `recusas`, `chaveDoJogo`, `lerGuardado`, `escreverGuardado`, `lerSala`, `guardarSalaComum`, `guardarSala`, `esquecerSala`, `abrirSalaNova`, `entrarNaSala`, `voltarParaSala`, `seguirLink`, `sairDaSala`, `conectarSala`, `fecharSoquete`, `desligarSala`, `vigiarSala`, `receberDoServidor`, `sinalizar`, `ligarAparelho`, `receberSinal`, `receberJogo`, `saiuDeOutroJogo`, `aparelhoLigou`, `perderLigacao`, `enviar`, `enviarATodos`, `receberDoAparelho`, `atualizarPresentes`, `manterTelaAcesa`, `textoDaConexao`, `textoPadrao`, `desenharSala`, `abrirJanelaSala`, `prepararSala` e `iniciarSala`.
 - **qrCode.js:** `QR_DADOS`, `QR_CORRECAO`, `QR_FORMATO`, `vezes`, `corrigir` e `criarQr`.
 
 ### Testar

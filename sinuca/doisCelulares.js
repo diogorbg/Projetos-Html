@@ -35,10 +35,11 @@ const JOGO_DOIS_CELULARES = {
   novaSala: () => ({ versao: 0 }),
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
   convidando: () => !emSala(),
-  // A sala guardada tem a mesa, porque só é guardada depois que a partida começa
+  // Se a Sinuca já foi jogada nessa sala, a mesa está guardada nela
   aoVoltar() {
+    if (!emSala()) return;
     $('janelaSala').close();
     usarMesaDaSala();
   },

@@ -23,10 +23,11 @@ const JOGO_DOIS_CELULARES = {
   novaSala: anfitriao => anfitriao ? { versao: 0, modo: (modoDoConvite ?? modo).id } : { versao: 0 },
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
   convidando: () => !emSala(),
-  // A sala guardada tem a partida, porque só é guardada depois que ela começa
+  // Se o Pontinho já foi jogado nessa sala, a partida está guardada nela
   aoVoltar() {
+    if (!emSala()) return;
     $('janelaSala').close();
     usarPartida(sala);
   },
@@ -117,6 +118,7 @@ function prepararDoisCelulares() {
     abrirSala(modoEscolhido());
   });
   prepararSala(JOGO_DOIS_CELULARES);
-  if (sala) usarPartida(sala); // a página foi recarregada no meio da partida
+  // A aba está numa sala em que o Pontinho já foi jogado: a página foi recarregada, ou voltou de outro jogo
+  if (emSala()) usarPartida(sala);
   iniciarSala();
 }
