@@ -12,15 +12,16 @@ Um jogador fica com as bolas **ímpares** e o outro com as **pares**. Vence quem
 
 | Modo | A bola 1 | Bolas de cada um |
 | --- | --- | --- |
-| **1 no final** | Não é de ninguém e começa colada na tabela do pé, atrás do triângulo (que vai da 2 à 15, sem a bola da ponta). Depois de encaçapar todas as suas, é preciso matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
+| **1 no final** | Não é de ninguém e começa colada na tabela do pé, atrás do triângulo (que vai da 2 à 15, sem a bola da ponta). Depois de encaçapar todas as suas, é preciso matar a 1 para vencer. Matar a 1 antes da hora é falta, e ela volta para a mesa | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
 | **Sem a bola 1** | Não entra no jogo: o triângulo fica sem a bola da ponta | 7 e 7 (ímpares de 3 a 15, pares de 2 a 14) |
 
-Os dois modos têm também uma versão com **bolas grandes**: a mesa encolhe para 120 × 60 cm, e a bola fica com 5% do comprimento, contra 3% na normal. O triângulo é perfeito, de 4 fileiras, com só 10 bolas: da 2 à 11, 5 pares e 5 ímpares. No modo 1 no final, a 1 começa fora da mesa e só entra quando alguém termina as suas: colada na tabela do pé, o mais perto do meio que estiver livre, sem tirar as bolas que já estão ali. As caçapas e as tabelas continuam do mesmo tamanho em relação à bola, e a força das tacadas cai na proporção de √(120/200), para a tacada mais forte cruzar a mesa o mesmo número de vezes. Para sobrar mais tela para as bolas, a mesa aparece recortada nas costas das tabelas, sem madeira nem capas, e as marcações viram riscos atravessando as tabelas.
+Os dois modos têm também uma versão com **bolas grandes**: a mesa encolhe para 120 × 60 cm, e a bola fica com 5% do comprimento, contra 3% na normal. O triângulo é perfeito, de 4 fileiras, com só 10 bolas: da 2 à 11, 5 pares e 5 ímpares. No modo 1 no final, a 1 começa fora da mesa e só entra quando alguém termina as suas: colada na tabela do lado oposto ao da branca, o mais perto do meio que estiver livre, sem tirar as bolas que já estão ali. As caçapas e as tabelas continuam do mesmo tamanho em relação à bola, e a força das tacadas cai na proporção de √(120/200), para a tacada mais forte cruzar a mesa o mesmo número de vezes. Para sobrar mais tela para as bolas, a mesa aparece recortada nas costas das tabelas, sem madeira nem capas, e as marcações viram riscos atravessando as tabelas.
 
-- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para o lugar dela, colada na tabela. Depois da saída, a branca **nunca** é movida com a mão: cada um joga de onde ela parou.
+- **Saída:** a branca fica atrás da linha da cabeceira, e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a mesa, colada na tabela do lado oposto ao da branca. Depois da saída, a branca **nunca** é movida com a mão: cada um joga de onde ela parou.
 - **Mesa aberta:** até alguém encaçapar uma bola, vale mirar em qualquer uma (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.
 - **A vez:** encaçapou uma bola sua sem falta, joga de novo. Senão, passa a vez.
-- **Faltas:** a branca não tocar em nenhuma bola, tocar primeiro numa bola do adversário (ou na 1 antes da hora) ou cair na caçapa, e encaçapar uma bola do adversário (ela fica caída e conta para ele). Na falta, sai da mesa a **menor bola do adversário**, que conta para ele, e a vez passa. A 1 nunca sai assim. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez. Se a branca caiu, ela volta para a marca da cabeceira.
+- **Faltas:** a branca não tocar em nenhuma bola, tocar primeiro numa bola do adversário (ou na 1 antes da hora) ou cair na caçapa, encaçapar uma bola do adversário (ela fica caída e conta para ele) e matar a 1 antes da hora. **Toda falta** tira da mesa a **menor bola do adversário**, que conta para ele, e passa a vez para ele. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez. Se a branca caiu, ela volta para a marca da cabeceira.
+- **A 1 e a falta** (modo 1 no final): se a 1 cair com falta, ela volta para a mesa, colada na tabela curta do lado oposto ao da branca, o mais perto do meio que estiver livre, e o jogo segue se o adversário ainda tiver 2 bolas ou mais; se tiver só uma, ele vence. Esse é o item 4.5 de um [regulamento municipal de par ou ímpar](https://s3.amazonaws.com/el.com.br/portal/uploads/2035/documentos/1735/8a667cf5dbb7e22dfb921ca9fb5e17a1.pdf). E, se só falta a 1 para o adversário, qualquer falta dá a vitória a ele: é a 1 que sairia.
 
 ### Contra o computador
 
@@ -50,10 +51,6 @@ Funciona melhor no mesmo Wi-Fi. Fora dele, algumas redes de celular não deixam 
 - A linha pontilhada mostra onde a branca vai bater e para onde as duas bolas seguem. Com os grupos definidos, as bolas que valem ganham um anel claro, e um alvo vermelho avisa que a tacada seria falta.
 
 No celular em pé, a mesa também fica em pé, para ficar a maior possível. A partida fica salva no navegador,.
-
-## A revisar
-
-- **A 1 e a branca na mesma tacada** (modo 1 no final). Hoje é derrota de quem tacou. Um [regulamento municipal de par ou ímpar](https://s3.amazonaws.com/el.com.br/portal/uploads/2035/documentos/1735/8a667cf5dbb7e22dfb921ca9fb5e17a1.pdf) (item 4.5) é mais brando: se o adversário ainda tem 2 ou mais bolas na mesa, só sai a menor dele, e o jogo segue. Ainda não foi decidido se fica como está.
 
 ## Como o código funciona
 

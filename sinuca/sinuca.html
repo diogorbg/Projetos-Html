@@ -642,9 +642,9 @@
 
     <h3>Os modos</h3>
     <ul>
-      <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora, ou com falta, é derrota.</li>
+      <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora é falta, e ela volta para a mesa.</li>
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
-      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). O triângulo tem só 10 bolas, da 2 à 11 (5 pares e 5 ímpares). No modo 1 no final, a 1 começa fora e só entra quando alguém termina as suas, colada na tabela do pé, o mais perto do meio que estiver livre. A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
+      <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). O triângulo tem só 10 bolas, da 2 à 11 (5 pares e 5 ímpares). No modo 1 no final, a 1 começa fora e só entra quando alguém termina as suas, colada na tabela do lado oposto ao da branca, o mais perto do meio que estiver livre. A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
     </ul>
 
     <h3>Contra o computador</h3>
@@ -654,7 +654,7 @@
     <p>Toque no ícone de jogar junto (as duas pessoas, no alto da tela) e em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra a Sinuca, toque no mesmo ícone e digite o código. Quem cria a sala é o Jogador 1, dá a primeira saída e escolhe o modo. Cada um joga na sua vez, e na vez do outro dá para ver o taco dele mirando. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
 
     <h3>Saída e mesa aberta</h3>
-    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para o lugar dela, colada na tabela. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
+    <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para a mesa, colada na tabela do lado oposto ao da branca. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
     <p>Até alguém encaçapar uma bola, a mesa está <b>aberta</b>: vale mirar em qualquer bola (menos na 1, no modo 1 no final). A primeira que cair, já na saída, define o grupo de quem tacou, e ele continua jogando. Se na mesma tacada cair também uma do outro grupo, é falta.</p>
 
     <h3>A vez</h3>
@@ -666,8 +666,14 @@
       <li>A primeira bola tocada ser do adversário (ou a 1, antes da hora).</li>
       <li>Encaçapar uma bola do adversário. Ela fica caída e conta para ele.</li>
       <li>A branca cair na caçapa. Ela volta para a marca da cabeceira.</li>
+      <li>Matar a 1 antes da hora.</li>
     </ul>
-    <p>Na falta, sai da mesa a <b>menor bola do adversário</b>, que conta para ele, e a vez passa. A 1 nunca sai assim, e com a mesa aberta, como ninguém tem bolas ainda, só passa a vez.</p>
+    <p><b>Toda falta</b> tira da mesa a <b>menor bola do adversário</b>, que conta para ele, e a vez passa para ele. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez.</p>
+    <p>No modo 1 no final:</p>
+    <ul>
+      <li>Se a 1 cair com falta, ela volta para a mesa, colada na tabela do lado oposto ao da branca, e o jogo segue se o adversário ainda tiver 2 bolas ou mais. Se tiver só uma, ele vence.</li>
+      <li>Se só falta a 1 para o adversário, qualquer falta sua dá a vitória a ele.</li>
+    </ul>
 
     <h3>Na tela</h3>
     <ul>
@@ -1127,25 +1133,28 @@
       return lista.sort((a, b) => a.n - b.n);
     }
 
-    // A 1 entra colada na tabela do pé, o mais perto do meio dela que estiver livre: as
-    // bolas que já estão ali ficam onde estão
+    // A 1 entra (ou volta, depois de cair) colada na tabela curta do lado oposto ao da
+    // branca, o mais perto do meio dela que estiver livre: as bolas que já estão ali ficam
+    // onde estão. Com a branca na metade da cabeceira, é a tabela do pé, como no começo.
     function colocarUm() {
       const um = bolas[1];
       um.vx = um.vy = um.wx = um.wy = um.ez = 0;
       orientacao[1] = null;
+      const noPe = bolas[0].x < L / 2;
+      const marca = { x: noPe ? L - R - 0.01 : R + 0.01, y: A / 2 };
       const minimo = BOCA_CANTO + R, maximo = A - BOCA_CANTO - R;
       for (let k = 0; k * 0.5 <= A / 2; k++) {
         for (const lado of [1, -1]) {
           const y = A / 2 + lado * k * 0.5;
-          if (y < minimo || y > maximo || !lugarLivre(MARCA_UM.x, y, um)) continue;
-          um.x = MARCA_UM.x;
+          if (y < minimo || y > maximo || !lugarLivre(marca.x, y, um)) continue;
+          um.x = marca.x;
           um.y = y;
           um.fora = false;
           return;
         }
       }
       // A tabela toda ocupada: vai para a frente, na linha do meio
-      recolocar(um, MARCA_UM, -1);
+      recolocar(um, marca, noPe ? -1 : 1);
     }
 
     function lugarLivre(x, y, ignorar) {
@@ -1204,6 +1213,9 @@
         }
       }
       if (!falta && doAdversario !== undefined) falta = `a ${doAdversario} caiu, e ela é {v${j}:do adversário|sua}`;
+      // A 1 do modo "1 no final" que cai fora da hora também é falta (na saída, só volta)
+      const umCaiu = final && caidas.includes(1);
+      if (!falta && umCaiu && !p.saida && alvo !== 'um') falta = 'a 1 caiu antes da hora';
       if (falta) notas.push(`Falta: ${falta}.`);
       p.falta = !!falta;
 
@@ -1215,17 +1227,20 @@
         if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
       };
 
-      // A bola 1 no modo "1 no final"
-      if (final && caidas.includes(1)) {
-        if (p.saida) {
-          recolocar(bolas[1], MARCA_UM, -1);
-          caidas = caidas.filter(n => n !== 1);
-          notas.push('A 1 caiu na saída e voltou para a marca.');
-        } else if (alvo === 'um' && !falta) {
-          return terminar(j, `Matou a bola 1.`);
-        } else {
-          return terminar(o, alvo === 'um' ? `{q${j}} matou a 1 com falta.` : `{q${j}} matou a 1 antes da hora.`);
-        }
+      // A bola 1 no modo "1 no final". Sem falta e fora da saída, só cai na vez dela: vitória.
+      if (umCaiu) {
+        if (!p.saida && !falta) return terminar(j, `Matou a bola 1.`);
+        caidas = caidas.filter(n => n !== 1);
+        if (p.saida) notas.push('A 1 caiu na saída e voltou para a tabela.');
+        else notas.push('A 1 volta para a tabela.');
+      }
+
+      // Toda falta tira uma bola do adversário. Se só falta a 1 para ele, é a 1 que sai, e ele
+      // vence. Se a 1 caiu com a falta, o jogo só segue se ele ainda tem 2 bolas ou mais.
+      if (falta && final && p.grupos[o]) {
+        const dele = restantes(p.grupos[o]);
+        if (umCaiu && dele < 2) return terminar(o, `{q${j}} matou a 1 com falta.`);
+        if (dele === 0) return terminar(o, `{q${j}} fez falta: ${falta}. Só faltava a 1 {v${j}:para o adversário|para você}.`);
       }
 
       // No modo sem a 1, acaba quando um grupo termina
@@ -1236,9 +1251,9 @@
         if (restantes(p.grupos[o]) === 0) return terminar(o, `{q${j}} matou {a${o}:última bola}.`);
       }
 
-      // A falta tira do jogo a menor bola do adversário (nunca a 1). Com a mesa aberta ainda
-      // não há bola do adversário, então só passa a vez.
-      if (falta && p.grupos[o] && alvoDe(o) !== 'um') {
+      // A falta tira do jogo a menor bola do adversário (a 1 já foi tratada acima). Com a mesa
+      // aberta ainda não há bola do adversário, então só passa a vez.
+      if (falta && p.grupos[o]) {
         const tirada = bolas.find(b => b.n > 0 && !b.fora && grupoDa(b.n) === p.grupos[o]);
         if (tirada) {
           tirada.fora = true;
@@ -1255,6 +1270,8 @@
       p.saida = false;
       // A branca fica onde parou; se caiu, volta para a marca da cabeceira
       if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
+      // A 1 que caiu volta, depois da branca, para ficar no lado oposto ao dela
+      if (umCaiu) colocarUm();
       if (!continua) p.vez = o;
       p.bolaNaMao = null;
       // Bolas grandes, 1 no final: a 1 entra quando alguém termina as suas
