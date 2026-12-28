@@ -642,7 +642,7 @@
 
     <h3>Os modos</h3>
     <ul>
-      <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora é falta, e ela volta para a mesa.</li>
+      <li><b>1 no final:</b> a bola 1 não é de ninguém e começa colada na tabela do pé, atrás do triângulo. Cada um tem 7 bolas (ímpares de 3 a 15, pares de 2 a 14) e, depois de encaçapar todas, precisa matar a 1 para vencer. Matar a 1 antes da hora é derrota.</li>
       <li><b>Sem a bola 1:</b> a 1 não entra no jogo, e o triângulo fica sem a bola da ponta. Cada um tem as mesmas 7 bolas, e vence quem encaçapar todas.</li>
       <li><b>Bolas grandes:</b> as mesmas duas regras, numa mesa menor, em que a bola tem 5% do comprimento (na normal, 3%). O triângulo tem só 10 bolas, da 2 à 11 (5 pares e 5 ímpares). No modo 1 no final, a 1 começa fora e só entra quando alguém termina as suas, colada na tabela do lado oposto ao da branca, o mais perto do meio que estiver livre. A mesa aparece recortada nas tabelas, sem a madeira, e as marcações para mirar tabelas são os riscos nas tabelas. As caçapas acompanham o tamanho da bola, e a tacada mais forte cruza a mesa o mesmo número de vezes.</li>
     </ul>
@@ -666,13 +666,14 @@
       <li>A primeira bola tocada ser do adversário (ou a 1, antes da hora).</li>
       <li>Encaçapar uma bola do adversário. Ela fica caída e conta para ele.</li>
       <li>A branca cair na caçapa. Ela volta para a marca da cabeceira.</li>
-      <li>Matar a 1 antes da hora.</li>
     </ul>
-    <p><b>Toda falta</b> tira da mesa a <b>menor bola do adversário</b>, que conta para ele, e a vez passa para ele. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez.</p>
-    <p>No modo 1 no final:</p>
+    <p><b>Toda falta</b> tira da mesa a <b>menor bola do adversário</b>, que conta para ele, e a vez passa para ele. Com a mesa aberta, como ninguém tem bolas ainda, só passa a vez. Se só falta a 1 para o adversário, qualquer falta sua dá a vitória a ele.</p>
+
+    <h3>A última bola com falta</h3>
+    <p>Se você matar a sua última bola (no modo 1 no final, a 1) e fizer falta na mesma tacada:</p>
     <ul>
-      <li>Se a 1 cair com falta, ela volta para a mesa, colada na tabela do lado oposto ao da branca, e o jogo segue se o adversário ainda tiver 2 bolas ou mais. Se tiver só uma, ele vence.</li>
-      <li>Se só falta a 1 para o adversário, qualquer falta sua dá a vitória a ele.</li>
+      <li>Se o adversário fica sem bolas (só tinha uma, a falta tirou a última dele, ou você mesmo a matou), ele vence.</li>
+      <li>Se ainda sobra bola para ele, o jogo segue, e ele precisa matar <b>todas de uma vez</b>, sem falta. Conseguindo, ele vence. Se a vez voltar para você, que já não tem bolas, quem vence é você.</li>
     </ul>
 
     <h3>Na tela</h3>
@@ -1213,9 +1214,6 @@
         }
       }
       if (!falta && doAdversario !== undefined) falta = `a ${doAdversario} caiu, e ela é {v${j}:do adversário|sua}`;
-      // A 1 do modo "1 no final" que cai fora da hora também é falta (na saída, só volta)
-      const umCaiu = final && caidas.includes(1);
-      if (!falta && umCaiu && !p.saida && alvo !== 'um') falta = 'a 1 caiu antes da hora';
       if (falta) notas.push(`Falta: ${falta}.`);
       p.falta = !!falta;
 
@@ -1226,52 +1224,70 @@
         p.nota = '';
         if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
       };
+      const minha = n => grupoDa(n) === p.grupos[j];
 
-      // A bola 1 no modo "1 no final". Sem falta e fora da saída, só cai na vez dela: vitória.
-      if (umCaiu) {
-        if (!p.saida && !falta) return terminar(j, `Matou a bola 1.`);
+      // A bola 1 no modo "1 no final": na saída, volta para a mesa; antes da hora, é derrota;
+      // na vez dela e sem falta, é vitória. Com falta, na vez dela, é a última bola de quem
+      // tacou, e segue as regras abaixo.
+      const umCaiu = final && caidas.includes(1);
+      const umVolta = umCaiu && p.saida;
+      if (umVolta) {
         caidas = caidas.filter(n => n !== 1);
-        if (p.saida) notas.push('A 1 caiu na saída e voltou para a tabela.');
-        else notas.push('A 1 volta para a tabela.');
+        notas.push('A 1 caiu na saída e voltou para a tabela.');
+      } else if (umCaiu) {
+        if (alvo !== 'um') return terminar(o, `{q${j}} matou a 1 antes da hora.`);
+        if (!falta) return terminar(j, `Matou a bola 1.`);
       }
 
-      // Toda falta tira uma bola do adversário. Se só falta a 1 para ele, é a 1 que sai, e ele
-      // vence. Se a 1 caiu com a falta, o jogo só segue se ele ainda tem 2 bolas ou mais.
-      if (falta && final && p.grupos[o]) {
-        const dele = restantes(p.grupos[o]);
-        if (umCaiu && dele < 2) return terminar(o, `{q${j}} matou a 1 com falta.`);
-        if (dele === 0) return terminar(o, `{q${j}} fez falta: ${falta}. Só faltava a 1 {v${j}:para o adversário|para você}.`);
+      // O adversário já matou todas as dele, com falta, e quem taca precisa matar todas as suas
+      // nesta vez: se matar sem falta, vence; se a vez for passar, vence o adversário
+      if (p.jaMatou === o) {
+        if (!falta && restantes(p.grupos[j]) === 0) return terminar(j, `Matou todas as ${NOME_GRUPO[p.grupos[j]]} a tempo.`);
+        if (falta) return terminar(o, `{q${j}} fez falta antes de matar todas as suas.`);
+        if (!caidas.some(minha)) return terminar(o, `{q${j}} não matou todas as suas de uma vez.`);
       }
 
-      // No modo sem a 1, acaba quando um grupo termina
-      if (!final && p.grupos[j]) {
-        if (restantes(p.grupos[j]) === 0) {
-          return falta ? terminar(o, `{q${j}} matou a última com falta.`) : terminar(j, `Matou todas as ${NOME_GRUPO[p.grupos[j]]}.`);
-        }
-        if (restantes(p.grupos[o]) === 0) return terminar(o, `{q${j}} matou {a${o}:última bola}.`);
+      // Quem tacou matou a última bola dele (no modo 1 no final, a 1)
+      const terminou = !!p.grupos[j] && p.jaMatou !== o && (final ? umCaiu && !umVolta : restantes(p.grupos[j]) === 0);
+      if (terminou && !falta) return terminar(j, `Matou todas as ${NOME_GRUPO[p.grupos[j]]}.`);
+      // Matar a última do adversário dá a vitória a ele (no modo 1 no final, isso é falta, e
+      // fica para baixo)
+      if (!final && p.grupos[o] && p.jaMatou !== o && restantes(p.grupos[o]) === 0) {
+        return terminar(o, `{q${j}} matou {a${o}:última bola}.`);
       }
 
-      // A falta tira do jogo a menor bola do adversário (a 1 já foi tratada acima). Com a mesa
-      // aberta ainda não há bola do adversário, então só passa a vez.
+      // Toda falta tira do jogo a menor bola do adversário. Se só falta a 1 para ele, é a 1 que
+      // sairia, e ele vence. Se a falta tira a última dele e quem tacou já não tem bolas (ou é o
+      // modo sem a 1), ele também vence. Com a mesa aberta ainda não há bola do adversário,
+      // então só passa a vez.
       if (falta && p.grupos[o]) {
+        if (final && restantes(p.grupos[o]) === 0) {
+          return terminar(o, umCaiu ? `{q${j}} matou a 1 com falta.` : `{q${j}} fez falta: ${falta}. Só faltava a 1 {v${j}:para o adversário|para você}.`);
+        }
         const tirada = bolas.find(b => b.n > 0 && !b.fora && grupoDa(b.n) === p.grupos[o]);
         if (tirada) {
           tirada.fora = true;
           quedas.push({ n: tirada.n, x: tirada.x, y: tirada.y, cx: tirada.x, cy: tirada.y, inicio: performance.now() });
           notas.push(`Saiu {a${o}:${tirada.n}}.`);
-          if (!final && restantes(p.grupos[o]) === 0) {
+          if (restantes(p.grupos[o]) === 0 && (!final || terminou)) {
             return terminar(o, `A falta tirou {a${o}:última bola}.`);
           }
         }
       }
 
-      const minha = n => grupoDa(n) === p.grupos[j];
+      // Matou a última com falta, e o adversário ainda tem bolas: ele precisa matar todas
+      // nesta vez
+      if (terminou) {
+        p.jaMatou = j;
+        notas.push(`{q${o}} precisa matar todas as {v${o}:suas|dele} de uma vez para vencer.`);
+      }
+
       const continua = !falta && caidas.some(minha);
       p.saida = false;
       // A branca fica onde parou; se caiu, volta para a marca da cabeceira
       if (brancaCaiu) recolocar(bolas[0], MARCA_CABECEIRA, -1);
-      // A 1 que caiu volta, depois da branca, para ficar no lado oposto ao dela
-      if (umCaiu) colocarUm();
+      // A 1 que caiu na saída volta, depois da branca, para ficar no lado oposto ao dela
+      if (umVolta) colocarUm();
       if (!continua) p.vez = o;
       p.bolaNaMao = null;
       // Bolas grandes, 1 no final: a 1 entra quando alguém termina as suas
@@ -1293,7 +1309,8 @@
       }
       const alvo = alvoDe(p.vez);
       const vez = outro ? `Vez ${outro}` : emSala() ? 'Sua vez' : `Vez do ${nome(p.vez)}`;
-      return `${vez}: ` + (alvo === 'aberta' ? 'mesa aberta' : alvo === 'um' ? 'agora é a bola 1' : NOME_GRUPO[alvo]) + '.';
+      const deUmaVez = p.jaMatou === 1 - p.vez ? ', todas de uma vez' : '';
+      return `${vez}: ` + (alvo === 'aberta' ? 'mesa aberta' : alvo === 'um' ? 'agora é a bola 1' : NOME_GRUPO[alvo]) + deUmaVez + '.';
     }
 
     // ==================================================================== Armazenamento
