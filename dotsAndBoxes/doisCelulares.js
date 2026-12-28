@@ -8,6 +8,9 @@
 // mesmas variáveis. O jogo chama daqui prepararDoisCelulares(), emSala(), conectado(),
 // enviarEstado() e comecarNaSala(), e de conexao.js guardarSala(), e lê "sala". Por isso, fora das
 // funções, este arquivo não pode usar nada do jogo.
+//
+// Numa sala, cada jogador fica com a cor que tem na sala, de ../comum/cores.js (carregado entre
+// conexao.js e este arquivo), a mesma da página inicial e dos outros jogos.
 
 let modoDoConvite;      // o que estava marcado na janela de opções
 
@@ -34,11 +37,16 @@ const JOGO_DOIS_CELULARES = {
   aoGuardar() {
     Object.assign(sala, { modo: modo.id, automatico, comeca, iniciais, jogadas, automaticas });
   },
-  aoLigar: celularesLigados,
+  aoEntrar: coresAoEntrar,
+  aoLigar(l) {
+    coresAoLigar(l);
+    celularesLigados();
+  },
   aoTchau() {
     sairDaSala('O adversário saiu da sala.');
   },
   aoReceber(l, recebido) {
+    if (coresAoReceber(l, recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
   },
   depoisDeSair(antiga) {
@@ -47,9 +55,19 @@ const JOGO_DOIS_CELULARES = {
     mudarModo(modoSalvo());
   },
   aoDesenhar() {
+    pintarJogadores();
     desenhar(); // "Reconectando…" no lugar do adversário
   },
 };
+
+// Na sala, o jogador 1 é quem a criou (lugar 0), e o 2, quem entrou depois (lugar 1). Fora
+// dela, voltam as cores de sempre, do CSS
+function pintarJogadores() {
+  for (const j of [0, 1]) {
+    if (sala) document.documentElement.style.setProperty(`--cor-j${j + 1}`, corDe(j));
+    else document.documentElement.style.removeProperty(`--cor-j${j + 1}`);
+  }
+}
 
 function celularesLigados() {
   if (emSala()) {
@@ -117,6 +135,7 @@ function prepararDoisCelulares() {
     if (!sala) confirmarAutomatico();
     abrirSala(modoEscolhido());
   });
+  prepararCores(pintarJogadores);
   prepararSala(JOGO_DOIS_CELULARES);
   // A aba está numa sala em que o Pontinho já foi jogado: a página foi recarregada, ou voltou de outro jogo
   if (emSala()) usarPartida(sala);

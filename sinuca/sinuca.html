@@ -111,13 +111,14 @@
       border: 2px solid transparent;
     }
 
+    /* Numa sala, cada lado fica com a cor do jogador na sala (doisCelulares.js põe --cor-jogador) */
     .lado.vez {
-      border-color: #bdbdbd;
+      border-color: var(--cor-jogador, #bdbdbd);
     }
 
     .lado .nome {
       font-weight: bold;
-      color: white;
+      color: var(--cor-jogador, white);
       white-space: nowrap;
     }
 
@@ -715,6 +716,7 @@
 
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
+  <script src="../comum/cores.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     const $ = id => document.getElementById(id);
@@ -794,8 +796,8 @@
     const CAPA_MEIO = 10.5;                // meia largura da capa do meio
 
     // Cores das bolas: de 9 a 15 são listradas, com a cor de n - 8
-    const CORES = ['#f4f4ee', '#f2c200', '#1d4fb8', '#d0261f', '#5a2b8c', '#f07a12', '#0b5a2c', '#7b1c22', '#151515'];
-    const corDa = n => CORES[n > 8 ? n - 8 : n];
+    const CORES_BOLAS = ['#f4f4ee', '#f2c200', '#1d4fb8', '#d0261f', '#5a2b8c', '#f07a12', '#0b5a2c', '#7b1c22', '#151515'];
+    const corDa = n => CORES_BOLAS[n > 8 ? n - 8 : n];
 
     // ==================================================================== Física
     // Tudo em centímetros e segundos, com passo de tempo fixo. A simulação só usa + - * / e
@@ -1583,7 +1585,7 @@
     // A pintura da bola com o número de frente: lisa, ou branca com a faixa (da 9 à 15)
     function pintarBola(g, n, r) {
       if (n > 8) {
-        g.fillStyle = CORES[0];
+        g.fillStyle = CORES_BOLAS[0];
         g.fillRect(-r - 2, -r - 2, 2 * r + 4, 2 * r + 4);
         g.fillStyle = corDa(n);
         g.fillRect(-r - 2, -r * 0.58, 2 * r + 4, r * 1.16);
@@ -2327,11 +2329,11 @@
     }
 
     // ---------------------------------------------------------------- Placar e aviso
-    function bolinha(n, espera) {
+    function bolinhaDaBola(n, espera) {
       const el = document.createElement('span');
       el.className = 'bolinha' + (espera ? ' espera' : '');
       const cor = corDa(n);
-      el.style.background = n > 8 ? `linear-gradient(${CORES[0]} 22%, ${cor} 22% 78%, ${CORES[0]} 78%)` : cor;
+      el.style.background = n > 8 ? `linear-gradient(${CORES_BOLAS[0]} 22%, ${cor} 22% 78%, ${CORES_BOLAS[0]} 78%)` : cor;
       const numero = document.createElement('span');
       numero.textContent = n;
       el.appendChild(numero);
@@ -2353,9 +2355,9 @@
           continue;
         }
         for (const b of bolas) {
-          if (b.n > 0 && !b.fora && grupoDa(b.n) === grupo) caixa.appendChild(bolinha(b.n, false));
+          if (b.n > 0 && !b.fora && grupoDa(b.n) === grupo) caixa.appendChild(bolinhaDaBola(b.n, false));
         }
-        if (comUm(partida.modo) && (!bolas[1].fora || partida.umVem)) caixa.appendChild(bolinha(1, restantes(grupo) > 0));
+        if (comUm(partida.modo) && (!bolas[1].fora || partida.umVem)) caixa.appendChild(bolinhaDaBola(1, restantes(grupo) > 0));
       }
     }
 

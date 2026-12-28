@@ -13,8 +13,11 @@
 // A sala guarda a mesa que vale (partida e bolas), separada da partida do aparelho: ao sair da
 // sala, volta a partida que estava antes.
 //
-// É carregado depois de conexao.js e antes do script de sinuca.html, e divide com eles as mesmas
-// variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
+// Numa sala, cada lado do placar fica com a cor do jogador na sala, de ../comum/cores.js, a
+// mesma da página inicial e dos outros jogos.
+//
+// É carregado depois de conexao.js e cores.js e antes do script de sinuca.html, e divide com eles
+// as mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
 
 const INTERVALO_MIRA = 80;  // ms: de quanto em quanto tempo a mira de quem joga vai para o outro
 
@@ -43,11 +46,16 @@ const JOGO_DOIS_CELULARES = {
     $('janelaSala').close();
     usarMesaDaSala();
   },
-  aoLigar: celularesLigados,
+  aoEntrar: coresAoEntrar,
+  aoLigar(l) {
+    coresAoLigar(l);
+    celularesLigados();
+  },
   aoTchau() {
     sairDaSala('O adversário saiu da sala.');
   },
   aoReceber(l, recebido) {
+    if (coresAoReceber(l, recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
     else if (recebido.tipo === 'tacada') receberTacada(recebido);
     else if (recebido.tipo === 'mira') receberMira(recebido);
@@ -58,6 +66,7 @@ const JOGO_DOIS_CELULARES = {
     else desenharCabecalho();
   },
   aoDesenhar() {
+    pintarJogadores();
     desenharCabecalho();
     if (partida) desenharPlacar(); // "Reconectando…" no lugar do adversário
   },
@@ -237,7 +246,17 @@ function desenharCabecalho() {
 
 // O jogo chama uma vez, antes de carregar a partida: se a página foi recarregada com a sala
 // aberta, devolve true e a partida da sala já está na mesa
+// Na sala, o jogador 1 é quem a criou (lugar 0), e o 2, quem entrou depois (lugar 1). Fora
+// dela, voltam as cores de sempre, do CSS
+function pintarJogadores() {
+  for (const j of [0, 1]) {
+    if (sala) $('lado' + j).style.setProperty('--cor-jogador', corDe(j));
+    else $('lado' + j).style.removeProperty('--cor-jogador');
+  }
+}
+
 function prepararDoisCelulares() {
+  prepararCores(pintarJogadores);
   prepararSala(JOGO_DOIS_CELULARES);
   $('botaoSala').addEventListener('click', abrirJanelaSala);
   $('janelaSala').addEventListener('close', desenharCabecalho);

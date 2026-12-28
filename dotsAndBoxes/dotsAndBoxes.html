@@ -35,12 +35,13 @@
       user-select: none;
     }
 
+    /* Numa sala, cada jogador fica com a cor dele na sala (doisCelulares.js põe --cor-j1 e --cor-j2) */
     .j1 {
-      --cor: #26a69a;
+      --cor: var(--cor-j1, #26a69a);
     }
 
     .j2 {
-      --cor: #ff9800;
+      --cor: var(--cor-j2, #ff9800);
     }
 
     /* Linhas que já vêm riscadas: não são de ninguém */
@@ -947,6 +948,7 @@
 
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
+  <script src="../comum/cores.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     // ---------------------------------------------------------------- Tabuleiros

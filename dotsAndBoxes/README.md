@@ -69,6 +69,7 @@ Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, é um
 | [dotsAndBoxes.html](dotsAndBoxes.html) | O jogo: regras, tabuleiro, toques e visual |
 | [doisCelulares.js](doisCelulares.js) | A partida em comum nos dois celulares |
 | [../comum/conexao.js](../comum/conexao.js) | A sala e a ligação entre os aparelhos, que o Quebra-Cabeça também usa |
+| [../comum/cores.js](../comum/cores.js) | A cor de cada um na sala, que pinta os jogadores com dois celulares |
 | [../comum/qrCode.js](../comum/qrCode.js) | Gerador de QR code, independente dos jogos |
 | [../servidor/](../servidor/) | O servidor que apresenta um celular ao outro, comum a todos os jogos |
 
@@ -135,7 +136,7 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 
 Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho. Nesse caso, entre pelo código.
 
-Quem sai da sala avisa o outro, e cada celular volta para a partida que tinha antes.
+Na sala, cada jogador fica com a cor que tem nela, a mesma da página inicial e dos outros jogos: quem criou a sala é o jogador 1. Quem sai da sala avisa o outro, e cada celular volta para a partida e as cores que tinha antes.
 
 ### O que acontece por trás
 

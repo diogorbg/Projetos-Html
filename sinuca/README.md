@@ -38,7 +38,7 @@ Jogando contra si mesmo, na mesa normal, o difícil venceu o médio em 7 de 8 pa
 
 No seletor do adversário, escolha **Dois celulares** e toque em **Criar sala**. No outro celular, aponte a câmera para o QR code, ou abra a Sinuca, escolha Dois celulares e digite o código de 4 letras. Quem cria a sala é o Jogador 1, dá a primeira saída e escolhe o modo (os dois podem trocá-lo depois, o que começa outra partida).
 
-Cada um joga na sua vez. Na vez do outro, os controles ficam apagados, e dá para ver o taco dele mirando, a força e o efeito, e a branca sendo arrastada na saída. Cada celular escreve as mensagens do seu ponto de vista: "Você", "O adversário", "Saiu a sua 3". Se a ligação cair, o adversário aparece como "Reconectando…", e a partida continua de onde parou quando os celulares se acharem de novo, mesmo com uma tacada no meio. Recarregar a página também volta para a sala. Começar outra partida no meio pede confirmação, porque acaba com a dos dois. A partida que estava no aparelho antes de entrar na sala fica guardada e volta ao sair.
+Cada um joga na sua vez. Na vez do outro, os controles ficam apagados, e dá para ver o taco dele mirando, a força e o efeito, e a branca sendo arrastada na saída. Cada celular escreve as mensagens do seu ponto de vista: "Você", "O adversário", "Saiu a sua 3". No placar, cada um aparece com a cor que tem na sala, a mesma da página inicial e dos outros jogos. Se a ligação cair, o adversário aparece como "Reconectando…", e a partida continua de onde parou quando os celulares se acharem de novo, mesmo com uma tacada no meio. Recarregar a página também volta para a sala. Começar outra partida no meio pede confirmação, porque acaba com a dos dois. A partida que estava no aparelho antes de entrar na sala fica guardada e volta ao sair.
 
 Funciona melhor no mesmo Wi-Fi. Fora dele, algumas redes de celular não deixam um aparelho falar direto com o outro, e a janela da sala avisa.
 
@@ -57,7 +57,7 @@ No celular em pé, a mesa também fica em pé, para ficar a maior possível. A p
 
 ## Como o código funciona
 
-O jogo está em [sinuca.html](sinuca.html), sem dependências: basta abrir no navegador. Só o jogo em dois celulares usa outros arquivos: o [doisCelulares.js](doisCelulares.js), desta pasta, e o `conexao.js` e o `qrCode.js`, da pasta [comum](../comum).
+O jogo está em [sinuca.html](sinuca.html), sem dependências: basta abrir no navegador. Só o jogo em dois celulares usa outros arquivos: o [doisCelulares.js](doisCelulares.js), desta pasta, e o `conexao.js`, o `cores.js` e o `qrCode.js`, da pasta [comum](../comum).
 
 ### Desenho em Canvas, não SVG
 

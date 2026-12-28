@@ -7,7 +7,8 @@
 // receber quem chegar depois; os outros se desligam do servidor assim que se ligam a ele.
 //
 // A sala é a mesma para todos os jogos: quem está numa e abre outro jogo entra nela sozinho, sem
-// digitar o código de novo. Ela fica guardada em CHAVE_SALA (código, segredo e lugar), e cada
+// digitar o código de novo. Ela fica guardada em CHAVE_SALA (código, segredo, lugar e as cores de
+// cada um, de cores.js, se a sala já as tiver), e cada
 // jogo guarda à parte, em "<nome>.sala", o que é só dele, como a partida. Dois aparelhos da sala
 // só ficam ligados quando estão no mesmo jogo: ao se ligarem, cada um conta em que jogo está, e
 // a ligação com quem está em outro fica parada até ele abrir este (o servidor os apresenta de novo).
@@ -114,16 +115,19 @@ function escreverGuardado(chave, valor) {
 function lerSala(onde) {
   const comum = lerGuardado(CHAVE_SALA, onde);
   if (!comum?.segredo || !comum.codigo) return null;
-  const { codigo, segredo, lugar } = comum;
+  const { codigo, segredo, lugar, cores } = comum;
   const doJogo = lerGuardado(chaveDoJogo(), onde);
-  return { ...jogoDaSala.novaSala(lugar === 0), ...(doJogo?.segredo === segredo ? doJogo : {}), codigo, segredo, lugar };
+  const lida = { ...jogoDaSala.novaSala(lugar === 0), ...(doJogo?.segredo === segredo ? doJogo : {}), codigo, segredo, lugar };
+  // As cores são da sala, e não do jogo: valem as da última página que as guardou
+  if (cores) lida.cores = cores;
+  return lida;
 }
 
 // A parte de todos os jogos: só depois que o servidor deu o código e o lugar
 function guardarSalaComum() {
   if (!sala.codigo || !Number.isInteger(sala.lugar)) return;
-  const { codigo, segredo, lugar } = sala;
-  escreverGuardado(CHAVE_SALA, { codigo, segredo, lugar });
+  const { codigo, segredo, lugar, cores } = sala;
+  escreverGuardado(CHAVE_SALA, { codigo, segredo, lugar, cores });
 }
 
 function guardarSala() {
