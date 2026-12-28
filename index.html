@@ -525,6 +525,24 @@
       color: #ecf0f1;
     }
 
+    /* Os jogos de jogar junto têm o ícone do botão ao lado do nome: apagado fora de uma sala, e
+       com a cor deste aparelho numa sala (ordenarJogos() põe --cor-sala na lista) */
+    #jogos .junto {
+      display: inline-flex;
+      margin-left: 8px;
+      vertical-align: -3px;
+    }
+
+    #jogos .junto svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: var(--cor-sala, #9e9e9e);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     #jogos p {
       margin: 0;
       font-size: 0.9em;
@@ -637,6 +655,9 @@
   <script>
     const $ = id => document.getElementById(id); // conexao.js e cores.js também usam
 
+    // Os jogos que dá para jogar junto, cada um no seu aparelho
+    const jogaJunto = jogo => jogo.arquivos.includes('../comum/conexao.js');
+
     // Cartões dos jogos, na ordem de JOGOS (numa sala, ordenarJogos() muda a ordem)
     const lista = document.getElementById('jogos');
     const cartoes = new Map(); // jogo -> o item dele na lista
@@ -651,6 +672,15 @@
       const texto = document.createElement('div');
       const nome = document.createElement('h2');
       nome.textContent = jogo.nome;
+      if (jogaJunto(jogo)) {
+        const junto = document.createElement('span');
+        junto.className = 'junto';
+        junto.title = 'Dá para jogar junto';
+        junto.setAttribute('role', 'img');
+        junto.setAttribute('aria-label', 'Dá para jogar junto');
+        junto.innerHTML = ICONE_SALA;
+        nome.append(junto);
+      }
       const descricao = document.createElement('p');
       descricao.textContent = jogo.descricao;
       texto.append(nome, descricao);
@@ -734,7 +764,7 @@
     // Jogar junto: a página inicial entra na sala como se fosse um jogo, o "inicio". Daqui se cria
     // a sala, se entra nela e se escolhe a cor; os jogos entram nela sozinhos ao serem abertos
     // (veja comum/README.md). Quem está aqui também se liga a quem está aqui, para as cores.
-    const JOGOS_JUNTOS = JOGOS.filter(jogo => jogo.arquivos.includes('../comum/conexao.js')).map(jogo => jogo.nome);
+    const JOGOS_JUNTOS = JOGOS.filter(jogaJunto).map(jogo => jogo.nome);
 
     const JOGO_INICIO = {
       nome: 'inicio',
@@ -752,8 +782,11 @@
     };
 
     // Numa sala, os jogos que dá para jogar junto vêm primeiro; cada grupo fica na ordem de JOGOS.
-    // Fora dela, volta a ordem de sempre. Só mexe na lista quando a ordem muda
+    // Fora dela, volta a ordem de sempre. Só mexe na lista quando a ordem muda. O ícone desses
+    // jogos fica com a cor deste aparelho na sala
     function ordenarJogos() {
+      if (sala) lista.style.setProperty('--cor-sala', minhaCor());
+      else lista.style.removeProperty('--cor-sala');
       const junto = jogo => sala !== null && JOGOS_JUNTOS.includes(jogo.nome);
       const ordem = [...JOGOS.filter(junto), ...JOGOS.filter(jogo => !junto(jogo))].map(jogo => cartoes.get(jogo));
       if (ordem.some((item, i) => lista.children[i] !== item)) lista.append(...ordem);

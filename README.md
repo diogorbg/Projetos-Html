@@ -59,6 +59,6 @@ Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além 
 
 | Onde | O que tem |
 | --- | --- |
-| [index.html](index.html), [jogos.js](jogos.js) e [sw.js](sw.js) | O Play: a página inicial, com o ícone de jogar junto para criar ou entrar numa sala que vale para todos os jogos (e um aviso quando alguém da sala espera num jogo), a lista de jogos (numa sala, os que dá para jogar junto vêm primeiro) e o service worker que guarda tudo para uso sem internet. Um jogo novo entra na lista em `jogos.js`, e cada publicação troca a `VERSAO` de lá |
+| [index.html](index.html), [jogos.js](jogos.js) e [sw.js](sw.js) | O Play: a página inicial, com o ícone de jogar junto para criar ou entrar numa sala que vale para todos os jogos (e um aviso quando alguém da sala espera num jogo), a lista de jogos (os que dá para jogar junto têm o ícone de pessoas e, numa sala, vêm primeiro) e o service worker que guarda tudo para uso sem internet. Um jogo novo entra na lista em `jogos.js`, e cada publicação troca a `VERSAO` de lá |
 | [comum/](comum/README.md) | O que mais de um jogo usa: a conexão para jogar em vários aparelhos, as cores de cada um na sala e o gerador de QR code |
 | [servidor/](servidor/README.md) | O servidor de salas, que apresenta os aparelhos uns aos outros; depois disso, eles conversam direto. Roda no plano gratuito do Cloudflare Workers |
