@@ -39,7 +39,7 @@ const JOGO_DOIS_CELULARES = {
   novaSala: () => ({ versao: 0 }),
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair' : 'Cancelar',
   convidando: () => !emSala(),
   // Se o Sumô já foi jogado nessa sala, a partida está guardada nela
   aoVoltar() {

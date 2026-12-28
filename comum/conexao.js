@@ -21,7 +21,7 @@
 //
 // Como usar, num jogo:
 //   1. Na página, a janela com os ids janelaSala, escolherSala, erroSala, criarSala, voltarSala,
-//      codigo, salaAberta, codigoSala, qr, avisoSala, sairSala e fecharSala (veja um dos jogos),
+//      codigo, salaAberta, codigoSala, qr, avisoSala, sairSala, okSala e fecharSala (veja um dos jogos),
 //      e, na barra de cima, o botão "Jogar junto" de cores.js (<button id="conectar" hidden>),
 //      que abre a janela.
 //   2. Carregue ../comum/qrCode.js e este arquivo antes do script do jogo.
@@ -51,7 +51,7 @@ const JOGO_PADRAO = {
   novaSala: anfitriao => ({}),   // o que o jogo guarda na sala, além do que vem daqui
   emPartida: () => sala.lugar === 0, // já jogando a partida da sala; antes, fechar a janela é desistir
   texto: () => textoDaConexao() ?? textoPadrao(), // o texto da janela
-  textoSair: () => sala.lugar === 0 ? 'Encerrar a sala' : 'Sair da sala',
+  textoSair: () => sala.lugar === 0 ? 'Encerrar' : 'Sair',
   convidando: () => sala.lugar === 0,  // mostra o QR code
   aoEntrar() { },           // o servidor deu o código e o lugar
   aoVoltar() { },           // de volta a uma sala guardada, pelo botão "Voltar à sala"
@@ -560,6 +560,7 @@ function prepararSala(jogo) {
     $('janelaSala').close();
   });
   $('fecharSala').addEventListener('click', () => $('janelaSala').close());
+  $('okSala')?.addEventListener('click', () => $('janelaSala').close());
   // Antes de a partida da sala começar, fechar a janela é desistir da sala que acabou de ser
   // criada ou em que se acabou de entrar. Uma sala que já estava aberta continua: quem fecha a
   // janela fica nela, esperando os outros chegarem a este jogo

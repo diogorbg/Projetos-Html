@@ -46,7 +46,7 @@ const JOGO_DOIS_CELULARES = {
   novaSala: () => ({ versao: 0 }),
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair' : 'Cancelar',
   convidando: () => !emSala(),
   // Se o Futebol de Botão já foi jogado nessa sala, o campo está guardado nela
   aoVoltar() {

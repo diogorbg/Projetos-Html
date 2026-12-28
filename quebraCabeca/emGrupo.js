@@ -41,7 +41,7 @@ const JOGO_EM_GRUPO = {
   novaSala: anfitriao => ({ recebeu: anfitriao, cores: {} }),
   emPartida: () => emGrupo(),
   texto: textoDaSala,
-  textoSair: () => sala.lugar === 0 ? 'Encerrar a sala' : sala.recebeu || salaTrazida ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => sala.lugar === 0 ? 'Encerrar' : sala.recebeu || salaTrazida ? 'Sair' : 'Cancelar',
   // A sala do anfitrião fica aberta para quem chegar depois, então o QR code também
   convidando: () => sala.lugar === 0,
   aoEntrar() {

@@ -29,7 +29,7 @@ const JOGO_DOIS_CELULARES = {
   novaSala: anfitriao => anfitriao ? { versao: 0, modo: modo.id } : { versao: 0 },
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair' : 'Cancelar',
   convidando: () => !emSala(),
   // Se o Pontinho já foi jogado nessa sala, a partida está guardada nela
   aoVoltar() {

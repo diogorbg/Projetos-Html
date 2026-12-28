@@ -79,3 +79,18 @@ button#conectar:not(.naSala) svg {
   border: 2px solid var(--cor);
   background-color: transparent;
 }
+
+/* Embaixo da janela "Jogar junto": [Sair][     Ok     ]. O Ok, que só fecha a janela, ocupa o
+   resto da linha; sair ou encerrar a sala fica num botão pequeno, para não ser clicado sem querer */
+.botoesSala {
+  display: flex;
+  gap: 8px;
+}
+
+.botoesSala button {
+  padding: 0 18px;
+}
+
+.botoesSala #okSala {
+  flex: 1;
+}

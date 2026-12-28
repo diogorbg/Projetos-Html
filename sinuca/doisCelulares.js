@@ -43,7 +43,7 @@ const JOGO_DOIS_CELULARES = {
   novaSala: () => ({ versao: 0 }),
   emPartida: () => emSala(),
   texto: textoDaSala,
-  textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
+  textoSair: () => emSala() || salaTrazida ? 'Sair' : 'Cancelar',
   convidando: () => !emSala(),
   // Se a Sinuca já foi jogada nessa sala, a mesa está guardada nela
   aoVoltar() {
