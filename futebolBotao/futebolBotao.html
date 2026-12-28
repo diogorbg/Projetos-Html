@@ -197,8 +197,20 @@
 
     #botoes {
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
+    }
+
+    /* Botões só com ícone: o nome fica no title (aparece ao parar o mouse) e no aria-label */
+    #botoes .icone {
+      width: 56px;
+      padding: 0;
+    }
+
+    .icone svg {
+      display: block;
+      margin: auto;
     }
 
     #botoes button,
@@ -442,6 +454,10 @@
         flex: 1;
         padding: 0 4px;
       }
+
+      #botoes .icone {
+        flex: 0 0 56px;
+      }
     }
 
     /* Celular deitado: campo à esquerda, o resto à direita */
@@ -470,17 +486,17 @@
         font-size: 0.9em;
       }
 
-      #botoes {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-      }
-
       #botoes button {
+        flex: 1;
         padding: 0 4px;
       }
 
-      #nova {
-        grid-column: 1 / -1;
+      #botoes .icone {
+        flex: 0 0 56px;
+      }
+
+      #botoes #nova {
+        flex-basis: 100%;
       }
     }
   </style>
@@ -521,7 +537,12 @@
 
   <div id="botoes">
     <button id="regras">Regras</button>
-    <button id="som">Som ligado</button>
+    <button id="som" class="icone">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4z" />
+        <path id="iconeSom" />
+      </svg>
+    </button>
     <button id="nova">Nova partida</button>
   </div>
 
@@ -1870,7 +1891,17 @@
       somLigado = !somLigado;
       salvar('som', somLigado ? 'sim' : 'nao');
       if (somLigado) iniciarAudio();
-      $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+      mostrarSom();
+    }
+
+    // O ícone mostra o estado atual: alto-falante com ondas (ligado) ou com um X (desligado)
+    function mostrarSom() {
+      const texto = somLigado ? 'Som ligado' : 'Som desligado';
+      $('som').title = texto;
+      $('som').setAttribute('aria-label', texto);
+      $('iconeSom').setAttribute('d', somLigado
+        ? 'M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'
+        : 'M16 9.5l5 5M21 9.5l-5 5');
     }
 
     // ==================================================================== Computador
@@ -2315,7 +2346,7 @@
       $('meta').appendChild(opcao);
     }
     $('meta').value = metaSalva();
-    $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+    mostrarSom();
 
     for (const o of OPONENTES) {
       const opcao = document.createElement('option');

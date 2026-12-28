@@ -198,8 +198,26 @@
 
     #botoes {
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
+    }
+
+    /* Botões só com ícone: o nome fica no title (aparece ao parar o mouse) e no aria-label */
+    #botoes .icone {
+      width: 56px;
+      padding: 0;
+    }
+
+    .icone svg {
+      display: block;
+      margin: auto;
+    }
+
+    /* Enquanto a solução é mostrada, o robô vira o quadrado de parar */
+    #solucao.parar .iconeRobo,
+    #solucao:not(.parar) .iconeParar {
+      display: none;
     }
 
     #botoes button,
@@ -249,21 +267,16 @@
       }
     }
 
-    /* Celular em pé: botões em duas linhas */
+    /* Celular em pé: os botões ocupam a largura toda */
     @media (max-width: 640px) {
-      #botoes {
-        display: grid;
-        grid-template-columns: repeat(6, 1fr);
+      /* Os ícones dividem a linha com o "Novo desafio"; se ele não couber, desce sozinho */
+      #botoes .icone {
+        flex: 1 1 44px;
       }
 
-      #botoes button {
-        grid-column: span 2;
-        padding: 0 4px;
-      }
-
-      /* Sem o "Novo desafio", sobram dois botões na segunda linha */
-      #botoes.sem-novo button:nth-child(n + 4) {
-        grid-column: span 3;
+      #botoes #novo {
+        flex: 1 1 auto;
+        padding: 0 12px;
       }
 
       #aviso {
@@ -313,20 +326,14 @@
         flex-direction: column;
       }
 
-      #botoes {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+      /* Os ícones dividem a linha com o "Novo desafio"; se ele não couber, desce sozinho */
+      #botoes .icone {
+        flex: 1 1 44px;
       }
 
-      #botoes button,
-      #botoes.sem-novo button:nth-child(n + 4) {
-        grid-column: auto;
-        padding: 0 4px;
-      }
-
-      #botoes.sem-novo #reiniciar {
-        grid-column: span 2;
-        grid-row: 3;
+      #botoes #novo {
+        flex: 1 1 auto;
+        padding: 0 12px;
       }
     }
   </style>
@@ -354,11 +361,42 @@
   </div>
 
   <div id="botoes">
-    <button id="desfazer">Desfazer</button>
-    <button id="refazer">Refazer</button>
-    <button id="reiniciar">Reiniciar</button>
-    <button id="dica">Dica</button>
-    <button id="solucao">Ver solução</button>
+    <button id="desfazer" class="icone" title="Desfazer" aria-label="Desfazer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+    </button>
+    <button id="refazer" class="icone" title="Refazer" aria-label="Refazer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 14l5-5-5-5" />
+        <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+      </svg>
+    </button>
+    <button id="reiniciar" class="icone" title="Reiniciar" aria-label="Reiniciar">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5" />
+        <path d="M4 4v4.5h4.5" />
+      </svg>
+    </button>
+    <button id="dica" class="icone" title="Dica" aria-label="Dica">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />
+        <path d="M9.5 19h5M10.5 21.5h3" />
+      </svg>
+    </button>
+    <button id="solucao" class="icone" title="Ver solução" aria-label="Ver solução">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="iconeRobo">
+          <rect x="4" y="8" width="16" height="12" rx="3" />
+          <path d="M12 8V5M2 13v3M22 13v3M10 16.5h4" />
+          <circle cx="12" cy="3.5" r="1.5" />
+          <circle cx="9" cy="12.5" r="1.3" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12.5" r="1.3" fill="currentColor" stroke="none" />
+        </g>
+        <rect class="iconeParar" x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+      </svg>
+    </button>
     <button id="novo">Novo desafio</button>
   </div>
 
@@ -805,7 +843,9 @@
       $('refazer').disabled = posicao === historico.length - 1;
       $('dica').disabled = pensando || relogio !== null || pecas === 1;
       $('solucao').disabled = pensando || pecas === 1;
-      $('solucao').textContent = relogio !== null ? 'Parar' : 'Ver solução';
+      $('solucao').classList.toggle('parar', relogio !== null);
+      $('solucao').title = relogio !== null ? 'Parar a solução' : 'Ver solução';
+      $('solucao').setAttribute('aria-label', $('solucao').title);
     }
 
     const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1014,7 +1054,6 @@
       salvar('modo', modo.id);
       $('modo').value = modo.id;
       $('novo').hidden = !modo.sorteado;
-      $('botoes').classList.toggle('sem-novo', !modo.sorteado);
       novoDesafio();
     }
 

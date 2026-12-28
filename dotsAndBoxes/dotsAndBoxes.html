@@ -94,6 +94,18 @@
       background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
     }
 
+    /* Só o ícone; o nome fica no title e no aria-label */
+    #desfazer {
+      width: 44px;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    #desfazer svg {
+      display: block;
+      margin: auto;
+    }
+
     /* Largura fixa, para a barra não se mexer quando o botão pede confirmação */
     #nova {
       width: 136px;
@@ -668,13 +680,9 @@
         background-position: right 10px center;
       }
 
-      /* Proporção fixa, para nada se mexer quando o botão pede confirmação */
-      #desfazer {
-        flex: 3 1 0;
-      }
-
+      /* Largura fixa, para nada se mexer quando o botão pede confirmação */
       #nova {
-        flex: 4 1 0;
+        flex: 1 1 0;
       }
     }
 
@@ -724,12 +732,19 @@
         --tamanho-botao-sala: 40px;
       }
 
-      #desfazer,
+      /* Embaixo do modo: a nova partida e, ao lado, o desfazer */
       #nova {
-        grid-column: 1 / -1;
+        grid-area: 2 / 1;
         width: auto;
         height: 40px;
         padding: 0 4px;
+      }
+
+      #desfazer {
+        grid-area: 2 / 2 / auto / -1;
+        width: auto;
+        min-width: 40px;
+        height: 40px;
       }
 
       #modo {
@@ -840,7 +855,12 @@
   <header>
     <h1>Jogo do Pontinho</h1>
     <button id="modo" aria-haspopup="dialog"></button>
-    <button id="desfazer">Desfazer</button>
+    <button id="desfazer" class="icone" title="Desfazer" aria-label="Desfazer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+    </button>
     <button id="nova">Nova partida</button>
     <button id="conectar" hidden></button>
     <button id="telaCheia" hidden>
