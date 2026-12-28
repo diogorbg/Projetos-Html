@@ -63,9 +63,12 @@
     }
 
     /* Placar: cada lado mostra as 6 bolinhas do adversário que precisa derrubar */
+    /* Se os dois lados não cabem numa linha, um fica embaixo do outro */
     #placar {
       display: flex;
-      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px 16px;
     }
 
     .lado {
@@ -509,6 +512,29 @@
         height: 36px;
         margin: -4px 0;
         background: none;
+      }
+
+      /* A coluna é estreita: título menor e placar compacto, como no celular em pé */
+      h1 {
+        max-width: 100%;
+        font-size: 1.25em;
+      }
+
+      #modo {
+        max-width: 100%;
+      }
+
+      #placar {
+        column-gap: 6px;
+      }
+
+      .lado {
+        padding: 2px 4px;
+      }
+
+      .vaga {
+        width: 10px;
+        height: 10px;
       }
 
       header {
