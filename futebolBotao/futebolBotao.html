@@ -7,6 +7,7 @@
   <meta name="author" content="DiogoRBG">
   <title>Futebol de Botão</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="../comum/sala.css">
   <style>
     * {
       box-sizing: border-box;
@@ -64,22 +65,13 @@
       background-color: #282828;
     }
 
-    #oponente[hidden],
-    #botaoSala[hidden] {
+    #oponente[hidden] {
       display: none;
     }
 
-    /* Em dois celulares, no lugar do seletor do adversário */
-    #botaoSala {
-      padding: 4px 12px;
-      font: inherit;
-      font-weight: bold;
-      color: black;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
-      background-color: #ffc107;
-      touch-action: manipulation;
+    /* Jogar junto: o botão é o de todas as páginas (comum/sala.css), do tamanho da tela cheia */
+    header {
+      --tamanho-botao-sala: 40px;
     }
 
     #placar {
@@ -235,7 +227,6 @@
 
     #oponente:focus-visible,
     #meta:focus-visible,
-    #botaoSala:focus-visible,
     #telaCheia:focus-visible,
     #zoom button:focus-visible,
     #botoes button:focus-visible,
@@ -439,6 +430,10 @@
         height: 36px;
       }
 
+      header {
+        --tamanho-botao-sala: 36px;
+      }
+
       #aviso {
         font-size: 0.9em;
       }
@@ -496,7 +491,6 @@
   <header>
     <div id="seletores">
       <select id="oponente" aria-label="Adversário"></select>
-      <button id="botaoSala" hidden>Sala</button>
       <select id="meta" aria-label="Até quantos gols"></select>
     </div>
     <div id="placar">
@@ -504,6 +498,7 @@
       <span class="x">×</span>
       <div class="lado" id="lado1"><b class="gols" id="gols1">0</b><span class="nome">Vermelho</span><span class="cor" style="--cor: #d12a1f"></span></div>
     </div>
+    <button id="conectar" hidden></button>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
@@ -543,7 +538,7 @@
     <p>No seletor de adversário, escolha jogar a dois ou contra o computador, que joga com o Vermelho, nos níveis fácil, médio ou difícil. Na vez dele, você vê o elástico dele puxando antes da jogada.</p>
 
     <h3>Em dois celulares</h3>
-    <p>No mesmo seletor, escolha <b>Dois celulares</b> e toque em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra o Futebol de Botão, escolha Dois celulares e digite o código. Quem cria a sala joga com o Azul e dá a primeira saída; quem entra joga com o Vermelho. Cada um vê o campo com o próprio gol embaixo. Na vez do outro, dá para ver o elástico dele puxando. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
+    <p>Toque no ícone de jogar junto (as duas pessoas, no alto da tela) e em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra o Futebol de Botão, toque no mesmo ícone e digite o código. Quem cria a sala joga com o Azul e dá a primeira saída; quem entra joga com o Vermelho. Cada um vê o campo com o próprio gol embaixo. Na vez do outro, dá para ver o elástico dele puxando. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
 
     <h3>A vez</h3>
     <ul>
@@ -579,7 +574,7 @@
   <dialog id="janelaSala" aria-labelledby="tituloSala">
     <form>
       <div class="topo">
-        <h2 id="tituloSala">Dois celulares</h2>
+        <h2 id="tituloSala">Jogar junto</h2>
         <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
       </div>
       <div id="escolherSala">
@@ -605,6 +600,7 @@
 
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
+  <script src="../comum/cores.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     const $ = id => document.getElementById(id);
@@ -625,7 +621,7 @@
     const RB = 1.1, RBOTAO = 2.5, RGOL = 1.8, MEIO_GOLEIRO = 3;
     const MASSA = { bola: 1, botao: 3, goleiro: 4 };
     const NOMES = ['Azul', 'Vermelho'];
-    const CORES = [
+    const CORES_TIMES = [
       { base: '#1f5fd1', claro: '#86b4ff', escuro: '#0c2a66', detalhe: '#ffffff' },
       { base: '#d12a1f', claro: '#ff9c8e', escuro: '#5e0d07', detalhe: '#ffd54f' },
     ];
@@ -1041,9 +1037,9 @@
         if (!conectado()) return 'Esperando o outro celular voltar…';
         return (p.saida ? 'Saída do adversário.' : `Vez do adversário${toque}.`) + extra + cor;
       }
-      if (p.saida) return `Saída do ${nomeDe(p.vez)}.` + dica;
-      if (p.toques > 0) return `${nomeDe(p.vez)} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + extra + dica;
-      return `Vez do ${nomeDe(p.vez)}.` + extra + dica;
+      if (p.saida) return `Saída do ${nomeDoTime(p.vez)}.` + dica;
+      if (p.toques > 0) return `${nomeDoTime(p.vez)} joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` + extra + dica;
+      return `Vez do ${nomeDoTime(p.vez)}.` + extra + dica;
     }
 
     // ==================================================================== Armazenamento
@@ -1331,7 +1327,7 @@
         c.fill();
         return;
       }
-      const cor = CORES[p.time];
+      const cor = CORES_TIMES[p.time];
       // A lateral, mais escura, e a face por cima
       c.fillStyle = cor.escuro;
       formaDaPeca(c, p);
@@ -1883,7 +1879,6 @@
     const COMPUTADOR = 1;
     const OPONENTES = [
       { id: 'humano', nome: '2 jogadores' },
-      { id: 'doisCelulares', nome: 'Dois celulares' },   // abre a janela da sala (doisCelulares.js)
       { id: 'facil', nome: 'Computador · fácil' },
       { id: 'medio', nome: 'Computador · médio' },
       { id: 'dificil', nome: 'Computador · difícil' },
@@ -1915,7 +1910,7 @@
 
     const contraComputador = () => !!partida && !!NIVEIS[partida.oponente];
     const vezDoComputador = () => contraComputador() && !partida.fim && partida.vez === COMPUTADOR;
-    const nomeDe = t => t === COMPUTADOR && contraComputador() ? 'Computador' : NOMES[t];
+    const nomeDoTime = t => t === COMPUTADOR && contraComputador() ? 'Computador' : NOMES[t];
     // Em dois celulares (veja doisCelulares.js), cada um é "Você", e o outro, "Adversário"
     const vezDoOutroCelular = () => emSala() && !partida.fim && !minhaVez();
     // O dedo só joga na vez de quem está neste aparelho
@@ -1923,14 +1918,14 @@
 
     function nomeNoPlacar(t) {
       if (emSala()) return euSou(t) ? 'Você' : conectado() ? 'Adversário' : 'Reconectando…';
-      return nomeDe(t);
+      return nomeDoTime(t);
     }
 
     // As notas marcam os times ({gol:1}, {para:0}), e cada aparelho as escreve do seu ponto de vista
     function escrever(texto) {
       return texto
-        .replace(/\{gol:(\d)\}/g, (_, t) => emSala() ? (euSou(+t) ? 'Gol! Você marcou.' : 'Gol do adversário!') : `Gol do ${nomeDe(+t)}!`)
-        .replace(/\{para:(\d)\}/g, (_, t) => emSala() ? (euSou(+t) ? 'para você' : 'para o adversário') : `para o ${nomeDe(+t)}`);
+        .replace(/\{gol:(\d)\}/g, (_, t) => emSala() ? (euSou(+t) ? 'Gol! Você marcou.' : 'Gol do adversário!') : `Gol do ${nomeDoTime(+t)}!`)
+        .replace(/\{para:(\d)\}/g, (_, t) => emSala() ? (euSou(+t) ? 'para você' : 'para o adversário') : `para o ${nomeDoTime(+t)}`);
     }
 
     let turnoDoComputador = 0;               // muda a cada partida nova, para largar o que ele fazia
@@ -2257,10 +2252,9 @@
     }
 
     const metaSalva = () => ['3', '5', '10', '0'].includes(ler('meta')) ? ler('meta') : '3';
-    const oponenteSalvo = () => OPONENTES.some(o => o.id === ler('oponente') && o.id !== 'doisCelulares') ? ler('oponente') : 'humano';
+    const oponenteSalvo = () => OPONENTES.some(o => o.id === ler('oponente')) ? ler('oponente') : 'humano';
 
     function trocarOponente() {
-      if ($('oponente').value === 'doisCelulares') return abrirJanelaSala();
       salvar('oponente', $('oponente').value);
       novaPartida(0);
     }
@@ -2321,7 +2315,6 @@
     $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
 
     for (const o of OPONENTES) {
-      if (o.id === 'doisCelulares' && !SERVIDOR) continue;
       const opcao = document.createElement('option');
       opcao.value = o.id;
       opcao.textContent = o.nome;

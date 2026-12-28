@@ -11,6 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon192.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="comum/sala.css">
   <style>
     * {
       box-sizing: border-box;
@@ -178,9 +179,10 @@
     }
 
     /* ------------------------------------------------------- Jogar junto */
-    /* Fora de uma sala, o botão diz "Conectar"; numa sala, o código e uma bolinha da cor de
-       cada aparelho que está na página inicial */
+    /* O botão é o de todas as páginas (comum/sala.css), do tamanho do Compartilhar */
     #acoes #conectar {
+      --tamanho-botao-sala: 36px;
+      padding: 0 8px;
       background-color: #4a4a4a;
     }
 
@@ -188,29 +190,87 @@
       background-color: #5a5a5a;
     }
 
-    #acoes #conectar.naSala {
-      background-color: #00564d;
+    /* Quem da sala está num jogo espera quem está aqui: um aviso por jogo, embaixo da tela */
+    #amigos {
+      position: fixed;
+      left: 50%;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 5;
+      display: grid;
+      gap: 8px;
+      width: min(560px, 100% - 24px);
+      translate: -50% 0;
     }
 
-    #acoes #conectar.naSala:hover {
-      background-color: #00796b;
-    }
-
-    #bolinhas {
-      display: flex;
-      gap: 4px;
-    }
-
-    #bolinhas:empty {
+    #amigos[hidden] {
       display: none;
     }
 
-    .bolinha {
+    .amigo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-left: 4px solid var(--cor);
+      border-radius: 10px;
+      background-color: #1f1f1f;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      animation: chegar 0.3s ease-out;
+    }
+
+    .amigo img {
       flex: none;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background-color: var(--cor);
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+    }
+
+    .amigo p {
+      flex: 1;
+      margin: 0;
+      font-size: 0.9em;
+      line-height: 1.35;
+    }
+
+    .amigo b {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.1em;
+      color: #ecf0f1;
+    }
+
+    .amigo a {
+      flex: none;
+      padding: 10px 16px;
+      font-weight: bold;
+      color: black;
+      text-decoration: none;
+      border-radius: 5px;
+      background-color: #ffc107;
+    }
+
+    .amigo a:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    @keyframes chegar {
+      from {
+        opacity: 0;
+        translate: 0 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .amigo {
+        animation: none;
+      }
+    }
+
+    /* Para o aviso não cobrir o último jogo */
+    body.comAmigos main {
+      padding-bottom: 100px;
     }
 
     /* A sala em que a aba está, entre o título e os jogos */
@@ -499,14 +559,7 @@
       <img src="icon.svg" alt="">
       <h1>Play</h1>
       <div id="acoes">
-        <button id="conectar" hidden>
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="7" cy="6.5" r="3" />
-            <path d="M1.5 17.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M13.5 3.8a3 3 0 0 1 0 5.4M15.5 12.3c1.8.8 3 2.7 3 5.2" />
-          </svg>
-          <span id="textoConectar">Conectar</span>
-          <span id="bolinhas"></span>
-        </button>
+        <button id="conectar" hidden></button>
         <button id="compartilhar" title="Compartilhar" aria-label="Compartilhar">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="18" cy="5" r="3" />
@@ -527,6 +580,7 @@
     </header>
 
     <ul id="jogos"></ul>
+    <div id="amigos" role="status" hidden></div>
 
     <footer>
       <span id="offline">Verificando o modo offline…</span>
@@ -704,19 +758,17 @@
       const juntar = 'Abram o mesmo jogo, e quem está na sala joga junto.';
       if (sala.lugar === 0) {
         const longe = !juntos() && emOutroJogo() ? ' Quem já está na sala está num jogo agora.' : '';
-        return (temLink() ? 'Para entrar, aponte a câmera do outro aparelho para o QR code, ou toque em "Conectar" nele e digite o código. '
-          : 'Para entrar, toque em "Conectar" no outro aparelho e digite o código. ') + juntar + longe + ' Funciona melhor no mesmo Wi-Fi.';
+        return (temLink() ? 'Para entrar, aponte a câmera do outro aparelho para o QR code, ou toque no ícone de jogar junto nele e digite o código. '
+          : 'Para entrar, toque no ícone de jogar junto no outro aparelho e digite o código. ') + juntar + longe + ' Funciona melhor no mesmo Wi-Fi.';
       }
       const longe = !juntos() && emOutroJogo(0) ? ' Quem criou a sala está num jogo agora.' : '';
       return `Você está na sala. ${juntar}${longe}`;
     }
 
-    // O botão "Conectar" vira o da sala, e o aviso acima dos jogos diz em que sala a aba está
+    // O aviso acima dos jogos diz em que sala a aba está, e o de baixo, quem espera num jogo
     function desenharSalaInicio() {
       desenharPresentes();
-      $('conectar').classList.toggle('naSala', sala !== null);
-      $('textoConectar').textContent = sala ? `Sala ${sala.codigo || '…'}` : 'Conectar';
-      $('conectar').title = sala ? 'Ver a sala, mudar a cor ou sair' : 'Jogar junto com outros aparelhos';
+      desenharAmigos();
       $('salaAtual').hidden = sala === null;
       if (!sala) return;
       $('salaAtual').replaceChildren(
@@ -725,8 +777,47 @@
         `Abra um jogo, e quem da sala abrir o mesmo joga junto: ${emLista(JOGOS_JUNTOS)}.`);
     }
 
-    $('conectar').hidden = !SERVIDOR;
-    $('conectar').addEventListener('click', abrirJanelaSala);
+    // Quem da sala está num jogo (que este aparelho conhece: quem não criou a sala só conhece
+    // quem a criou) espera quem está aqui. Um aviso por jogo, com o botão de ir direto a ele.
+    // O jogo vem do outro aparelho, e só vale se for um da lista
+    let amigosDesenhados = '';
+
+    function desenharAmigos() {
+      const porJogo = new Map();
+      for (const { lugar, jogo: nome } of sala ? emOutrosJogos() : []) {
+        const jogo = JOGOS.find(j => j.pagina.split('/')[0] === nome);
+        if (!jogo) continue;
+        if (!porJogo.has(jogo)) porJogo.set(jogo, []);
+        porJogo.get(jogo).push(lugar);
+      }
+      // Só refaz quando muda, para o aviso não piscar
+      const desenho = JSON.stringify([...porJogo].map(([jogo, lugares]) => [jogo.pagina, lugares.map(corDe)]));
+      if (desenho === amigosDesenhados) return;
+      amigosDesenhados = desenho;
+      $('amigos').replaceChildren(...[...porJogo].map(([jogo, lugares]) => {
+        const aviso = document.createElement('div');
+        aviso.className = 'amigo';
+        aviso.style.setProperty('--cor', corDe(lugares[0]));
+        const icone = document.createElement('img');
+        icone.src = jogo.pagina.slice(0, jogo.pagina.lastIndexOf('/') + 1) + 'icon.svg';
+        icone.alt = '';
+        const nome = document.createElement('b');
+        nome.append(...lugares.map(bolinha), jogo.nome);
+        const nomes = emLista(lugares.map(nomeDe));
+        const texto = document.createElement('p');
+        texto.append(nome, `${nomes} ${lugares.length > 1 ? 'estão' : 'está'} esperando você.`);
+        const ir = document.createElement('a');
+        ir.href = jogo.pagina;
+        ir.textContent = 'Ir';
+        ir.setAttribute('aria-label', `Ir para ${jogo.nome}`);
+        aviso.append(icone, texto, ir);
+        return aviso;
+      }));
+      $('amigos').hidden = porJogo.size === 0;
+      document.body.classList.toggle('comAmigos', porJogo.size > 0);
+    }
+
+    prepararBotaoSala();
     prepararCores();
     prepararSala(JOGO_INICIO);
     iniciarSala();

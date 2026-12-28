@@ -7,6 +7,7 @@
   <meta name="author" content="DiogoRBG">
   <title>Sinuca</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="../comum/sala.css">
   <style>
     * {
       box-sizing: border-box;
@@ -62,24 +63,13 @@
       font-size: 0.95em;
     }
 
-    #oponente[hidden],
-    #botaoSala[hidden] {
+    #oponente[hidden] {
       display: none;
     }
 
-    /* Em dois celulares, no lugar do seletor do adversário */
-    #botaoSala {
-      min-height: 32px;
-      padding: 4px 12px;
-      font: inherit;
-      font-size: 0.95em;
-      font-weight: bold;
-      color: black;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
-      background-color: #ffc107;
-      touch-action: manipulation;
+    /* Jogar junto: o botão é o de todas as páginas (comum/sala.css), do tamanho da tela cheia */
+    header {
+      --tamanho-botao-sala: 40px;
     }
 
     /* O adversário sem ligação, em dois celulares */
@@ -329,7 +319,6 @@
 
     #modo:focus-visible,
     #oponente:focus-visible,
-    #botaoSala:focus-visible,
     #telaCheia:focus-visible,
     #controles button:focus-visible,
     #botoes button:focus-visible,
@@ -533,6 +522,10 @@
         height: 36px;
       }
 
+      header {
+        --tamanho-botao-sala: 36px;
+      }
+
       #aviso {
         font-size: 0.9em;
       }
@@ -602,7 +595,7 @@
   <header>
     <h1><select id="modo" aria-label="Modo de jogo"></select></h1>
     <select id="oponente" aria-label="Adversário"></select>
-    <button id="botaoSala" hidden>Sala</button>
+    <button id="conectar" hidden></button>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
@@ -658,7 +651,7 @@
     <p>No seletor ao lado do modo, escolha jogar a dois ou contra o computador, que é o Jogador 2, nos níveis fácil, médio ou difícil. Na vez dele, os controles ficam apagados enquanto ele mira e taca.</p>
 
     <h3>Em dois celulares</h3>
-    <p>No mesmo seletor, escolha <b>Dois celulares</b> e toque em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra a Sinuca, escolha Dois celulares e digite o código. Quem cria a sala é o Jogador 1, dá a primeira saída e escolhe o modo. Cada um joga na sua vez, e na vez do outro dá para ver o taco dele mirando. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
+    <p>Toque no ícone de jogar junto (as duas pessoas, no alto da tela) e em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra a Sinuca, toque no mesmo ícone e digite o código. Quem cria a sala é o Jogador 1, dá a primeira saída e escolhe o modo. Cada um joga na sua vez, e na vez do outro dá para ver o taco dele mirando. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
 
     <h3>Saída e mesa aberta</h3>
     <p>Na saída, a branca fica atrás da linha da cabeceira (dá para arrastar) e vale bater em qualquer bola. Se a 1 cair na saída, ela volta para o lugar dela, colada na tabela. Depois da saída, a branca <b>nunca</b> é movida com a mão: cada um joga de onde ela parou.</p>
@@ -690,7 +683,7 @@
   <dialog id="janelaSala" aria-labelledby="tituloSala">
     <form>
       <div class="topo">
-        <h2 id="tituloSala">Dois celulares</h2>
+        <h2 id="tituloSala">Jogar junto</h2>
         <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
       </div>
       <div id="escolherSala">
@@ -2381,7 +2374,6 @@
     // vontade: fica fora de passo(), e o que vai para a mesa é só a tacada escolhida.
     const OPONENTES = [
       { id: 'humano', nome: '2 jogadores' },
-    { id: 'doisCelulares', nome: 'Dois celulares' },   // abre a janela da sala (doisCelulares.js)
       { id: 'facil', nome: 'Computador · fácil' },
       { id: 'medio', nome: 'Computador · médio' },
       { id: 'dificil', nome: 'Computador · difícil' },
@@ -2821,10 +2813,9 @@
       novaPartida();
     }
 
-    const oponenteSalvo = () => OPONENTES.some(o => o.id === ler('oponente') && o.id !== 'doisCelulares') ? ler('oponente') : 'humano';
+    const oponenteSalvo = () => OPONENTES.some(o => o.id === ler('oponente')) ? ler('oponente') : 'humano';
 
     function trocarOponente() {
-      if ($('oponente').value === 'doisCelulares') return abrirJanelaSala();
       salvar('oponente', $('oponente').value);
       novaPartida();
     }
@@ -2877,7 +2868,6 @@
     }
     $('modo').value = MODOS.some(m => m.id === ler('modo')) ? ler('modo') : MODOS[0].id;
     for (const o of OPONENTES) {
-      if (o.id === 'doisCelulares' && !SERVIDOR) continue;
       const opcao = document.createElement('option');
       opcao.value = o.id;
       opcao.textContent = o.nome;

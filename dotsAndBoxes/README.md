@@ -69,7 +69,7 @@ Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, é um
 | [dotsAndBoxes.html](dotsAndBoxes.html) | O jogo: regras, tabuleiro, toques e visual |
 | [doisCelulares.js](doisCelulares.js) | A partida em comum nos dois celulares |
 | [../comum/conexao.js](../comum/conexao.js) | A sala e a ligação entre os aparelhos, que o Quebra-Cabeça também usa |
-| [../comum/cores.js](../comum/cores.js) | A cor de cada um na sala, que pinta os jogadores com dois celulares |
+| [../comum/cores.js](../comum/cores.js) e [sala.css](../comum/sala.css) | A cor de cada um na sala, que pinta os jogadores com dois celulares, e o botão "Jogar junto" da barra |
 | [../comum/qrCode.js](../comum/qrCode.js) | Gerador de QR code, independente dos jogos |
 | [../servidor/](../servidor/) | O servidor que apresenta um celular ao outro, comum a todos os jogos |
 
@@ -124,15 +124,15 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 | `MODO_INICIAL` | Modo de quem abre o jogo pela primeira vez |
 | `MOVIMENTO_MINIMO`, `ENCAIXE`, `RAIO_PONTO` e `RAIO_DESTINO` | Sensibilidade dos toques |
 | `TEMPO_COMPUTADOR` e `TEMPO_FECHANDO` | Pausa antes de cada jogada do computador |
-| `SERVIDOR` (em [conexao.js](../comum/conexao.js)) | O endereço do servidor de salas, para todos os jogos; vazio esconde o botão **Dois celulares** |
+| `SERVIDOR` (em [conexao.js](../comum/conexao.js)) | O endereço do servidor de salas, para todos os jogos; vazio esconde o botão **Jogar junto** |
 
 ## Como funciona a conexão de dois celulares
 
 ### Para jogar
 
 1. Os dois celulares precisam de internet. Funciona melhor com os dois no **mesmo Wi-Fi**, mas um no Wi-Fi e outro no 4G também costumam se achar.
-2. Em um deles, abra as opções, escolha o tabuleiro e toque em **Dois celulares** e em **Criar sala**.
-3. No outro, aponte a câmera para o QR code. Também dá para abrir o jogo, tocar em **Dois celulares** e digitar o código de 4 letras ou números.
+2. Em um deles, escolha o tabuleiro e toque no ícone de jogar junto (duas pessoas), no alto da tela, e em **Criar sala**. A partida é no tabuleiro que está na tela.
+3. No outro, aponte a câmera para o QR code. Também dá para abrir o jogo, tocar no mesmo ícone e digitar o código de 4 letras ou números.
 
 Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho. Nesse caso, entre pelo código.
 
@@ -191,4 +191,4 @@ Com isso, não há jogada perdida para recuperar: depois de uma queda, basta os 
 
 ### Usar o seu próprio servidor
 
-O servidor roda no plano gratuito do Cloudflare Workers, e as instruções para publicar estão em [servidor/README.md](../servidor/README.md), na raiz do projeto. O endereço fica em `SERVIDOR`, no começo de [conexao.js](../comum/conexao.js), e vale para todos os jogos. Se ele ficar vazio, o botão **Dois celulares** some, e o resto do jogo funciona normalmente, sem internet.
+O servidor roda no plano gratuito do Cloudflare Workers, e as instruções para publicar estão em [servidor/README.md](../servidor/README.md), na raiz do projeto. O endereço fica em `SERVIDOR`, no começo de [conexao.js](../comum/conexao.js), e vale para todos os jogos. Se ele ficar vazio, o botão **Jogar junto** some, e o resto do jogo funciona normalmente, sem internet.

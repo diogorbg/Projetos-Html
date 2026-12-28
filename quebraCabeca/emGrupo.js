@@ -221,18 +221,15 @@ function textoDaSala() {
   const aviso = textoDaConexao();
   if (aviso) return aviso;
   if (sala.lugar === 0) {
-    return (temLink() ? 'Para entrar, aponte a câmera do outro aparelho para o QR code, ou toque em "Conectar" nele e digite o código.'
-      : 'Para entrar, toque em "Conectar" no outro aparelho e digite o código.') + ' Funciona melhor no mesmo Wi-Fi.';
+    return (temLink() ? 'Para entrar, aponte a câmera do outro aparelho para o QR code, ou toque no ícone de jogar junto nele e digite o código.'
+      : 'Para entrar, toque no ícone de jogar junto no outro aparelho e digite o código.') + ' Funciona melhor no mesmo Wi-Fi.';
   }
   return sala.recebeu ? 'Esperando o aparelho de quem criou a sala voltar…' : 'Esperando o aparelho de quem criou a sala…';
 }
 
-// O botão "Conectar", a cor deste aparelho e a lista de quem está na sala
+// A cor deste aparelho e a lista de quem está na sala (o botão da barra é com cores.js)
 function desenharSalaDoGrupo() {
-  const presentes = desenharPresentes();
-  $('textoConectar').hidden = sala !== null;
-  $('conectar').title = sala ? `Sala ${sala.codigo || '…'}` : 'Montar junto com outros aparelhos';
-  $('conectar').setAttribute('aria-label', sala ? `Sala ${sala.codigo}, ${presentes.length} na sala` : 'Conectar');
+  desenharPresentes();
   document.body.style.setProperty('--cor', emGrupo() && sala.lugar !== null ? corDe(sala.lugar) : corEscolhida() ?? '');
   // Quem entrou na sala não troca o quebra-cabeça
   $('modo').disabled = convidado();
@@ -242,9 +239,8 @@ function desenharSalaDoGrupo() {
 // O jogo chama antes de carregar a partida salva: se a página foi recarregada com a sala
 // aberta, a partida a carregar é a do grupo
 function prepararGrupo() {
-  $('conectar').hidden = !SERVIDOR;
   prepararCores(coresMudaram);
-  $('conectar').addEventListener('click', () => {
+  prepararBotaoSala(() => {
     cancelarGesto();
     abrirJanelaSala();
   });

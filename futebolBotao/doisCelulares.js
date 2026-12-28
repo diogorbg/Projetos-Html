@@ -13,8 +13,11 @@
 // A sala guarda o campo que vale (partida e peças), separado da partida do aparelho: ao sair da
 // sala, volta a partida que estava antes.
 //
-// É carregado depois de conexao.js e antes do script de futebolBotao.html, e divide com eles as
-// mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
+// Os times continuam Azul e Vermelho; as cores de cada um na sala (../comum/cores.js) servem ao
+// botão "Jogar junto" da barra, igual em todos os jogos.
+//
+// É carregado depois de conexao.js e cores.js e antes do script de futebolBotao.html, e divide
+// com eles as mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
 
 const INTERVALO_MIRA = 80;  // ms: de quanto em quanto tempo a mira de quem joga vai para o outro
 
@@ -51,13 +54,18 @@ const JOGO_DOIS_CELULARES = {
     $('janelaSala').close();
     usarCampoDaSala();
   },
-  aoLigar: celularesLigados,
+  aoEntrar: coresAoEntrar,
+  aoLigar(l) {
+    coresAoLigar(l);
+    celularesLigados();
+  },
   // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
     if (sala.lugar !== 0) sairDaSala('O adversário saiu da sala.');
     else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
+    if (coresAoReceber(l, recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
     else if (recebido.tipo === 'jogada') receberJogada(recebido);
     else if (recebido.tipo === 'mira') receberMira(recebido);
@@ -252,26 +260,22 @@ function textoDaSala() {
   if (emSala()) return 'Esperando o outro celular voltar…';
   if (sala.lugar !== 0) return 'Esperando o outro celular…';
   return (saiuOAdversario ? 'O adversário saiu da sala. ' : '') +
-    (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra o Futebol de Botão nele e digite o código.'
-    : 'No outro celular, abra o Futebol de Botão, escolha "Dois celulares" e digite este código.') +
+    (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra o Futebol de Botão nele, toque no ícone de jogar junto e digite o código.'
+    : 'No outro celular, abra o Futebol de Botão, toque no ícone de jogar junto e digite este código.') +
     ' Quem cria a sala joga com o Azul. Funciona melhor no mesmo Wi-Fi.';
 }
 
-// Na sala, o seletor do adversário dá lugar ao botão da sala
+// Na sala, o adversário é o outro celular: o seletor some
 function desenharCabecalho() {
-  const naSala = sala !== null;
-  $('oponente').hidden = naSala;
-  $('botaoSala').hidden = !naSala;
-  $('botaoSala').textContent = sala?.codigo ? `Sala ${sala.codigo}` : 'Sala';
-  if (!naSala && $('oponente').value === 'doisCelulares') $('oponente').value = partida?.oponente ?? oponenteSalvo();
+  $('oponente').hidden = sala !== null;
 }
 
 // O jogo chama uma vez, antes de carregar a partida: se a página foi recarregada com a sala
 // aberta, devolve true e a partida da sala já está no campo
 function prepararDoisCelulares() {
+  prepararBotaoSala();
+  prepararCores();
   prepararSala(JOGO_DOIS_CELULARES);
-  $('botaoSala').addEventListener('click', abrirJanelaSala);
-  $('janelaSala').addEventListener('close', desenharCabecalho);
   // O adversário saiu enquanto este celular estava em outro jogo (ou antes de recarregar)
   if (trocouDeAdversario()) {
     sala.versao = 0;

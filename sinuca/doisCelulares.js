@@ -253,18 +253,14 @@ function textoDaSala() {
   if (emSala()) return 'Esperando o outro celular voltar…';
   if (sala.lugar !== 0) return 'Esperando o outro celular…';
   return (saiuOAdversario ? 'O adversário saiu da sala. ' : '') +
-    (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra a Sinuca nele e digite o código.'
-    : 'No outro celular, abra a Sinuca, escolha "Dois celulares" e digite este código.') +
+    (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra a Sinuca nele, toque no ícone de jogar junto e digite o código.'
+    : 'No outro celular, abra a Sinuca, toque no ícone de jogar junto e digite este código.') +
     ' A partida é no modo escolhido aqui. Funciona melhor no mesmo Wi-Fi.';
 }
 
-// Na sala, o seletor do adversário dá lugar ao botão da sala
+// Na sala, o adversário é o outro celular: o seletor some
 function desenharCabecalho() {
-  const naSala = sala !== null;
-  $('oponente').hidden = naSala;
-  $('botaoSala').hidden = !naSala;
-  $('botaoSala').textContent = sala?.codigo ? `Sala ${sala.codigo}` : 'Sala';
-  if (!naSala && $('oponente').value === 'doisCelulares') $('oponente').value = oponenteSalvo();
+  $('oponente').hidden = sala !== null;
 }
 
 // Na sala, o jogador 1 é quem a criou (lugar 0), e o 2, quem entrou depois (lugar 1). Fora
@@ -279,10 +275,9 @@ function pintarJogadores() {
 // O jogo chama uma vez, antes de carregar a partida: se a página foi recarregada com a sala
 // aberta, devolve true e a partida da sala já está na mesa
 function prepararDoisCelulares() {
+  prepararBotaoSala();
   prepararCores(pintarJogadores);
   prepararSala(JOGO_DOIS_CELULARES);
-  $('botaoSala').addEventListener('click', abrirJanelaSala);
-  $('janelaSala').addEventListener('close', desenharCabecalho);
   // O adversário saiu enquanto este celular estava em outro jogo (ou antes de recarregar)
   if (trocouDeAdversario()) {
     sala.versao = 0;

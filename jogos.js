@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-28.3';
+const VERSAO = '2026-12-28.4';
 
 const JOGOS = [
   {
@@ -25,7 +25,7 @@ const JOGOS = [
     nome: 'Jogo do Pontinho',
     pagina: 'dotsAndBoxes/dotsAndBoxes.html',
     descricao: 'Ligue os pontos e feche quadrados. A dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
   },
   {
     nome: 'Adedonha',
@@ -50,7 +50,7 @@ const JOGOS = [
     pagina: 'quebraCabeca/quebraCabeca.html',
     descricao: 'Arraste as peças até encaixar. Com dentes, mosaico ou colmeia.',
     arquivos: [
-      '../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', 'emGrupo.js',
+      '../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'emGrupo.js',
       'imagens/familiaPicnic.webp', 'imagens/cachorroFofo.webp', 'imagens/gatoFofo.webp',
       'imagens/praia.webp', 'imagens/elefante.webp', 'imagens/halloween.webp',
       'imagens/caminhada.webp', 'imagens/trilha.webp', 'imagens/fundoMar.webp', 'imagens/passaro.webp',
@@ -78,13 +78,13 @@ const JOGOS = [
     nome: 'Sinuca',
     pagina: 'sinuca/sinuca.html',
     descricao: 'Par ou ímpar, com a bola 1 no final ou sem ela, e com bolas normais ou grandes. A dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
   },
   {
     nome: 'Futebol de Botão',
     pagina: 'futebolBotao/futebolBotao.html',
     descricao: 'Puxe o botão como um estilingue e solte. 5 botões e um goleiro, a dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
   },
 ];
 

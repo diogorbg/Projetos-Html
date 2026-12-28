@@ -51,11 +51,11 @@ No modo **sem borda**, a volta do quadro também tem dentes, todos para fora. As
 
 ## Montar em grupo
 
-O botão **Conectar**, no alto, junta até 6 aparelhos no mesmo quebra-cabeça. As peças vão direto de um aparelho para o outro pela internet, então eles não precisam estar na mesma rede: um no Wi-Fi e outro no 4G também se acham. Funciona melhor no mesmo Wi-Fi, porque algumas redes não deixam essa ligação direta acontecer, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular. Se os aparelhos não se ligarem, ponham todos no mesmo Wi-Fi, ou usem um celular como roteador para os outros.
+O ícone de jogar junto (duas pessoas), no alto da tela, junta até 6 aparelhos no mesmo quebra-cabeça. As peças vão direto de um aparelho para o outro pela internet, então eles não precisam estar na mesma rede: um no Wi-Fi e outro no 4G também se acham. Funciona melhor no mesmo Wi-Fi, porque algumas redes não deixam essa ligação direta acontecer, como os Wi-Fis de visitantes e de empresas e algumas operadoras de celular. Se os aparelhos não se ligarem, ponham todos no mesmo Wi-Fi, ou usem um celular como roteador para os outros.
 
 - **Criar a sala:** o quebra-cabeça que está na tela passa a ser o da sala. Aparecem um código de 4 letras e um QR code. A sala continua aberta para quem chegar depois, mesmo com a janela fechada; o código e o QR code ficam no mesmo botão.
-- **Entrar:** aponte a câmera para o QR code, ou toque em **Conectar** e digite o código. Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho; entre pelo código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. Enquanto a foto chega, o jogo mostra "Recebendo a imagem…" com a porcentagem. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.
-- **Cores:** cada um tem uma cor, que aparece nas bolinhas do botão **Conectar**, na peça que arrasta e no brilho do que monta. Ela se escolhe no alto da janela do **Conectar**, em **Sua cor**, e fica guardada no aparelho: vale também para quem monta sozinho. Sem escolha, quem monta sozinho fica com o verde, e numa sala cada lugar tem a sua. Na sala não há duas cores iguais: a de outra pessoa aparece apagada, e quem pede uma que já foi pegada fica com a que tinha (quem criou a sala decide).
+- **Entrar:** aponte a câmera para o QR code, ou toque no mesmo ícone e digite o código. Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho; entre pelo código. Quem entra passa a montar o quebra-cabeça da sala, do jeito que ele está naquela hora, inclusive com a foto do aparelho de quem criou a sala. Enquanto a foto chega, o jogo mostra "Recebendo a imagem…" com a porcentagem. A montagem que ele tinha não se perde: ela fica guardada e volta quando ele sai da sala.
+- **Cores:** cada um tem uma cor, que aparece no ícone (e nas bolinhas ao lado dele, a dos outros), na peça que arrasta e no brilho do que monta. Ela se escolhe no alto da janela que o ícone abre, em **Sua cor**, e fica guardada no aparelho: vale também para quem monta sozinho. Sem escolha, quem monta sozinho fica com o verde, e numa sala cada lugar tem a sua. Na sala não há duas cores iguais: a de outra pessoa aparece apagada, e quem pede uma que já foi pegada fica com a que tinha (quem criou a sala decide).
 - **Quem escolhe:** só quem criou a sala troca a imagem, o modo ou começa um jogo novo, e todos acompanham.
 
 Para um não atrapalhar o outro, só passa para os outros aparelhos o que foi montado. A bandeja, a mesa, o zoom e a arrumação de cada um são só dele.
@@ -156,7 +156,7 @@ O código fica dividido em dois arquivos:
 | `ATRAIR` | Quantas peças cada uso do ímã traz |
 | `COR_PARECIDA` | No atrair por cor, o quanto uma cor pode fugir da escolhida e ainda contar quase como ela |
 | `LADO_DA_FOTO` | Resolução máxima da foto do aparelho |
-| `SERVIDOR` (em `../comum/conexao.js`) | O endereço do servidor de salas; vazio esconde o botão **Conectar** |
+| `SERVIDOR` (em `../comum/conexao.js`) | O endereço do servidor de salas; vazio esconde o botão **Jogar junto** |
 | `VAGAS` (em `emGrupo.js`) | Quantos aparelhos cabem numa sala (o servidor aceita até 6) |
 | `PALETA` (em `emGrupo.js`) | As cores que dá para escolher, com o nome de cada uma; a primeira é a de quem monta sozinho sem ter escolhido |
 | `CORES` (em `emGrupo.js`) | A cor de cada lugar da sala, para quem não escolheu |

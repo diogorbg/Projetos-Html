@@ -1,5 +1,6 @@
-// A cor de cada um numa sala, e a fileira de cores da janela da sala. Serve à página inicial e
-// aos jogos que mostram quem está na sala, como o Quebra-Cabeça.
+// A cor de cada um numa sala, a fileira de cores da janela da sala e o botão "Jogar junto" da
+// barra de cima (#conectar, com o estilo de sala.css). Serve à página inicial e a todos os jogos
+// que jogam em vários aparelhos.
 //
 // A cor escolhida é deste aparelho, e vale para todos os jogos (CHAVE_COR, na localStorage).
 // Numa sala, cada um pede a sua ao anfitrião, que decide, para não haver duas iguais entre os
@@ -14,6 +15,9 @@
 //   - em aoEntrar, coresAoEntrar(); em aoLigar(l), coresAoLigar(l);
 //   - em aoReceber(l, mensagem), coresAoReceber(l, mensagem), que diz se a mensagem era das cores.
 // As mensagens são { tipo: 'cor', cor } (o pedido) e { tipo: 'cores', cores } (a decisão).
+//
+// O botão: prepararBotaoSala(aoTocar), uma vez, põe nele o ícone e diz o que fazer ao tocar (sem
+// dizer, abre a janela da sala). Depois, conexao.js o redesenha sempre que a sala muda.
 //
 // É carregado depois de conexao.js, e divide com ele e com o jogo as mesmas variáveis.
 
@@ -159,7 +163,7 @@ function desenharCores() {
 
 function bolinha(lugar) {
   const b = document.createElement('span');
-  b.className = 'bolinha';
+  b.className = 'pessoa';
   b.style.setProperty('--cor', corDe(lugar));
   return b;
 }
@@ -176,10 +180,9 @@ function presentesNaSala() {
   return [...sala.presentes, sala.lugar].sort((a, b) => a - b);
 }
 
-// As bolinhas de quem está na sala, em #bolinhas, e a lista com os nomes, em #jogadoresSala
+// A lista de quem está na sala, com as cores e os nomes, em #jogadoresSala
 function desenharPresentes() {
   const presentes = presentesNaSala();
-  $('bolinhas')?.replaceChildren(...presentes.map(bolinha));
   $('jogadoresSala')?.replaceChildren(...presentes.map(lugar => {
     const item = document.createElement('li');
     item.append(bolinha(lugar), nomeDe(lugar));
@@ -187,4 +190,44 @@ function desenharPresentes() {
   }));
   desenharCores();
   return presentes;
+}
+
+// ---------------------------------------------------------------- Botão "Jogar junto"
+const ICONE_SALA = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="6.5" r="3" />' +
+  '<path d="M1.5 17.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M13.5 3.8a3 3 0 0 1 0 5.4M15.5 12.3c1.8.8 3 2.7 3 5.2" /></svg>';
+
+// Sem servidor, o botão continua escondido
+function prepararBotaoSala(aoTocar = abrirJanelaSala) {
+  const botao = $('conectar');
+  if (!botao) return;
+  botao.type = 'button';
+  botao.innerHTML = ICONE_SALA + '<span class="pessoas"></span>';
+  botao.hidden = !SERVIDOR;
+  botao.addEventListener('click', () => aoTocar());
+  desenharBotaoSala();
+}
+
+// O ícone, com a cor deste aparelho numa sala, e uma bolinha para cada um dos outros que este
+// aparelho conhece: cheia para quem está nesta página, vazada para quem está em outro jogo
+function desenharBotaoSala() {
+  const botao = $('conectar');
+  const pessoas = botao?.querySelector('.pessoas');
+  if (!pessoas) return;
+  const naSala = sala !== null;
+  botao.classList.toggle('naSala', naSala);
+  if (naSala) botao.style.setProperty('--cor-sala', minhaCor());
+  else botao.style.removeProperty('--cor-sala');
+  const aqui = naSala ? presentesNaSala().filter(lugar => lugar !== sala.lugar) : [];
+  const longe = naSala ? emOutrosJogos().map(o => o.lugar).filter(lugar => !aqui.includes(lugar)) : [];
+  pessoas.replaceChildren(...aqui.map(bolinha), ...longe.map(lugar => {
+    const b = bolinha(lugar);
+    b.classList.add('longe');
+    return b;
+  }));
+  const contas = [];
+  if (aqui.length) contas.push(`${aqui.length} ${aqui.length === 1 ? 'pessoa' : 'pessoas'} aqui`);
+  if (longe.length) contas.push(`${longe.length} em outro jogo`);
+  const texto = !naSala ? 'Jogar junto' : `Jogar junto: sala ${sala.codigo || '…'}${contas.length ? `, ${contas.join(' e ')}` : ''}`;
+  botao.title = texto;
+  botao.setAttribute('aria-label', texto);
 }

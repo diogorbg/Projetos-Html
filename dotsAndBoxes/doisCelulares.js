@@ -12,8 +12,6 @@
 // Numa sala, cada jogador fica com a cor que tem na sala, de ../comum/cores.js (carregado entre
 // conexao.js e este arquivo), a mesma da página inicial e dos outros jogos.
 
-let modoDoConvite;      // o que estava marcado na janela de opções
-
 // A versão 0 é a da sala em que o segundo jogador ainda não chegou
 const emSala = () => sala !== null && sala.versao > 0;
 const conectado = () => juntos();
@@ -28,7 +26,7 @@ const JOGO_DOIS_CELULARES = {
   nome: 'dotsAndBoxes',
   vagas: 2,
   aparelhos: 'celulares',
-  novaSala: anfitriao => anfitriao ? { versao: 0, modo: (modoDoConvite ?? modo).id } : { versao: 0 },
+  novaSala: anfitriao => anfitriao ? { versao: 0, modo: modo.id } : { versao: 0 },
   emPartida: () => emSala(),
   texto: textoDaSala,
   textoSair: () => emSala() || salaTrazida ? 'Sair da sala' : 'Cancelar',
@@ -140,23 +138,15 @@ function textoDaSala() {
   if (aviso) return aviso;
   if (emSala()) return 'Esperando o outro celular voltar…';
   if (sala.lugar !== 0) return 'Esperando o outro celular…';
-  return (saiuOAdversario ? 'O adversário saiu da sala. ' : '') + (temLink() ? 'Aponte a câmera do outro celular para o QR code ou digite o código nele. Funciona melhor no mesmo Wi-Fi.'
-    : 'No outro celular, toque em "Dois celulares" e digite este código. Funciona melhor no mesmo Wi-Fi.');
-}
-
-function abrirSala(escolhido = modo) {
-  modoDoConvite = escolhido;
-  abrirJanelaSala();
+  return (saiuOAdversario ? 'O adversário saiu da sala. ' : '') +
+    (temLink() ? 'Aponte a câmera do outro celular para o QR code, ou abra o Jogo do Pontinho nele, toque no ícone de jogar junto e digite o código.'
+      : 'No outro celular, abra o Jogo do Pontinho, toque no ícone de jogar junto e digite este código.') +
+    ' A partida é no tabuleiro escolhido aqui. Funciona melhor no mesmo Wi-Fi.';
 }
 
 // O jogo chama uma vez, depois de montar o tabuleiro
 function prepararDoisCelulares() {
-  $('doisCelulares').hidden = !SERVIDOR;
-  $('doisCelulares').addEventListener('click', () => {
-    $('opcoes').close();
-    if (!sala) confirmarAutomatico();
-    abrirSala(modoEscolhido());
-  });
+  prepararBotaoSala();
   prepararCores(pintarJogadores);
   prepararSala(JOGO_DOIS_CELULARES);
   // O adversário saiu enquanto este celular estava em outro jogo (ou antes de recarregar)

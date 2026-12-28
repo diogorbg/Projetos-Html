@@ -1,0 +1,81 @@
+/* O botão "Jogar junto", na barra de cima de todas as páginas que jogam em vários aparelhos.
+   Só o ícone: numa sala, ele fica com a cor deste aparelho, e ao lado vem uma bolinha da cor
+   de cada um dos outros, cheia para quem está nesta página e vazada para quem está em outro
+   jogo. O conteúdo vem de cores.js (prepararBotaoSala); a página só põe
+   <button id="conectar" hidden></button> na barra.
+
+   A página pode mudar o tamanho e o fundo com --tamanho-botao-sala e --fundo-botao-sala, para
+   o botão ficar igual aos outros da barra dela. */
+#conectar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tamanho-botao-sala, 40px);
+  height: var(--tamanho-botao-sala, 40px);
+  padding: 0 9px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 5px;
+  background-color: var(--fundo-botao-sala, #282828);
+  touch-action: manipulation;
+}
+
+#conectar[hidden] {
+  display: none;
+}
+
+#conectar:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* "button#conectar" vence regras da página como "#acoes svg" */
+button#conectar svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--cor-sala, currentColor);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Fora de uma sala, o ícone fica apagado como os outros da barra, e acende ao passar o mouse */
+button#conectar:not(.naSala) svg {
+  opacity: 0.85;
+}
+
+@media (hover: hover) {
+  button#conectar:hover svg {
+    opacity: 1;
+  }
+}
+
+#conectar .pessoas {
+  display: flex;
+  gap: 3px;
+}
+
+#conectar .pessoas:empty {
+  display: none;
+}
+
+/* A bolinha da cor de alguém da sala, no botão e nas listas de quem está nela */
+.pessoa {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--cor);
+}
+
+.pessoa.longe {
+  border: 2px solid var(--cor);
+  background-color: transparent;
+}

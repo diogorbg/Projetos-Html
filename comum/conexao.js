@@ -22,7 +22,8 @@
 // Como usar, num jogo:
 //   1. Na página, a janela com os ids janelaSala, escolherSala, erroSala, criarSala, voltarSala,
 //      codigo, salaAberta, codigoSala, qr, avisoSala, sairSala e fecharSala (veja um dos jogos),
-//      e um botão do jogo que chama abrirJanelaSala().
+//      e, na barra de cima, o botão "Jogar junto" de cores.js (<button id="conectar" hidden>),
+//      que abre a janela.
 //   2. Carregue ../comum/qrCode.js e este arquivo antes do script do jogo.
 //   3. Chame prepararSala(jogo) uma vez, antes de carregar a partida salva (a sala pode ter
 //      voltado sozinha ao recarregar a página), e iniciarSala() depois de carregá-la.
@@ -81,6 +82,8 @@ const juntos = () => ligadas().length > 0;
 const temLink = () => location.protocol.startsWith('http');
 // Ligado a quem está em outro jogo: ao lugar "com", ou a qualquer um
 const emOutroJogo = (com = null) => conexao ? [...conexao.ligacoes.values()].some(l => l.outroJogo && (com === null || l.com === com)) : false;
+// Quem este aparelho sabe que está em outro jogo, e em qual: [{ lugar, jogo }] ("jogo" é o nome dele)
+const emOutrosJogos = () => conexao ? [...conexao.ligacoes.values()].filter(l => l.outroJogo).map(l => ({ lugar: l.com, jogo: l.jogo })) : [];
 // Quantas vezes o lugar ficou livre porque alguém saiu dele
 const saidasDe = lugar => sala?.saidas?.[lugar] ?? 0;
 // O lugar deste aparelho na sala vai além das vagas deste jogo
@@ -381,6 +384,7 @@ function receberJogo(l, nome) {
     aparelhoLigou(l);
   } else {
     l.outroJogo = true;
+    l.jogo = String(nome);
     desenharSala();
   }
 }
@@ -528,6 +532,8 @@ function desenharSala() {
     }
   }
   jogoDaSala.aoDesenhar();
+  // O botão "Jogar junto" da barra, se a página carrega cores.js
+  if (typeof desenharBotaoSala === 'function') desenharBotaoSala();
 }
 
 function abrirJanelaSala() {

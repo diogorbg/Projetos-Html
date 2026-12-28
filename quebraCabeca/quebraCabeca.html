@@ -7,6 +7,7 @@
   <meta name="author" content="DiogoRBG">
   <title>Quebra-Cabeça</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="../comum/sala.css">
   <style>
     * {
       box-sizing: border-box;
@@ -100,44 +101,15 @@
       display: none;
     }
 
-    /* Montar em grupo: fora de uma sala, o botão diz "Conectar"; numa sala, mostra uma
-       bolinha da cor de cada aparelho que está nela */
-    #conectar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 44px;
-      height: 44px;
-      padding: 0 12px;
-      font: inherit;
-      color: inherit;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
-      background-color: #282828;
-      touch-action: manipulation;
+    /* Jogar junto: o botão é o de todas as páginas (comum/sala.css), do tamanho dos outros da barra */
+    header {
+      --tamanho-botao-sala: 44px;
     }
 
-    #conectar[hidden],
-    #textoConectar[hidden] {
-      display: none;
-    }
-
-    #bolinhas {
-      display: flex;
-      gap: 4px;
-    }
-
-    #bolinhas:empty {
-      display: none;
-    }
-
-    .bolinha {
-      flex: none;
+    #jogadoresSala .pessoa,
+    #placarGrupo .pessoa {
       width: 12px;
       height: 12px;
-      border-radius: 50%;
-      background-color: var(--cor);
     }
 
     /* ------------------------------------------------------------- Quadro */
@@ -1045,14 +1017,7 @@
     <button id="escolherImagem" title="Ver ou trocar a imagem" aria-label="Ver ou trocar a imagem">
       <img id="miniImagem" alt="">
     </button>
-    <button id="conectar" hidden>
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <circle cx="7" cy="6.5" r="3" />
-        <path d="M1.5 17.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M13.5 3.8a3 3 0 0 1 0 5.4M15.5 12.3c1.8.8 3 2.7 3 5.2" />
-      </svg>
-      <span id="textoConectar">Conectar</span>
-      <span id="bolinhas"></span>
-    </button>
+    <button id="conectar" hidden></button>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
@@ -1152,7 +1117,7 @@
   <dialog id="janelaSala" aria-labelledby="tituloSala">
     <form>
       <div class="topo">
-        <h2 id="tituloSala">Montar em grupo</h2>
+        <h2 id="tituloSala">Jogar junto</h2>
         <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
       </div>
       <div id="suaCor" role="group" aria-labelledby="tituloCor">
