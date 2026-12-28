@@ -42,7 +42,7 @@ Parece Tetris, mas sem pressa e sem nada caindo: um tabuleiro quadrado, uma band
 ![Block Puzzle](blockPuzzle/blockPuzzle.png)
 
 ## Sumô de Bolinhas - [sumoBolinhas.html](https://diogorbg.github.io/Projetos-Html/sumoBolinhas/sumoBolinhas.html)
-Uma arena hexagonal, 14 bolinhas para cada lado e um objetivo: empurrar 6 bolinhas do adversário para fora. Na sua vez, mova até 3 bolinhas em linha, em fila ou de lado. Para empurrar as do adversário, você precisa ter mais bolinhas na linha: 2 empurram 1, e 3 empurram 1 ou 2. Toque para escolher e siga as setas, ou simplesmente arraste a bolinha de trás. Jogue a dois no mesmo aparelho ou contra o computador, em três níveis, com a arrumação clássica ou a "margarida", que já começa com as bolinhas se encarando. Quer saber como funciona? Está tudo [explicado aqui](sumoBolinhas/README.md).\
+Uma arena hexagonal, 14 bolinhas para cada lado e um objetivo: empurrar 6 bolinhas do adversário para fora. Na sua vez, mova até 3 bolinhas em linha, em fila ou de lado. Para empurrar as do adversário, você precisa ter mais bolinhas na linha: 2 empurram 1, e 3 empurram 1 ou 2. Toque para escolher e siga as setas, ou simplesmente arraste a bolinha de trás. Jogue a dois no mesmo aparelho, em dois celulares (cada um vê as próprias bolinhas embaixo, na cor que escolheu) ou contra o computador, em três níveis, com a arrumação clássica ou a "margarida", que já começa com as bolinhas se encarando. Quer saber como funciona? Está tudo [explicado aqui](sumoBolinhas/README.md).\
 ![Sumô de Bolinhas](sumoBolinhas/sumoBolinhas.png)
 
 ## Sinuca - [sinuca.html](https://diogorbg.github.io/Projetos-Html/sinuca/sinuca.html)

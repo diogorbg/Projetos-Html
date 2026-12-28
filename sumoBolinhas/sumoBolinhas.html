@@ -7,6 +7,7 @@
   <meta name="author" content="DiogoRBG">
   <title>Sumô de Bolinhas</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="../comum/sala.css">
   <style>
     * {
       box-sizing: border-box;
@@ -98,12 +99,30 @@
       box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.5);
     }
 
+    /* Numa sala, cada jogador fica com a cor dele na sala (doisCelulares.js põe --j1, --j1-claro,
+       --j1-escuro e as mesmas do j2); fora dela, o verde e o laranja de sempre */
     .vaga.j1 {
-      background: radial-gradient(circle at 35% 35%, #a7ded8, #14a191 55%, #00675d);
+      background: radial-gradient(circle at 35% 35%, var(--j1-claro, #a7ded8), var(--j1, #14a191) 55%, var(--j1-escuro, #00675d));
     }
 
     .vaga.j2 {
-      background: radial-gradient(circle at 35% 35%, #ffdcae, #ffa31a 55%, #b05a00);
+      background: radial-gradient(circle at 35% 35%, var(--j2-claro, #ffdcae), var(--j2, #ffa31a) 55%, var(--j2-escuro, #b05a00));
+    }
+
+    /* O adversário sem ligação, em dois celulares */
+    .lado.longe .nome {
+      color: #9e9e9e;
+    }
+
+    /* Jogar junto: o botão é o de todas as páginas (comum/sala.css), do tamanho da tela cheia */
+    header {
+      --tamanho-botao-sala: 44px;
+    }
+
+    /* Jogar junto e tela cheia, sempre lado a lado */
+    #icones {
+      display: flex;
+      gap: 8px;
     }
 
     #telaCheia {
@@ -319,6 +338,107 @@
       text-align: right;
     }
 
+    /* ------------------------------------------------------ Dois celulares */
+    #janelaSala {
+      width: min(400px, calc(100% - 24px));
+    }
+
+    #janelaSala form {
+      margin: 0;
+      text-align: left;
+    }
+
+    #janelaSala .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    #janelaSala h2 {
+      margin: 0;
+    }
+
+    #janelaSala .fechar {
+      width: 44px;
+      margin: -8px -8px -8px 0;
+      padding: 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    #janelaSala .principal {
+      color: black;
+      font-weight: bold;
+      background-color: #ffc107;
+    }
+
+    #escolherSala,
+    #salaAberta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    #escolherSala[hidden],
+    #salaAberta[hidden],
+    #janelaSala button[hidden],
+    #qr[hidden] {
+      display: none;
+    }
+
+    #janelaSala p {
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    #janelaSala p:empty {
+      display: none;
+    }
+
+    .entrada {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .entrada button {
+      padding: 0 20px;
+    }
+
+    #codigo {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      font: bold 1.3em monospace;
+      letter-spacing: 0.3em;
+      text-align: center;
+      text-transform: uppercase;
+      color: white;
+      border: 2px solid #757575;
+      border-radius: 5px;
+      background-color: #363636;
+      /* Sem isto, o Safari não deixa digitar, por causa do user-select do tabuleiro */
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    #codigoSala {
+      font: bold 2.6em monospace;
+      letter-spacing: 0.2em;
+      text-indent: 0.2em;
+      text-align: center;
+      color: white;
+    }
+
+    #qr {
+      justify-self: center;
+      width: min(220px, 100%);
+      border-radius: 8px;
+      background-color: white;
+    }
+
     /* Celular em pé: placar e botões mais compactos */
     @media (max-width: 640px) {
       header {
@@ -332,6 +452,10 @@
       #telaCheia {
         width: 36px;
         height: 36px;
+      }
+
+      header {
+        --tamanho-botao-sala: 36px;
       }
 
       .lado {
@@ -387,6 +511,15 @@
         background: none;
       }
 
+      header {
+        --tamanho-botao-sala: 36px;
+        --fundo-botao-sala: none;
+      }
+
+      #conectar {
+        margin: -4px 0;
+      }
+
       #aviso {
         height: auto;
         min-height: 0;
@@ -413,11 +546,14 @@
       <div class="lado" id="lado1"><span class="nome" id="nome1"></span><span class="vagas" id="vagas1"></span></div>
       <div class="lado" id="lado2"><span class="nome" id="nome2"></span><span class="vagas" id="vagas2"></span></div>
     </div>
-    <button id="telaCheia" hidden>
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path id="iconeTela" />
-      </svg>
-    </button>
+    <div id="icones">
+      <button id="conectar" hidden></button>
+      <button id="telaCheia" hidden>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path id="iconeTela" />
+        </svg>
+      </button>
+    </div>
   </header>
 
   <div id="palco">
@@ -429,22 +565,26 @@
           <stop offset="70%" stop-color="#353535" />
           <stop offset="100%" stop-color="#242424" />
         </radialGradient>
+        <!-- As cores vêm das mesmas variáveis do placar: numa sala, as de cada jogador -->
         <radialGradient id="cor1" cx="35%" cy="32%" r="70%">
-          <stop offset="0%" stop-color="#a7ded8" />
-          <stop offset="40%" stop-color="#14a191" />
-          <stop offset="100%" stop-color="#00675d" />
+          <stop offset="0%" style="stop-color: var(--j1-claro, #a7ded8)" />
+          <stop offset="40%" style="stop-color: var(--j1, #14a191)" />
+          <stop offset="100%" style="stop-color: var(--j1-escuro, #00675d)" />
         </radialGradient>
         <radialGradient id="cor2" cx="35%" cy="32%" r="70%">
-          <stop offset="0%" stop-color="#ffdcae" />
-          <stop offset="40%" stop-color="#ffa31a" />
-          <stop offset="100%" stop-color="#b05a00" />
+          <stop offset="0%" style="stop-color: var(--j2-claro, #ffdcae)" />
+          <stop offset="40%" style="stop-color: var(--j2, #ffa31a)" />
+          <stop offset="100%" style="stop-color: var(--j2-escuro, #b05a00)" />
         </radialGradient>
       </defs>
-      <!-- O traço da mesma cor arredonda os cantos -->
-      <polygon id="arena" fill="#282828" stroke="#282828" stroke-width="0.5" stroke-linejoin="round" />
-      <g id="buracos"></g>
-      <g id="bolas"></g>
-      <g id="alvos"></g>
+      <!-- Em dois celulares, o jogador 2 vê a arena girada meia volta -->
+      <g id="vista">
+        <!-- O traço da mesma cor arredonda os cantos -->
+        <polygon id="arena" fill="#282828" stroke="#282828" stroke-width="0.5" stroke-linejoin="round" />
+        <g id="buracos"></g>
+        <g id="bolas"></g>
+        <g id="alvos"></g>
+      </g>
     </svg>
   </div>
 
@@ -483,12 +623,47 @@
       <li>Uma seta sobre a bolinha do adversário empurra; com um anel tracejado em volta, ela cai para fora.</li>
     </ul>
 
+    <h3>Em dois celulares</h3>
+    <p>Toque no ícone de jogar junto (as duas pessoas, no alto da tela) e em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra o Sumô de Bolinhas, toque no mesmo ícone e digite o código. Quem cria a sala escolhe a arrumação e começa; a cada partida nova, começa quem não começou a anterior.</p>
+    <p>Cada um vê as próprias bolinhas embaixo, com a cor que tem na sala, e na vez do outro vê as bolinhas que ele escolhe. <b>Desfazer</b> volta só a sua última jogada, e só antes de o outro jogar. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
+
     <h3>Estratégia</h3>
     <p>Mantenha as bolinhas juntas e no centro. Uma fila de 3 não pode ser empurrada, e as bolinhas na beirada são as mais fáceis de derrubar.</p>
 
     <form method="dialog"><button>Entendi</button></form>
   </dialog>
 
+  <dialog id="janelaSala" aria-labelledby="tituloSala">
+    <form>
+      <div class="topo">
+        <h2 id="tituloSala">Jogar junto</h2>
+        <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
+      </div>
+      <div id="escolherSala">
+        <p id="erroSala" role="alert"></p>
+        <button type="button" id="criarSala" class="principal">Criar sala</button>
+        <button type="button" id="voltarSala"></button>
+        <div>
+          <label for="codigo">Ou digite o código que aparece no outro celular:</label>
+          <div class="entrada">
+            <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button id="entrar">Entrar</button>
+          </div>
+        </div>
+      </div>
+      <div id="salaAberta">
+        <output id="codigoSala" aria-label="Código da sala"></output>
+        <svg id="qr" role="img" aria-label="QR code com o link da sala"><path /></svg>
+        <p id="avisoSala" role="status"></p>
+        <button type="button" id="sairSala"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../comum/qrCode.js"></script>
+  <script src="../comum/conexao.js"></script>
+  <script src="../comum/cores.js"></script>
+  <script src="doisCelulares.js"></script>
   <script>
     // ==================================================================== Regras
     // Esta parte não mexe na tela: é usada pelo jogo e também pelo computador.
@@ -758,7 +933,7 @@
     const MODOS = [];
     for (const [arrumacaoId, arrumacaoNome] of [['classico', 'Clássico'], ['margarida', 'Margarida']]) {
       for (const [nivel, nivelNome] of [[null, 'a dois'], ['facil', 'fácil'], ['medio', 'médio'], ['dificil', 'difícil']]) {
-        MODOS.push({ id: arrumacaoId + '.' + (nivel || 'dois'), arrumacao: arrumacaoId, nivel, nome: arrumacaoNome + ' · ' + nivelNome });
+        MODOS.push({ id: arrumacaoId + '.' + (nivel || 'dois'), arrumacao: arrumacaoId, arrumacaoNome, nivel, nome: arrumacaoNome + ' · ' + nivelNome });
       }
     }
     // "prof" é quantas jogadas à frente o computador olha (a dele, a sua, a dele...)
@@ -775,7 +950,7 @@
 
     let modo;            // um dos itens de MODOS
     let estado;          // { tab, ids, vez, derrubadas: [_, do verde, do laranja] }
-    let historico;       // estados anteriores, para desfazer
+    let historico;       // estados anteriores, para desfazer (na sala, fica vazio: vale sala.anterior)
     let selecao = [];    // casas escolhidas pelo jogador da vez
     let alvos = new Map(); // casa tocável -> movimento
     let dica = null;     // movimento sugerido pela dica
@@ -785,10 +960,18 @@
     let mensagem = '';
     let erro = false;
 
+    // Na sala, o modo é sempre um dos "a dois", e o adversário é o outro celular
     const contraComputador = () => modo.nivel !== null;
     const vezDoComputador = () => contraComputador() && estado.vez === 2;
+    // A vez é de quem não está neste aparelho: o computador ou o outro celular
+    const vezDeFora = () => vezDoComputador() || vezDoOutroCelular();
     const vencedor = () => estado.derrubadas[1] >= VITORIA ? 1 : estado.derrubadas[2] >= VITORIA ? 2 : 0;
-    const nome = jogador => contraComputador() ? (jogador === 1 ? 'Você' : 'Computador') : (jogador === 1 ? 'Verde' : 'Laranja');
+    function nome(jogador) {
+      if (emSala()) return jogador === meuJogador() ? 'Você' : conectado() ? 'Adversário' : 'Reconectando…';
+      if (contraComputador()) return jogador === 1 ? 'Você' : 'Computador';
+      return jogador === 1 ? 'Verde' : 'Laranja';
+    }
+    const modoDaArrumacao = arrumacao => MODOS.find(m => m.arrumacao === arrumacao && m.nivel === null);
 
     function posicao(casa) {
       const [q, r] = CASAS[casa];
@@ -815,7 +998,9 @@
       } catch (e) { } // sem armazenamento (navegação privada, por exemplo): só não guarda
     }
 
+    // Na sala, a partida fica nela (doisCelulares.js), e a deste aparelho espera a volta
     function salvarPartida() {
+      if (emSala()) return;
       salvar('partida', JSON.stringify({ modo: modo.id, estado, historico }));
     }
 
@@ -859,11 +1044,28 @@
     const TOTAL_BOLAS = 28;
     const dono = id => id <= TOTAL_BOLAS / 2 ? 1 : 2;
 
-    function novoEstado() {
-      const tab = arrumacao(modo.arrumacao);
+    function novoEstado(nomeArrumacao = modo.arrumacao, vez = 1) {
+      const tab = arrumacao(nomeArrumacao);
       const contagem = [0, 0, TOTAL_BOLAS / 2];
       const ids = tab.map(v => v ? ++contagem[v] : 0);
-      return { tab, ids, vez: 1, derrubadas: [0, 0, 0] };
+      return { tab, ids, vez, derrubadas: [0, 0, 0] };
+    }
+
+    // Já houve alguma jogada (a posição não é mais a do começo)
+    function emAndamento() {
+      const inicio = arrumacao(modo.arrumacao);
+      return estado.tab.some((v, i) => v !== inicio[i]);
+    }
+
+    // O jogador 2 de dois celulares vê a arena girada meia volta, com as bolinhas dele embaixo.
+    // O brilho das bolinhas gira junto, e por isso muda de canto para continuar no alto
+    function virarArena(virado) {
+      if (virado) $('vista').setAttribute('transform', 'rotate(180)');
+      else $('vista').removeAttribute('transform');
+      for (const id of ['cor1', 'cor2']) {
+        $(id).setAttribute('cx', virado ? '65%' : '35%');
+        $(id).setAttribute('cy', virado ? '68%' : '32%');
+      }
     }
 
     // ---------------------------------------------------------------- Desenho
@@ -876,7 +1078,7 @@
         const { x, y } = posicao(casa);
         g.style.transform = `translate(${x}px, ${y}px)`;
         g.classList.remove('fora');
-        g.classList.toggle('selecionada', selecao.includes(casa));
+        g.classList.toggle('selecionada', selecao.includes(casa) || selecaoDeFora.includes(casa));
         g.firstChild.setAttribute('fill', `url(#cor${dono(id)})`);
       });
       for (let id = 1; id <= 28; id++) {
@@ -891,6 +1093,7 @@
       desenharAlvos();
       desenharPlacar();
       desenharAviso();
+      mandarSelecao(); // em dois celulares, para o outro ver o que você escolhe
     }
 
     // Para cada direção possível, a casa onde a seta aparece. Em fila, é a casa logo à
@@ -898,7 +1101,7 @@
     // direção usa, para que cada toque tenha um só significado.
     function calcularAlvos() {
       alvos = new Map();
-      if (!selecao.length || vencedor() || vezDoComputador()) return;
+      if (!selecao.length || vencedor() || vezDeFora()) return;
       const linha = emFila(selecao);
       // As casas de destino de cada direção de lado (válida ou não)
       const destinos = [];
@@ -951,6 +1154,7 @@
       for (const jogador of [1, 2]) {
         $('nome' + jogador).textContent = nome(jogador);
         $('lado' + jogador).classList.toggle('vez', !fim && estado.vez === jogador);
+        $('lado' + jogador).classList.toggle('longe', emSala() && jogador !== meuJogador() && !conectado());
         const vagas = $('vagas' + jogador);
         vagas.innerHTML = '';
         for (let i = 0; i < VITORIA; i++) {
@@ -965,12 +1169,14 @@
     function textoDaVez() {
       const fim = vencedor();
       if (fim) {
+        if (emSala()) return fim === meuJogador() ? 'Você venceu! 🎉' : 'O adversário venceu.';
         if (contraComputador()) return fim === 1 ? 'Você venceu! 🎉' : 'O computador venceu.';
         return `${nome(fim)} venceu! 🎉`;
       }
       if (vezDoComputador()) return 'O computador está pensando…';
+      if (vezDoOutroCelular()) return conectado() ? 'Vez do adversário.' : 'Esperando o outro celular voltar…';
       if (selecao.length) return alvos.size ? 'Toque numa seta para mover.' : 'Essas bolinhas não têm para onde ir.';
-      const quem = contraComputador() ? 'Sua vez' : `Vez do ${nome(estado.vez).toLowerCase()}`;
+      const quem = contraComputador() || emSala() ? 'Sua vez' : `Vez do ${nome(estado.vez).toLowerCase()}`;
       return `${quem}: escolha até 3 bolinhas ou arraste uma.`;
     }
 
@@ -980,8 +1186,9 @@
       $('mensagem').classList.toggle('erro', erro);
       $('acao').hidden = !fim;
       $('acao').textContent = 'Jogar de novo';
-      $('desfazer').disabled = !historico.length || (contraComputador() && !historico.some(e => e.vez === 1));
-      $('dica').disabled = !!fim || vezDoComputador();
+      $('desfazer').disabled = emSala() ? !podeDesfazerNaSala()
+        : !historico.length || (contraComputador() && !historico.some(e => e.vez === 1));
+      $('dica').disabled = !!fim || vezDeFora();
     }
 
     function avisar(texto, ehErro) {
@@ -997,16 +1204,18 @@
 
     // ---------------------------------------------------------------- Jogadas
     function jogar(mov) {
-      historico.push(clonar(estado));
+      const antes = clonar(estado);
       const jogador = estado.vez;
       const tab = estado.tab.slice();
       const ids = estado.ids.slice();
       // A bolinha derrubada desliza uma casa para fora da arena e some
+      let queda = null;
       if (mov.derruba) {
         const ultima = mov.empurradas[mov.empurradas.length - 1];
         const { x, y } = posicao(ultima);
         const v = vetor(mov.d);
-        ondeCaiu[ids[ultima]] = { x: x + v.x * 1.1, y: y + v.y * 1.1 };
+        queda = { id: ids[ultima], x: x + v.x * 1.1, y: y + v.y * 1.1 };
+        ondeCaiu[queda.id] = { x: queda.x, y: queda.y };
       }
       aplicar(tab, mov);
       aplicar(ids, mov);
@@ -1018,6 +1227,9 @@
       dica = null;
       destaque = -1;
       limparAviso();
+      // Em dois celulares, a jogada vai para a sala e para o outro
+      if (emSala()) jogadaNaSala(antes, queda);
+      else historico.push(antes);
       atualizar();
       salvarPartida();
       agendarComputador();
@@ -1043,6 +1255,15 @@
     }
 
     function desfazer() {
+      if (emSala()) {
+        if (!podeDesfazerNaSala()) return;
+        desfazerNaSala();
+        selecao = [];
+        dica = null;
+        limparAviso();
+        atualizar();
+        return;
+      }
       if (!historico.length) return;
       clearTimeout(pensando);
       pensando = null;
@@ -1059,7 +1280,7 @@
     }
 
     function mostrarDica() {
-      if (vencedor() || vezDoComputador()) return;
+      if (vencedor() || vezDeFora()) return;
       const mov = escolherJogada(estado.tab, estado.vez, estado.derrubadas, PROF_DICA, 0);
       if (!mov) return;
       selecao = mov.grupo.slice();
@@ -1072,12 +1293,12 @@
     // ------------------------------------------------------------ Toque e arrasto
     let toque = null; // { casa, x, y, arrastando }
 
+    // Nas coordenadas da arena, mesmo girada
     function pontoNoTabuleiro(evento) {
-      const svg = $('tabuleiro');
-      const p = svg.createSVGPoint();
+      const p = $('tabuleiro').createSVGPoint();
       p.x = evento.clientX;
       p.y = evento.clientY;
-      return p.matrixTransform(svg.getScreenCTM().inverse());
+      return p.matrixTransform($('vista').getScreenCTM().inverse());
     }
 
     function casaNoPonto({ x, y }) {
@@ -1100,7 +1321,7 @@
     }
 
     function aoApertar(evento) {
-      if (vencedor() || vezDoComputador()) return;
+      if (vencedor() || vezDeFora()) return;
       const ponto = pontoNoTabuleiro(evento);
       const casa = casaNoPonto(ponto);
       toque = { casa, x: ponto.x, y: ponto.y, arrastando: false };
@@ -1228,6 +1449,8 @@
         estado = salva.estado;
         historico = salva.historico || [];
         selecao = [];
+        dica = null;
+        limparAviso();
         prepararTela();
         return true;
       } catch (e) {
@@ -1235,10 +1458,52 @@
       }
     }
 
+    // Em dois celulares, começar outra partida no meio acaba com a dos dois
+    function podeRecomecar() {
+      return !emSala() || vencedor() || !emAndamento() ||
+        confirm('Começar outra partida? A de agora acaba também no outro celular.');
+    }
+
+    function pedirNovaPartida() {
+      if (!podeRecomecar()) return;
+      if (emSala()) novaPartidaNaSala(modo.arrumacao);
+      else novaPartida();
+    }
+
     function trocarModo() {
-      modo = MODOS.find(m => m.id === $('modo').value);
+      const escolhido = MODOS.find(m => m.id === $('modo').value);
+      if (!podeRecomecar()) {
+        $('modo').value = modo.id;
+        return;
+      }
+      if (emSala()) {
+        novaPartidaNaSala(escolhido.arrumacao);
+        return;
+      }
+      modo = escolhido;
       salvar('modo', modo.id);
       novaPartida();
+    }
+
+    const modoSalvo = () => MODOS.find(m => m.id === ler('modo')) || MODOS[1];
+
+    // A partida deste aparelho, guardada; sem ela, uma nova
+    function abrirPartidaLocal() {
+      modo = modoSalvo();
+      virarArena(false);
+      desenharSeletor();
+      if (!carregarPartida()) novaPartida();
+    }
+
+    // Na sala, só as arrumações: o adversário é o outro celular
+    function desenharSeletor() {
+      for (const opcao of $('modo').options) {
+        const m = MODOS.find(m => m.id === opcao.value);
+        const fora = emSala() && m.nivel !== null;
+        opcao.hidden = opcao.disabled = fora;
+        opcao.textContent = emSala() && !fora ? `${m.arrumacaoNome} · dois celulares` : m.nome;
+      }
+      $('modo').value = modo.id;
     }
 
     // ---------------------------------------------------------------- Tela cheia
@@ -1266,18 +1531,20 @@
       opcao.textContent = m.nome;
       $('modo').appendChild(opcao);
     }
-    modo = MODOS.find(m => m.id === ler('modo')) || MODOS[1];
+    modo = modoSalvo();
     $('modo').value = modo.id;
 
     montarTabuleiro();
-    if (!carregarPartida()) novaPartida();
+    // Se a página foi recarregada com a sala aberta, a partida é a da sala
+    if (!prepararDoisCelulares() && !carregarPartida()) novaPartida();
+    iniciarSala();
 
     $('modo').addEventListener('change', trocarModo);
     $('desfazer').addEventListener('click', desfazer);
     $('dica').addEventListener('click', mostrarDica);
     $('regras').addEventListener('click', () => $('dialogoRegras').showModal());
-    $('nova').addEventListener('click', novaPartida);
-    $('acao').addEventListener('click', novaPartida);
+    $('nova').addEventListener('click', pedirNovaPartida);
+    $('acao').addEventListener('click', pedirNovaPartida);
     const tabuleiro = $('tabuleiro');
     tabuleiro.addEventListener('pointerdown', aoApertar);
     tabuleiro.addEventListener('pointermove', aoMover);
