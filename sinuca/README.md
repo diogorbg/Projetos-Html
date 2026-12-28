@@ -8,7 +8,7 @@ A sinuca de bar no modo par ou ímpar, com a bola 1 no final ou sem ela. É para
 
 ## Como jogar
 
-Um jogador fica com as bolas **ímpares** e o outro com as **pares**. Vence quem encaçapar todas as suas primeiro.
+Um jogador fica com as bolas **ímpares** e o outro com as **pares**. Vence quem encaçapar todas as suas (e a 1, no modo 1 no final), seguindo as regras de falta abaixo.
 
 | Modo | A bola 1 | Bolas de cada um |
 | --- | --- | --- |
