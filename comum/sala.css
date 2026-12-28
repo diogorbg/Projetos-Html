@@ -81,7 +81,9 @@ button#conectar:not(.naSala) svg {
 }
 
 /* Embaixo da janela "Jogar junto": [Sair][     Ok     ]. O Ok, que só fecha a janela, ocupa o
-   resto da linha; sair ou encerrar a sala fica num botão pequeno, para não ser clicado sem querer */
+   resto da linha; sair ou encerrar a sala fica num botão pequeno, para não ser clicado sem querer.
+   Quando o botão é "Cancelar", o Ok some e o Cancelar, vermelho, ocupa a linha toda.
+   "#janelaSala .botoesSala" vence as cores de botão de cada página */
 .botoesSala {
   display: flex;
   gap: 8px;
@@ -91,6 +93,31 @@ button#conectar:not(.naSala) svg {
   padding: 0 18px;
 }
 
-.botoesSala #okSala {
+#janelaSala .botoesSala button[hidden] {
+  display: none;
+}
+
+.botoesSala #okSala,
+.botoesSala .cancelar {
   flex: 1;
+}
+
+#janelaSala .botoesSala #okSala {
+  color: white;
+  background-color: #505050;
+}
+
+#janelaSala .botoesSala .cancelar {
+  color: white;
+  background-color: #c62828;
+}
+
+@media (hover: hover) {
+  #janelaSala .botoesSala #okSala:hover {
+    background-color: #616161;
+  }
+
+  #janelaSala .botoesSala .cancelar:hover {
+    background-color: #d32f2f;
+  }
 }

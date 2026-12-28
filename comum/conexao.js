@@ -522,6 +522,11 @@ function desenharSala() {
     $('codigoSala').textContent = sala.codigo || '····';
     $('avisoSala').textContent = jogoDaSala.texto();
     $('sairSala').textContent = jogoDaSala.textoSair();
+    // "Cancelar" é desistir da sala que ainda não começou, e fechar a janela também é: o Ok
+    // faria o mesmo, então some, e o Cancelar fica sozinho, em vermelho
+    const cancelando = jogoDaSala.textoSair() === 'Cancelar';
+    $('sairSala').classList.toggle('cancelar', cancelando);
+    $('okSala')?.toggleAttribute('hidden', cancelando);
     const convidando = sala.codigo !== '' && temLink() && jogoDaSala.convidando();
     const qr = convidando ? criarQr(`${location.origin}${location.pathname}#sala=${sala.codigo}`) : null;
     $('qr').toggleAttribute('hidden', qr === null);
