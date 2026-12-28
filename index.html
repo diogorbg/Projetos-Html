@@ -637,8 +637,9 @@
   <script>
     const $ = id => document.getElementById(id); // conexao.js e cores.js também usam
 
-    // Cartões dos jogos
+    // Cartões dos jogos, na ordem de JOGOS (numa sala, ordenarJogos() muda a ordem)
     const lista = document.getElementById('jogos');
+    const cartoes = new Map(); // jogo -> o item dele na lista
     for (const jogo of JOGOS) {
       const pasta = jogo.pagina.slice(0, jogo.pagina.lastIndexOf('/') + 1);
       const item = document.createElement('li');
@@ -656,6 +657,7 @@
       link.append(icone, texto);
       item.append(link);
       lista.append(item);
+      cartoes.set(jogo, item);
     }
 
     // Instalação: o Chrome e o Edge oferecem o próprio botão; no iPhone só dá pelo menu Compartilhar
@@ -749,6 +751,14 @@
       aoDesenhar: desenharSalaInicio,
     };
 
+    // Numa sala, os jogos que dá para jogar junto vêm primeiro; cada grupo fica na ordem de JOGOS.
+    // Fora dela, volta a ordem de sempre. Só mexe na lista quando a ordem muda
+    function ordenarJogos() {
+      const junto = jogo => sala !== null && JOGOS_JUNTOS.includes(jogo.nome);
+      const ordem = [...JOGOS.filter(junto), ...JOGOS.filter(jogo => !junto(jogo))].map(jogo => cartoes.get(jogo));
+      if (ordem.some((item, i) => lista.children[i] !== item)) lista.append(...ordem);
+    }
+
     // A lista de nomes em português: "a, b e c"
     const emLista = nomes => nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`;
 
@@ -769,6 +779,7 @@
     function desenharSalaInicio() {
       desenharPresentes();
       desenharAmigos();
+      ordenarJogos();
       $('salaAtual').hidden = sala === null;
       if (!sala) return;
       $('salaAtual').replaceChildren(
