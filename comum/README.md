@@ -4,8 +4,9 @@ Arquivos que mais de um jogo usa.
 
 | Arquivo | O que tem | Quem usa |
 | --- | --- | --- |
-| [conexao.js](conexao.js) | A sala e as ligações para jogar em vários aparelhos, e a janela da sala | Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
-| [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos: `criarQr(texto)` devolve a matriz de quadradinhos | Play (janela de compartilhar), Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
+| [conexao.js](conexao.js) | A sala e as ligações para jogar em vários aparelhos, e a janela da sala | Play (botão Conectar), Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
+| [cores.js](cores.js) | A cor de cada um numa sala, a fileira de cores da janela e as bolinhas de quem está na sala | Play, Quebra-Cabeça |
+| [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos: `criarQr(texto)` devolve a matriz de quadradinhos | Play (janelas de compartilhar e da sala), Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão |
 
 Os scripts são comuns, e não módulos, para funcionarem com a página aberta direto do disco. Por isso eles dividem as variáveis com o jogo (veja [Nomes reservados](#nomes-reservados)).
 
@@ -32,6 +33,17 @@ Quem está numa sala e abre outro jogo na mesma aba entra nela sozinho, sem toca
 - **Vagas:** a sala é criada com 6 vagas (`VAGAS_SALA`), para caber em qualquer jogo. As `vagas` do jogo dizem quantos lugares dele jogam aquele jogo: no Pontinho, na Sinuca e no Futebol de Botão, só o anfitrião e o lugar 1. Quem tem um lugar além disso continua na sala, para os outros jogos, e a janela explica por que não joga aquele.
 - **A janela:** ao abrir um jogo já numa sala, se este aparelho ainda não joga a partida da sala nele, a janela da sala abre sozinha, mostrando que espera os outros. Fechá-la não tira ninguém da sala: só fechar a janela de uma sala criada ou em que se entrou naquela página, antes de a partida começar, é desistir dela.
 - **Sair:** **Sair da sala** (ou **Encerrar a sala**), em qualquer jogo, sai da sala de todos os jogos, e o tchau vai também a quem está em outro jogo.
+- **Página inicial:** o Play tem o botão **Conectar**, que cria a sala, entra nela e escolhe a cor. Para o `conexao.js`, a página inicial é um jogo a mais, de nome `inicio` e 6 vagas, em que fechar a janela nunca tira da sala. Numa sala, o botão mostra o código, e um aviso acima dos jogos diz em que sala a aba está e quais jogos dá para jogar junto (os que têm `../comum/conexao.js` nos arquivos, em [jogos.js](../jogos.js)).
+
+### Cores
+
+O [cores.js](cores.js) dá a cada um da sala uma cor, sem repetir entre os que estão nela: cada um pede a sua ao anfitrião, que decide. A cor escolhida fica no aparelho, em `play.cor` na localStorage, e vale para todos os jogos; sem escolha, o pedido é o verde. Ele é opcional: um jogo que mostre quem está na sala o carrega depois do `conexao.js` e liga as cores à sala, como o Quebra-Cabeça faz no [emGrupo.js](../quebraCabeca/emGrupo.js):
+
+- `prepararCores(aoMudar)`, uma vez, monta a fileira `#cores` da janela, se a página tiver uma;
+- em `aoEntrar`, `coresAoEntrar()`; em `aoLigar(l)`, `coresAoLigar(l)`; em `aoReceber(l, mensagem)`, `coresAoReceber(l, mensagem)`, que diz se a mensagem era das cores;
+- em `aoDesenhar`, `desenharPresentes()` põe as bolinhas em `#bolinhas` e os nomes em `#jogadoresSala`, se a página os tiver.
+
+Para usar: `corDe(lugar)`, `minhaCor()`, `bolinha(lugar)` e `nomeDe(lugar)`. As cores ficam em `sala.cores`, guardadas com o que o jogo guarda da sala.
 
 ### Para um jogo novo
 
@@ -56,7 +68,7 @@ carregarPartidaSalva();
 iniciarSala();
 ```
 
-Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `jogo`, `oi`, `tchau` e `jogadores` são do `conexao.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
+Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `jogo`, `oi`, `tchau` e `jogadores` são do `conexao.js`, e `cor` e `cores`, do `cores.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
 
 ### O objeto do jogo
 
@@ -97,6 +109,7 @@ Tudo é opcional, menos `nome`. O que faltar fica como em `JOGO_PADRAO`, no come
 Como os scripts dividem as variáveis, um jogo não pode declarar no nível de cima um nome que já esteja aqui. Se declarar uma função com o mesmo nome, ela substitui a daqui sem aviso; com `const` ou `let`, a página não carrega.
 
 - **conexao.js:** `SERVIDOR`, `INTERVALO_VIGIA`, `SILENCIO_MAXIMO`, `TEMPO_LIGACAO`, `INTERVALO_PING`, `INTERVALO_RENOVAR`, `VAGAS_SALA`, `CHAVE_SALA`, `JOGO_PADRAO`, `jogoDaSala`, `sala`, `conexao`, `semServidor`, `redeBloqueada`, `travaDaTela`, `salaTrazida`, `ligadas`, `juntos`, `temLink`, `emOutroJogo`, `semVaga`, `recusas`, `chaveDoJogo`, `lerGuardado`, `escreverGuardado`, `lerSala`, `guardarSalaComum`, `guardarSala`, `esquecerSala`, `abrirSalaNova`, `entrarNaSala`, `voltarParaSala`, `seguirLink`, `sairDaSala`, `conectarSala`, `fecharSoquete`, `desligarSala`, `vigiarSala`, `receberDoServidor`, `sinalizar`, `ligarAparelho`, `receberSinal`, `receberJogo`, `saiuDeOutroJogo`, `aparelhoLigou`, `perderLigacao`, `enviar`, `enviarATodos`, `receberDoAparelho`, `atualizarPresentes`, `manterTelaAcesa`, `textoDaConexao`, `textoPadrao`, `desenharSala`, `abrirJanelaSala`, `prepararSala` e `iniciarSala`.
+- **cores.js:** `PALETA`, `CORES`, `VERDE`, `CHAVE_COR`, `CHAVE_COR_ANTIGA`, `aoMudarCores`, `daPaleta`, `corEscolhida`, `salvarCor`, `coresDaSala`, `corDe`, `coresDosOutros`, `minhaCor`, `darCor`, `receberCores`, `escolherCor`, `corPedida`, `coresAoEntrar`, `coresAoLigar`, `coresAoReceber`, `prepararCores`, `desenharCores`, `bolinha`, `nomeDe`, `presentesNaSala` e `desenharPresentes`.
 - **qrCode.js:** `QR_DADOS`, `QR_CORRECAO`, `QR_FORMATO`, `vezes`, `corrigir` e `criarQr`.
 
 ### Testar

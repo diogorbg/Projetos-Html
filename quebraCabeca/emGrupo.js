@@ -10,28 +10,17 @@
 // aplicarJogada(), do jogo). Ao voltar à mesma partida depois de uma queda, o jogo junta o que
 // os dois lados montaram (juntarPartida()).
 //
-// É carregado depois de conexao.js e antes do script de quebraCabeca.html, e divide com eles as
-// mesmas variáveis. O jogo chama daqui prepararGrupo(), convidado(), emGrupo(), anfitriao(),
-// meuLugar(), corDe(), nomeDe(), bolinha(), partidaComecou() e jogou(), e de conexao.js
-// iniciarSala() e juntos(); daqui se chamam do jogo aplicarJogada(), juntarPartida(), chegou(),
-// jogadorSaiu() e coresMudaram(). Fora das funções, este arquivo não pode usar nada do jogo.
+// As cores de cada um vêm de ../comum/cores.js, que é a mesma escolha de cor da página inicial.
+//
+// É carregado depois de conexao.js e cores.js e antes do script de quebraCabeca.html, e divide
+// com eles as mesmas variáveis. O jogo chama daqui prepararGrupo(), convidado(), emGrupo(),
+// anfitriao(), meuLugar(), partidaComecou() e jogou(), de cores.js corDe(), nomeDe() e bolinha(),
+// e de conexao.js iniciarSala() e juntos(); daqui se chamam do jogo aplicarJogada(),
+// juntarPartida(), chegou(), jogadorSaiu() e coresMudaram(). Fora das funções, este arquivo não
+// pode usar nada do jogo.
 
 const VAGAS = 6;
 const PEDACO_FOTO = 16 * 1024;         // o canal não aceita mensagens grandes em todo navegador
-// As cores que cada um pode escolher. Sem escolha, quem monta sozinho fica com o verde, e numa
-// sala cada lugar tem a sua (CORES)
-const PALETA = [
-  { cor: '#22ff1e', nome: 'Verde' },
-  { cor: '#3d8bff', nome: 'Azul' },
-  { cor: '#ff8a1e', nome: 'Laranja' },
-  { cor: '#ff4fa3', nome: 'Rosa' },
-  { cor: '#b46bff', nome: 'Roxo' },
-  { cor: '#ffd21e', nome: 'Amarelo' },
-  { cor: '#19d3da', nome: 'Ciano' },
-  { cor: '#ff4040', nome: 'Vermelho' },
-];
-const CORES = ['#3d8bff', '#ff8a1e', '#ff4fa3', '#b46bff', '#ffd21e', '#19d3da'];
-const VERDE = PALETA[0].cor;
 
 let fotoChegando = [];  // os pedaços da foto do anfitrião, até a partida que a usa chegar
 let partidaDeixada = null; // a do grupo, quando o anfitrião sai: dá para continuar sozinho
@@ -56,10 +45,8 @@ const JOGO_EM_GRUPO = {
   // A sala do anfitrião fica aberta para quem chegar depois, então o QR code também
   convidando: () => sala.lugar === 0,
   aoEntrar() {
-    if (sala.lugar === 0) {
-      sala.recebeu = true; // a partida da sala é a dele
-      darCor(0, corEscolhida());
-    }
+    if (sala.lugar === 0) sala.recebeu = true; // a partida da sala é a dele
+    coresAoEntrar();
     guardarSala();
   },
   // Quem fechou a aba volta para o mesmo lugar. A partida do grupo não ficou guardada (a
@@ -68,12 +55,8 @@ const JOGO_EM_GRUPO = {
     sala.recebeu = sala.lugar === 0;
   },
   aoLigar(l) {
-    // Quem chega pede a cor que escolheu; o anfitrião conta a ele as cores de todos
-    if (sala.lugar !== 0) {
-      enviar(l, { tipo: 'cor', cor: corEscolhida() });
-      return;
-    }
-    enviar(l, { tipo: 'cores', cores: coresDaSala() });
+    coresAoLigar(l);
+    if (sala.lugar !== 0) return;
     enviarPartida([l], false);
     const extra = chegou(l.com); // o que mais o jogo conta a quem chega, como as peças seguradas
     if (extra) enviar(l, { tipo: 'jogada', semente, por: 0, jogada: extra });
@@ -87,10 +70,7 @@ const JOGO_EM_GRUPO = {
   },
   aoReceber(l, recebido) {
     if (recebido.tipo === 'jogada') receberJogada(l, recebido);
-    else if (sala.lugar === 0) {
-      if (recebido.tipo === 'cor') darCor(l.com, recebido.cor);
-    }
-    else if (recebido.tipo === 'cores') receberCores(recebido.cores);
+    else if (coresAoReceber(l, recebido) || sala.lugar === 0) return;
     else if (recebido.tipo === 'foto') receberPedacoDaFoto(recebido);
     else if (recebido.tipo === 'partida') receberPartida(recebido);
   },
@@ -233,90 +213,6 @@ function receberJogada(l, { semente: dela, por, jogada }) {
   enviarATodos({ tipo: 'jogada', semente, por, jogada }, l);
 }
 
-// ---------------------------------------------------------------- Cores
-// Cada aparelho guarda a cor que escolheu, e numa sala a pede ao anfitrião. Ele decide, para
-// não haver duas iguais entre os que estão na sala: se a pedida já é de outro, fica a que a
-// pessoa tinha, ou a do lugar dela, ou a primeira livre. As cores de quem saiu continuam na
-// sala (o placar do fim ainda as mostra), mas ficam livres para quem pedir.
-const daPaleta = cor => PALETA.some(p => p.cor === cor) ? cor : null;
-const corEscolhida = () => daPaleta(ler('cor'));
-// Sala guardada antes de as cores existirem não tem "cores"
-const coresDaSala = () => sala.cores ??= {};
-const corDe = lugar => sala?.cores?.[lugar] ?? CORES[lugar % CORES.length];
-// As cores de quem está na sala, menos a do lugar dado
-const coresDosOutros = lugar => [0, ...sala.presentes].filter(p => p !== lugar).map(corDe);
-
-// A cor que este aparelho usa agora: a da sala, numa sala, ou a escolhida, sozinho
-const minhaCor = () => sala?.lugar != null ? corDe(sala.lugar) : corEscolhida() ?? VERDE;
-
-// O anfitrião dá a cor a um lugar e conta a todos
-function darCor(lugar, pedida) {
-  const ocupadas = coresDosOutros(lugar);
-  const opcoes = [daPaleta(pedida), sala.cores?.[lugar], CORES[lugar % CORES.length], ...PALETA.map(p => p.cor)];
-  coresDaSala()[lugar] = opcoes.find(cor => cor && !ocupadas.includes(cor));
-  guardarSala();
-  enviarATodos({ tipo: 'cores', cores: sala.cores });
-  coresMudaram();
-  desenharSala();
-}
-
-function receberCores(cores) {
-  if (!cores || typeof cores !== 'object') return;
-  sala.cores = {};
-  for (const [lugar, cor] of Object.entries(cores)) {
-    const n = Number(lugar);
-    if (Number.isInteger(n) && n >= 0 && n < VAGAS && daPaleta(cor)) sala.cores[n] = cor;
-  }
-  guardarSala();
-  coresMudaram();
-  desenharSala();
-}
-
-// Quem toca numa cor fica com ela também para depois. Na sala, quem não é o anfitrião já a usa
-// enquanto espera a resposta dele, que só a troca se outro a tiver pegado antes
-function escolherCor(cor) {
-  salvar('cor', cor);
-  if (sala?.lugar === 0) {
-    darCor(0, cor);
-    return;
-  }
-  if (sala?.lugar != null) {
-    coresDaSala()[sala.lugar] = cor;
-    guardarSala();
-    for (const l of ligadas()) enviar(l, { tipo: 'cor', cor });
-    coresMudaram();
-  }
-  desenharSala();
-}
-
-// Sem a fileira na página (um quebraCabeca.html antigo, ainda no cache, com este arquivo já
-// novo), o jogo segue sem escolha de cor
-function prepararCores() {
-  $('cores')?.replaceChildren(...PALETA.map(({ cor, nome }) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'amostra';
-    b.dataset.cor = cor;
-    b.dataset.nome = nome;
-    b.style.setProperty('--cor', cor);
-    b.addEventListener('click', () => escolherCor(cor));
-    return b;
-  }));
-}
-
-// A cor deste aparelho marcada, e as dos outros da sala, que não dá para pegar
-function desenharCores() {
-  const minha = minhaCor();
-  const ocupadas = sala?.lugar != null ? coresDosOutros(sala.lugar) : [];
-  for (const b of $('cores')?.children ?? []) {
-    const { cor, nome } = b.dataset, deOutro = ocupadas.includes(cor);
-    b.setAttribute('aria-pressed', String(cor === minha));
-    b.disabled = deOutro;
-    b.title = deOutro ? `${nome} (de outra pessoa da sala)` : nome;
-    b.setAttribute('aria-label', b.title);
-  }
-}
-
 // ---------------------------------------------------------------- Tela
 
 function textoDaSala() {
@@ -331,45 +227,23 @@ function textoDaSala() {
   return sala.recebeu ? 'Esperando o aparelho de quem criou a sala voltar…' : 'Esperando o aparelho de quem criou a sala…';
 }
 
-function bolinha(lugar) {
-  const b = document.createElement('span');
-  b.className = 'bolinha';
-  b.style.setProperty('--cor', corDe(lugar));
-  return b;
-}
-
-function nomeDe(lugar) {
-  if (lugar === sala.lugar) return 'Você';
-  return lugar === 0 ? 'Quem criou a sala' : `Jogador ${lugar + 1}`;
-}
-
 // O botão "Conectar", a cor deste aparelho e a lista de quem está na sala
 function desenharSalaDoGrupo() {
-  // Quem está na sala: o próprio aparelho sempre, mesmo antes de se ligar
-  const presentes = !sala ? [] : sala.presentes.includes(sala.lugar) || sala.lugar === null ? sala.presentes
-    : [...sala.presentes, sala.lugar].sort((a, b) => a - b);
-  $('bolinhas').replaceChildren(...presentes.map(bolinha));
+  const presentes = desenharPresentes();
   $('textoConectar').hidden = sala !== null;
   $('conectar').title = sala ? `Sala ${sala.codigo || '…'}` : 'Montar junto com outros aparelhos';
   $('conectar').setAttribute('aria-label', sala ? `Sala ${sala.codigo}, ${presentes.length} na sala` : 'Conectar');
   document.body.style.setProperty('--cor', emGrupo() && sala.lugar !== null ? corDe(sala.lugar) : corEscolhida() ?? '');
-  desenharCores();
   // Quem entrou na sala não troca o quebra-cabeça
   $('modo').disabled = convidado();
   $('novo').disabled = convidado();
-  if (!sala) return;
-  $('jogadoresSala').replaceChildren(...presentes.map(lugar => {
-    const item = document.createElement('li');
-    item.append(bolinha(lugar), nomeDe(lugar));
-    return item;
-  }));
 }
 
 // O jogo chama antes de carregar a partida salva: se a página foi recarregada com a sala
 // aberta, a partida a carregar é a do grupo
 function prepararGrupo() {
   $('conectar').hidden = !SERVIDOR;
-  prepararCores();
+  prepararCores(coresMudaram);
   $('conectar').addEventListener('click', () => {
     cancelarGesto();
     abrirJanelaSala();

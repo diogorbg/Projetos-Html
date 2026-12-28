@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-27.8';
+const VERSAO = '2026-12-28.1';
 
 const JOGOS = [
   {
@@ -50,7 +50,7 @@ const JOGOS = [
     pagina: 'quebraCabeca/quebraCabeca.html',
     descricao: 'Arraste as peças até encaixar. Com dentes, mosaico ou colmeia.',
     arquivos: [
-      '../comum/qrCode.js', '../comum/conexao.js', 'emGrupo.js',
+      '../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', 'emGrupo.js',
       'imagens/familiaPicnic.webp', 'imagens/cachorroFofo.webp', 'imagens/gatoFofo.webp',
       'imagens/praia.webp', 'imagens/elefante.webp', 'imagens/halloween.webp',
       'imagens/caminhada.webp', 'imagens/trilha.webp', 'imagens/fundoMar.webp', 'imagens/passaro.webp',

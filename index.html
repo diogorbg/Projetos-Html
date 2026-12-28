@@ -144,7 +144,7 @@
       background: none;
     }
 
-    #qr {
+    #qrCompartilhar {
       display: block;
       width: min(220px, 100%);
       margin: 0 auto 12px;
@@ -175,6 +175,249 @@
       flex-basis: 100%;
       margin: 0;
       font-size: 0.9em;
+    }
+
+    /* ------------------------------------------------------- Jogar junto */
+    /* Fora de uma sala, o botão diz "Conectar"; numa sala, o código e uma bolinha da cor de
+       cada aparelho que está na página inicial */
+    #acoes #conectar {
+      background-color: #4a4a4a;
+    }
+
+    #acoes #conectar:hover {
+      background-color: #5a5a5a;
+    }
+
+    #acoes #conectar.naSala {
+      background-color: #00564d;
+    }
+
+    #acoes #conectar.naSala:hover {
+      background-color: #00796b;
+    }
+
+    #bolinhas {
+      display: flex;
+      gap: 4px;
+    }
+
+    #bolinhas:empty {
+      display: none;
+    }
+
+    .bolinha {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--cor);
+    }
+
+    /* A sala em que a aba está, entre o título e os jogos */
+    #salaAtual {
+      flex-basis: 100%;
+      margin: 0;
+      padding: 10px 14px;
+      font-size: 0.95em;
+      line-height: 1.35;
+      border-left: 4px solid #00897b;
+      border-radius: 6px;
+      background-color: #282828;
+    }
+
+    #salaAtual[hidden] {
+      display: none;
+    }
+
+    #salaAtual b {
+      color: #ecf0f1;
+    }
+
+    #janelaSala {
+      width: min(440px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      padding: 16px;
+      color: #bdbdbd;
+      border: none;
+      border-radius: 10px;
+      background-color: #2e2e2e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    #janelaSala::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    #janelaSala .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #janelaSala h2 {
+      margin: 0;
+      font-size: 1.3em;
+      color: white;
+    }
+
+    #janelaSala button {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #janelaSala button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #janelaSala .fechar {
+      width: 44px;
+      margin: -8px -8px -8px 0;
+      padding: 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    #janelaSala .principal {
+      color: black;
+      font-weight: bold;
+      background-color: #ffc107;
+    }
+
+    /* A cor de quem joga aqui: a marcada tem um anel branco; a de outra pessoa da sala fica
+       apagada e não se escolhe */
+    #suaCor {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-top: 12px;
+    }
+
+    #cores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #janelaSala .amostra,
+    #janelaSala .amostra:hover {
+      width: 32px;
+      min-height: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      background-color: var(--cor);
+    }
+
+    #janelaSala .amostra[aria-pressed="true"] {
+      outline: 3px solid white;
+      outline-offset: 2px;
+    }
+
+    #janelaSala .amostra:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    #escolherSala,
+    #salaAberta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    #escolherSala[hidden],
+    #salaAberta[hidden],
+    #voltarSala[hidden],
+    #qr[hidden] {
+      display: none;
+    }
+
+    #janelaSala p {
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    #janelaSala p:empty {
+      display: none;
+    }
+
+    #erroSala {
+      color: #ffc107;
+    }
+
+    .entrada {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    #codigo {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      font: bold 1.3em monospace;
+      letter-spacing: 0.3em;
+      text-align: center;
+      text-transform: uppercase;
+      color: white;
+      border: 2px solid #757575;
+      border-radius: 5px;
+      background-color: #363636;
+    }
+
+    #codigoSala {
+      font: bold 2.6em monospace;
+      letter-spacing: 0.2em;
+      text-indent: 0.2em;
+      text-align: center;
+      color: white;
+    }
+
+    #qr {
+      justify-self: center;
+      width: min(220px, 100%, 100dvh - 330px);
+      border-radius: 8px;
+      background-color: white;
+    }
+
+    #jogadoresSala {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #jogadoresSala li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (hover: hover) {
+      #janelaSala button:hover {
+        background-color: #00796b;
+      }
+
+      #janelaSala .principal:hover {
+        background-color: #ffcd38;
+      }
+
+      #janelaSala .fechar:hover {
+        background: none;
+      }
     }
 
     #jogos {
@@ -256,6 +499,14 @@
       <img src="icon.svg" alt="">
       <h1>Play</h1>
       <div id="acoes">
+        <button id="conectar" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="7" cy="6.5" r="3" />
+            <path d="M1.5 17.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M13.5 3.8a3 3 0 0 1 0 5.4M15.5 12.3c1.8.8 3 2.7 3 5.2" />
+          </svg>
+          <span id="textoConectar">Conectar</span>
+          <span id="bolinhas"></span>
+        </button>
         <button id="compartilhar" title="Compartilhar" aria-label="Compartilhar">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="18" cy="5" r="3" />
@@ -272,6 +523,7 @@
         </button>
       </div>
       <p id="dica" hidden>No iPhone ou iPad, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
+      <p id="salaAtual" role="status" hidden></p>
     </header>
 
     <ul id="jogos"></ul>
@@ -286,14 +538,51 @@
       <h2 id="tituloCompartilhar">Compartilhar</h2>
       <button type="button" id="fecharCompartilhar" aria-label="Fechar">×</button>
     </div>
-    <svg id="qr" role="img" aria-label="QR code com o link do Play"><path /></svg>
+    <svg id="qrCompartilhar" role="img" aria-label="QR code com o link do Play"><path /></svg>
     <a id="linkCompartilhar"></a>
     <button type="button" id="copiarLink">Copiar link</button>
   </dialog>
 
+  <dialog id="janelaSala" aria-labelledby="tituloSala">
+    <form>
+      <div class="topo">
+        <h2 id="tituloSala">Jogar junto</h2>
+        <button type="button" class="fechar" id="fecharSala" aria-label="Fechar">×</button>
+      </div>
+      <div id="suaCor" role="group" aria-labelledby="tituloCor">
+        <span id="tituloCor">Sua cor:</span>
+        <div id="cores"></div>
+      </div>
+      <div id="escolherSala">
+        <p>Crie uma sala e abra um jogo. Quem está na sala e abre o mesmo jogo joga junto, cada um no seu aparelho, sem conectar de novo a cada jogo.</p>
+        <p id="erroSala" role="alert"></p>
+        <button type="button" id="criarSala" class="principal">Criar sala</button>
+        <button type="button" id="voltarSala"></button>
+        <div>
+          <label for="codigo">Ou digite o código de uma sala:</label>
+          <div class="entrada">
+            <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button id="entrar">Entrar</button>
+          </div>
+        </div>
+      </div>
+      <div id="salaAberta">
+        <output id="codigoSala" aria-label="Código da sala"></output>
+        <svg id="qr" role="img" aria-label="QR code com o link da sala"><path /></svg>
+        <p id="avisoSala" role="status"></p>
+        <ul id="jogadoresSala" aria-label="Quem está na página inicial"></ul>
+        <button type="button" id="sairSala"></button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="jogos.js"></script>
   <script src="comum/qrCode.js"></script>
+  <script src="comum/conexao.js"></script>
+  <script src="comum/cores.js"></script>
   <script>
+    const $ = id => document.getElementById(id); // conexao.js e cores.js também usam
+
     // Cartões dos jogos
     const lista = document.getElementById('jogos');
     for (const jogo of JOGOS) {
@@ -346,7 +635,7 @@
     linkCompartilhar.href = linkCompartilhar.textContent = ENDERECO_DO_PLAY;
 
     const qr = criarQr(ENDERECO_DO_PLAY);
-    const desenhoQr = document.getElementById('qr');
+    const desenhoQr = document.getElementById('qrCompartilhar');
     desenhoQr.setAttribute('viewBox', `-4 -4 ${qr.length + 8} ${qr.length + 8}`);
     desenhoQr.firstElementChild.setAttribute('d', qr.flatMap((linha, l) =>
       linha.map((escuro, c) => escuro ? `M${c} ${l}h1v1h-1z` : '')).join(''));
@@ -385,6 +674,62 @@
         botaoCopiar.textContent = 'Selecionei o link: copie com Ctrl+C';
       }
     });
+
+    // Jogar junto: a página inicial entra na sala como se fosse um jogo, o "inicio". Daqui se cria
+    // a sala, se entra nela e se escolhe a cor; os jogos entram nela sozinhos ao serem abertos
+    // (veja comum/README.md). Quem está aqui também se liga a quem está aqui, para as cores.
+    const JOGOS_JUNTOS = JOGOS.filter(jogo => jogo.arquivos.includes('../comum/conexao.js')).map(jogo => jogo.nome);
+
+    const JOGO_INICIO = {
+      nome: 'inicio',
+      vagas: VAGAS_SALA,
+      novaSala: () => ({ cores: {} }),
+      emPartida: () => true, // aqui não há partida: fechar a janela não desiste da sala
+      texto: textoDaSalaInicio,
+      aoEntrar() {
+        coresAoEntrar();
+        guardarSala();
+      },
+      aoLigar: coresAoLigar,
+      aoReceber: coresAoReceber,
+      aoDesenhar: desenharSalaInicio,
+    };
+
+    // A lista de nomes em português: "a, b e c"
+    const emLista = nomes => nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`;
+
+    function textoDaSalaInicio() {
+      // Os problemas da conexão; o aviso de "outro jogo" de lá fala de abrir "este" jogo, e aqui não serve
+      if (semServidor || !sala.codigo || redeBloqueada && !juntos()) return textoDaConexao();
+      const juntar = 'Abram o mesmo jogo, e quem está na sala joga junto.';
+      if (sala.lugar === 0) {
+        const longe = !juntos() && emOutroJogo() ? ' Quem já está na sala está num jogo agora.' : '';
+        return (temLink() ? 'Para entrar, aponte a câmera do outro aparelho para o QR code, ou toque em "Conectar" nele e digite o código. '
+          : 'Para entrar, toque em "Conectar" no outro aparelho e digite o código. ') + juntar + longe + ' Funciona melhor no mesmo Wi-Fi.';
+      }
+      const longe = !juntos() && emOutroJogo(0) ? ' Quem criou a sala está num jogo agora.' : '';
+      return `Você está na sala. ${juntar}${longe}`;
+    }
+
+    // O botão "Conectar" vira o da sala, e o aviso acima dos jogos diz em que sala a aba está
+    function desenharSalaInicio() {
+      desenharPresentes();
+      $('conectar').classList.toggle('naSala', sala !== null);
+      $('textoConectar').textContent = sala ? `Sala ${sala.codigo || '…'}` : 'Conectar';
+      $('conectar').title = sala ? 'Ver a sala, mudar a cor ou sair' : 'Jogar junto com outros aparelhos';
+      $('salaAtual').hidden = sala === null;
+      if (!sala) return;
+      $('salaAtual').replaceChildren(
+        sala.codigo ? 'Você está na sala ' : 'Entrando na sala… ',
+        ...(sala.codigo ? [Object.assign(document.createElement('b'), { textContent: sala.codigo }), '. '] : []),
+        `Abra um jogo, e quem da sala abrir o mesmo joga junto: ${emLista(JOGOS_JUNTOS)}.`);
+    }
+
+    $('conectar').hidden = !SERVIDOR;
+    $('conectar').addEventListener('click', abrirJanelaSala);
+    prepararCores();
+    prepararSala(JOGO_INICIO);
+    iniciarSala();
 
     const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
