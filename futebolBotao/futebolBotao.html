@@ -1924,6 +1924,8 @@
       const movidos = concluirJogada(sim);
       sim = null;
       depoisDaJogada(); // a jogada do outro celular: vale o campo que ele mandou
+      if (desmarcarAoParar && !vezDeOutro()) partida.marcadas[partida.vez] = null;
+      desmarcarAoParar = false;
       if (partida.fim) fase = 'fim';
       else if (partida.arrumar) {
         fase = 'gol';
@@ -2033,7 +2035,20 @@
       return Math.max(110, Math.min(220, Math.min(W, H) * 0.45));
     }
 
+    // Mexer na vista com dois dedos tira o marcado: depois, um dedo só arrasta a vista, em vez
+    // de puxar o marcado e sair um chute sem querer. Com as peças rolando, tira quando elas param.
+    let desmarcarAoParar = false;
+
+    function desmarcar() {
+      if (fase === 'rolando') desmarcarAoParar = true;
+      if (!podeJogar() || !marcada()) return;
+      partida.marcadas[partida.vez] = null;
+      salvarPartida();
+      atualizarTudo();
+    }
+
     function comecarPinca() {
+      desmarcar();
       const [a, b] = [...dedos.values()];
       const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       gesto = { tipo: 'pinca', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: s, ponto: noMundo(meio.x, meio.y) };
