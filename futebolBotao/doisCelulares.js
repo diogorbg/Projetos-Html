@@ -14,7 +14,9 @@
 // sala, volta a partida que estava antes.
 //
 // Os times continuam Azul e Vermelho; as cores de cada um na sala (../comum/cores.js) servem ao
-// botão "Jogar junto" da barra, igual em todos os jogos.
+// botão "Jogar junto" da barra, igual em todos os jogos. O uniforme dos botões é outra coisa:
+// cada um escolhe o do próprio time, e ele vai para o outro ao se ligarem e a cada mudança
+// (mensagem 'uniforme'). O do adversário fica guardado em sala.uniformes.
 //
 // É carregado depois de conexao.js e cores.js e antes do script de futebolBotao.html, e divide
 // com eles as mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
@@ -69,6 +71,7 @@ const JOGO_DOIS_CELULARES = {
     if (recebido.tipo === 'estado') receberEstado(recebido);
     else if (recebido.tipo === 'jogada') receberJogada(recebido);
     else if (recebido.tipo === 'mira') receberMira(recebido);
+    else if (recebido.tipo === 'uniforme') receberUniforme(recebido);
   },
   depoisDeSair(antiga) {
     pararMira();
@@ -83,6 +86,7 @@ const JOGO_DOIS_CELULARES = {
 
 function celularesLigados() {
   vigiarMira();
+  enviarUniforme();
   // Quem chegou está no lugar de quem saiu: a partida dele acabou, e começa outra
   if (trocouDeAdversario()) sala.versao = 0;
   if (emSala()) {
@@ -239,6 +243,22 @@ function receberMira(m) {
     }
   }
   pedirQuadro();
+}
+
+// ---------------------------------------------------------------- Uniformes
+// O meu vai com o lugar: quem cria a sala veste o Azul que escolheu, e quem entra, o Vermelho
+function enviarUniforme() {
+  if (!conectado() || sala.lugar == null) return;
+  enviarATodos({ tipo: 'uniforme', time: sala.lugar, uniforme: uniformes[sala.lugar] });
+}
+
+function receberUniforme(m) {
+  const u = uniformeValido(m.uniforme);
+  if (!u || ![0, 1].includes(m.time) || m.time === sala.lugar) return;
+  sala.uniformes = { ...sala.uniformes, [m.time]: u };
+  guardarSala();
+  mostrarUniformes();
+  if (partida) atualizarTudo();
 }
 
 // ---------------------------------------------------------------- Janela e cabeçalho

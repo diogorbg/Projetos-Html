@@ -94,15 +94,33 @@
       border-color: #bdbdbd;
     }
 
+    /* O uniforme do time, desenhado como um botão; tocar no lado do placar abre os uniformes */
     .cor {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background-color: var(--cor);
-      box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+    }
+
+    .lado {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* O nome do uniforme pode ser longo: sem espaço, ele encolhe com reticências */
+    #placar,
+    .lado,
+    .nome {
+      min-width: 0;
+    }
+
+    #placar {
+      max-width: 100%;
     }
 
     .nome {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-weight: bold;
       color: white;
     }
@@ -320,6 +338,189 @@
       cursor: pointer;
     }
 
+    /* ------------------------------------------------------ Uniformes */
+    #janelaUniforme {
+      width: min(440px, calc(100% - 24px));
+    }
+
+    #janelaUniforme .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    #janelaUniforme h2 {
+      margin: 0;
+    }
+
+    #janelaUniforme .fechar {
+      width: 44px;
+      margin: -8px -8px -8px 0;
+      padding: 0;
+      font-size: 1.6em;
+      line-height: 1;
+      background: none;
+    }
+
+    #abasTimes {
+      display: flex;
+      gap: 8px;
+    }
+
+    #abasTimes[hidden] {
+      display: none;
+    }
+
+    #abasTimes button {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 0 10px;
+      background-color: #363636;
+      border: 2px solid transparent;
+    }
+
+    #abasTimes button[aria-selected="true"] {
+      border-color: #ffc107;
+    }
+
+    #abasTimes span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .campoNome {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    #nomeTime {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 10px;
+      font: inherit;
+      color: white;
+      border: 2px solid #757575;
+      border-radius: 5px;
+      background-color: #363636;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    #padroes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 6px;
+    }
+
+    #padroes button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-height: 0;
+      padding: 6px 2px;
+      font-size: 0.8em;
+      line-height: 1.15;
+      background-color: #363636;
+      border: 2px solid transparent;
+    }
+
+    #padroes button[aria-pressed="true"],
+    .amostras button[aria-pressed="true"] {
+      border-color: #ffc107;
+    }
+
+    /* Os times prontos: só o botão e a sigla, bem juntos */
+    .prontos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+      gap: 6px;
+    }
+
+    .prontos button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-height: 0;
+      padding: 5px 2px;
+      font-size: 0.8em;
+      font-weight: bold;
+      background-color: #363636;
+      border: 2px solid transparent;
+    }
+
+    .prontos button[aria-pressed="true"] {
+      border-color: #ffc107;
+    }
+
+    .prontos canvas {
+      width: 28px;
+      height: 28px;
+    }
+
+    #padroes canvas {
+      width: 40px;
+      height: 40px;
+    }
+
+    .amostras {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .amostras button,
+    .amostras label {
+      position: relative;
+      width: 34px;
+      min-height: 0;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      background-color: var(--amostra);
+      background-clip: padding-box;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+
+    /* A cor livre: um arco-íris, com o seletor do aparelho por cima, invisível */
+    .amostras label {
+      background: conic-gradient(#f44, #fd2, #4d4, #2cf, #46f, #c4f, #f44) padding-box;
+    }
+
+    .amostras label.escolhida {
+      border-color: #ffc107;
+    }
+
+    .amostras input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    #inverterCores {
+      margin-top: 12px;
+      background-color: #363636;
+    }
+
+    #janelaUniforme form {
+      margin-top: 16px;
+    }
+
     /* ------------------------------------------------------ Dois celulares */
     #janelaSala {
       width: min(400px, calc(100% - 24px));
@@ -437,6 +638,10 @@
         padding: 2px 6px;
       }
 
+      .nome {
+        max-width: 6.5em;
+      }
+
       #telaCheia {
         width: 36px;
         height: 36px;
@@ -510,9 +715,9 @@
       <select id="meta" aria-label="Até quantos gols"></select>
     </div>
     <div id="placar">
-      <div class="lado" id="lado0"><span class="cor" style="--cor: #1f5fd1"></span><span class="nome">Azul</span><b class="gols" id="gols0">0</b></div>
+      <div class="lado" id="lado0" title="Uniforme"><canvas class="cor" id="cor0"></canvas><span class="nome">Azul</span><b class="gols" id="gols0">0</b></div>
       <span class="x">×</span>
-      <div class="lado" id="lado1"><b class="gols" id="gols1">0</b><span class="nome">Vermelho</span><span class="cor" style="--cor: #d12a1f"></span></div>
+      <div class="lado" id="lado1" title="Uniforme"><b class="gols" id="gols1">0</b><span class="nome">Vermelho</span><canvas class="cor" id="cor1"></canvas></div>
     </div>
     <button id="conectar" hidden></button>
     <button id="telaCheia" hidden>
@@ -541,6 +746,11 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M11 5 6 9H3v6h3l5 4z" />
         <path id="iconeSom" />
+      </svg>
+    </button>
+    <button id="uniformes" class="icone" title="Uniformes" aria-label="Uniformes">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 3 3 6.5l2 4.5 2.5-1.2V21h9V9.8L19 11l2-4.5L15 3a3 3 0 0 1-6 0z" />
       </svg>
     </button>
     <button id="nova">Nova partida</button>
@@ -586,10 +796,37 @@
       <li>Durante a jogada, a vista acompanha a bola.</li>
     </ul>
 
+    <h3>Uniformes</h3>
+    <p>Toque no time, no placar, ou no botão da camisa, a qualquer momento da partida. Escolha um clube ou uma seleção pronta, pela sigla, ou monte o seu time: o padrão (liso, listras, faixa, meio a meio, xadrez…), a cor 1, a cor 2 e o nome. Em dois celulares, cada um escolhe o uniforme do próprio time, e o outro vê.</p>
+
     <h3>Opções</h3>
     <label class="opcao"><input type="checkbox" id="mostrarDirecao"> Mostrar na mira para onde a bola (ou a peça atingida) vai depois do choque</label>
 
     <form method="dialog"><button>Entendi</button></form>
+  </dialog>
+
+  <dialog id="janelaUniforme" aria-labelledby="tituloUniforme">
+    <div class="topo">
+      <h2 id="tituloUniforme">Uniformes</h2>
+      <button type="button" class="fechar" id="fecharUniforme" aria-label="Fechar">×</button>
+    </div>
+    <div id="abasTimes" role="tablist" aria-label="Time">
+      <button type="button" role="tab" id="abaTime0"><canvas class="cor"></canvas><span></span></button>
+      <button type="button" role="tab" id="abaTime1"><canvas class="cor"></canvas><span></span></button>
+    </div>
+    <label class="campoNome">Nome <input id="nomeTime" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <h3>Clubes</h3>
+    <div class="prontos" id="clubes"></div>
+    <h3>Seleções</h3>
+    <div class="prontos" id="selecoes"></div>
+    <h3>Padrão</h3>
+    <div id="padroes"></div>
+    <h3>Cor 1</h3>
+    <div class="amostras" id="amostras1"></div>
+    <h3>Cor 2</h3>
+    <div class="amostras" id="amostras2"></div>
+    <button type="button" id="inverterCores">Inverter as cores</button>
+    <form method="dialog"><button>Pronto</button></form>
   </dialog>
 
   <dialog id="janelaSala" aria-labelledby="tituloSala">
@@ -644,11 +881,6 @@
     // de meio comprimento MEIO_GOLEIRO, com raio RGOL em volta
     const RB = 1.1, RBOTAO = 2.5, RGOL = 1.8, MEIO_GOLEIRO = 3;
     const MASSA = { bola: 1, botao: 3, goleiro: 4 };
-    const NOMES = ['Azul', 'Vermelho'];
-    const CORES_TIMES = [
-      { base: '#1f5fd1', claro: '#86b4ff', escuro: '#0c2a66', detalhe: '#ffffff' },
-      { base: '#d12a1f', claro: '#ff9c8e', escuro: '#5e0d07', detalhe: '#ffd54f' },
-    ];
     const MAX_TOQUES = 3;
 
     // As paredes são segmentos. A mureta e o fundo do gol (a rede) seguram a bola; a linha do
@@ -1048,7 +1280,7 @@
         const v = p.fim.vencedor, placar = `${p.placar[v]} × ${p.placar[1 - v]}`;
         if (emSala()) return euSou(v) ? `Você venceu por ${placar}!` : `O adversário venceu por ${placar}.`;
         if (contraComputador()) return v === COMPUTADOR ? `O computador venceu por ${placar}.` : `Você venceu por ${placar}!`;
-        return `O ${NOMES[v]} venceu por ${placar}!`;
+        return `O ${nomeDoUniforme(v)} venceu por ${placar}!`;
       }
       if (fase === 'gol' || fase === 'rolando') return '';
       const dica = p.jogadas > 0 ? '' : marcada() ? ' Puxe em qualquer parte da tela e solte.' : ' Puxe um botão seu para trás e solte.';
@@ -1056,7 +1288,7 @@
       const extra = p.extraGoleiro ? ' O goleiro tem um movimento extra.' : '';
       if (vezDoComputador()) return (p.saida ? 'Saída do computador.' : `Vez do computador${toque}.`) + extra + ' Ele está pensando…';
       if (emSala()) {
-        const cor = p.jogadas > 0 ? '' : ` Você é o ${NOMES[sala.lugar]}.`;
+        const cor = p.jogadas > 0 ? '' : ` Você é o ${nomeDoUniforme(sala.lugar)}.`;
         if (minhaVez()) return (p.saida ? 'Sua saída.' : p.toques > 0 ? `Você joga de novo: toque ${p.toques + 1} de ${MAX_TOQUES}.` : 'Sua vez.') + extra + cor + dica;
         if (!conectado()) return 'Esperando o outro celular voltar…';
         return (p.saida ? 'Saída do adversário.' : `Vez do adversário${toque}.`) + extra + cor;
@@ -1351,19 +1583,79 @@
         c.fill();
         return;
       }
-      const cor = CORES_TIMES[p.time];
-      // A lateral, mais escura, e a face por cima
-      c.fillStyle = cor.escuro;
+      desenharBotao(c, p, l, uniformeDe(p.time), eixosDaTela());
+    }
+
+    // Os eixos da tela (para a direita e para baixo) no campo: as listras ficam em pé na tela
+    // de qualquer jeito que o campo esteja virado
+    function eixosDaTela() {
+      const g = sentidoDaVista();
+      return emPe ? { rx: 0, ry: g, bx: -g, by: 0 } : { rx: g, ry: 0, bx: 0, by: g };
+    }
+
+    // Um botão (ou o goleiro) com o uniforme u: a lateral, mais escura, a face com o padrão das
+    // duas cores e, por cima, a luz e a sombra. Serve também às miniaturas do placar e da janela.
+    function desenharBotao(c, p, l, u, e) {
+      c.fillStyle = misturar(u.cor1, '#000000', 0.55);
       formaDaPeca(c, p);
       c.fill();
-      const g = c.createRadialGradient(p.x + l.x * p.r * 0.5, p.y + l.y * p.r * 0.5, 0, p.x, p.y, p.r + p.h);
-      g.addColorStop(0, cor.claro);
-      g.addColorStop(0.45, cor.base);
-      g.addColorStop(1, cor.escuro);
-      c.fillStyle = g;
-      formaDaPeca(c, p, -p.r * 0.16);
+      const r = p.r * 0.84;                                       // o raio da face
+      const k = (p.tipo === 'goleiro' ? RBOTAO : p.r) * 0.84;     // a medida do padrão: igual no goleiro
+      const E = p.r + p.h;                                        // o padrão cobre a peça toda
+      c.save();
+      formaDaPeca(c, p, r - p.r);
+      c.clip();
+      c.fillStyle = u.cor1;
       c.fill();
-      c.strokeStyle = cor.detalhe;
+      c.fillStyle = u.cor2;
+      if (u.padrao === 'borda') {
+        // A face toda da cor 2, e o meio da cor 1
+        c.fill();
+        c.fillStyle = u.cor1;
+        formaDaPeca(c, p, r - p.r - k * 0.3);
+        c.fill();
+      } else if (u.padrao === 'centro') {
+        formaDaPeca(c, p, k * 0.48 - p.r);
+        c.fill();
+      } else if (u.padrao !== 'liso') {
+        // Os padrões que dependem de lado: desenhados com os eixos da tela, a partir do meio da peça
+        c.save();
+        c.translate(p.x, p.y);
+        c.transform(e.rx, e.ry, e.bx, e.by, 0, 0);
+        if (u.padrao === 'verticais' || u.padrao === 'horizontais') {
+          const w = 2 * k / 5, n = Math.ceil(E / w) + 1;
+          for (let i = -n; i <= n; i++) {
+            if (i % 2 === 0) continue;
+            if (u.padrao === 'verticais') c.fillRect((i - 0.5) * w, -E, w, 2 * E);
+            else c.fillRect(-E, (i - 0.5) * w, 2 * E, w);
+          }
+        } else if (u.padrao === 'meio') {
+          c.fillRect(0, -E, E, 2 * E);
+        } else if (u.padrao === 'diagonal') {
+          c.rotate(Math.PI / 4);
+          c.fillRect(-2 * E, -k * 0.3, 4 * E, k * 0.6);
+        } else if (u.padrao === 'faixa') {
+          c.fillRect(-E, -k * 0.3, 2 * E, k * 0.6);
+        } else if (u.padrao === 'xadrez') {
+          const w = k / 2, n = Math.ceil(E / w);
+          for (let i = -n; i < n; i++)
+            for (let j = -n; j < n; j++)
+              if ((i + j) & 1) c.fillRect(i * w, j * w, w, w);
+        }
+        c.restore();
+      }
+      // A luz vem de l, e a beira escurece
+      const g = c.createRadialGradient(p.x + l.x * p.r * 0.5, p.y + l.y * p.r * 0.5, 0, p.x, p.y, p.r + p.h);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+      g.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0.5)');
+      c.fillStyle = g;
+      formaDaPeca(c, p, r - p.r);
+      c.fill();
+      c.restore();
+      // No liso, o anel (ou o traço do goleiro) da cor 2
+      if (u.padrao !== 'liso') return;
+      c.strokeStyle = u.cor2;
       c.lineWidth = p.r * 0.13;
       if (p.tipo === 'goleiro') linha(c, p.x, p.y - p.h, p.x, p.y + p.h);
       else {
@@ -1944,7 +2236,7 @@
 
     const contraComputador = () => !!partida && !!NIVEIS[partida.oponente];
     const vezDoComputador = () => contraComputador() && !partida.fim && partida.vez === COMPUTADOR;
-    const nomeDoTime = t => t === COMPUTADOR && contraComputador() ? 'Computador' : NOMES[t];
+    const nomeDoTime = t => t === COMPUTADOR && contraComputador() ? 'Computador' : nomeDoUniforme(t);
     // Em dois celulares (veja doisCelulares.js), cada um é "Você", e o outro, "Adversário"
     const vezDoOutroCelular = () => emSala() && !partida.fim && !minhaVez();
     // O dedo só joga na vez de quem está neste aparelho
@@ -2226,6 +2518,243 @@
       miraDoComputador = null;
     }
 
+    // ==================================================================== Uniformes
+    // Cada time tem um uniforme: um padrão de duas cores e um nome. Só muda o desenho, nunca a
+    // partida, e por isso pode ser trocado a qualquer momento. Fica guardado no aparelho; em dois
+    // celulares, cada um escolhe o do próprio time e manda para o outro (veja doisCelulares.js).
+    const PADROES = [
+      { id: 'liso', nome: 'Liso' },
+      { id: 'borda', nome: 'Borda' },
+      { id: 'centro', nome: 'Centro' },
+      { id: 'verticais', nome: 'Listras em pé' },
+      { id: 'horizontais', nome: 'Listras deitadas' },
+      { id: 'meio', nome: 'Meio a meio' },
+      { id: 'diagonal', nome: 'Faixa diagonal' },
+      { id: 'faixa', nome: 'Faixa no peito' },
+      { id: 'xadrez', nome: 'Xadrez' },
+    ];
+    const CORES_UNIFORME = [
+      { cor: '#f5f5f5', nome: 'Branco' },
+      { cor: '#1b1b1b', nome: 'Preto' },
+      { cor: '#8c8c8c', nome: 'Cinza' },
+      { cor: '#d12a1f', nome: 'Vermelho' },
+      { cor: '#7b1a2c', nome: 'Grená' },
+      { cor: '#f06292', nome: 'Rosa' },
+      { cor: '#f57c00', nome: 'Laranja' },
+      { cor: '#ffd21e', nome: 'Amarelo' },
+      { cor: '#1f9d3a', nome: 'Verde' },
+      { cor: '#0d5c2e', nome: 'Verde-escuro' },
+      { cor: '#5fb0e8', nome: 'Celeste' },
+      { cor: '#1f5fd1', nome: 'Azul' },
+      { cor: '#13265c', nome: 'Azul-marinho' },
+      { cor: '#6a2c91', nome: 'Roxo' },
+      { cor: '#6d4325', nome: 'Marrom' },
+    ];
+    // Os times prontos, só com a sigla: um atalho para o padrão, as cores e o nome. Com dois
+    // padrões de duas cores, alguns ficam só parecidos (o Fluminense perde o branco, por exemplo)
+    const pronto = (nome, padrao, cor1, cor2) => ({ nome, padrao, cor1, cor2 });
+    const CLUBES = [
+      pronto('FLA', 'horizontais', '#d12a1f', '#1b1b1b'),
+      pronto('COR', 'liso', '#f5f5f5', '#1b1b1b'),
+      pronto('PAL', 'liso', '#0d5c2e', '#f5f5f5'),
+      pronto('SAO', 'faixa', '#f5f5f5', '#d12a1f'),
+      pronto('SAN', 'verticais', '#f5f5f5', '#1b1b1b'),
+      pronto('VAS', 'diagonal', '#f5f5f5', '#1b1b1b'),
+      pronto('FLU', 'verticais', '#7b1a2c', '#0d5c2e'),
+      pronto('BOT', 'centro', '#1b1b1b', '#f5f5f5'),
+      pronto('CAM', 'verticais', '#1b1b1b', '#f5f5f5'),
+      pronto('CRU', 'liso', '#1f5fd1', '#f5f5f5'),
+      pronto('GRE', 'verticais', '#5fb0e8', '#1b1b1b'),
+      pronto('INT', 'liso', '#d12a1f', '#f5f5f5'),
+      pronto('BAH', 'faixa', '#f5f5f5', '#1f5fd1'),
+      pronto('CAP', 'horizontais', '#1b1b1b', '#d12a1f'),
+      pronto('FOR', 'meio', '#1f5fd1', '#d12a1f'),
+      pronto('CEA', 'borda', '#1b1b1b', '#f5f5f5'),
+    ];
+    const SELECOES = [
+      pronto('BRA', 'borda', '#ffd21e', '#1f9d3a'),
+      pronto('ARG', 'verticais', '#5fb0e8', '#f5f5f5'),
+      pronto('URU', 'liso', '#5fb0e8', '#1b1b1b'),
+      pronto('ALE', 'faixa', '#f5f5f5', '#1b1b1b'),
+      pronto('FRA', 'liso', '#13265c', '#f5f5f5'),
+      pronto('ITA', 'liso', '#1f5fd1', '#ffd21e'),
+      pronto('ESP', 'liso', '#d12a1f', '#ffd21e'),
+      pronto('POR', 'liso', '#7b1a2c', '#1f9d3a'),
+      pronto('ING', 'liso', '#f5f5f5', '#13265c'),
+      pronto('HOL', 'liso', '#f57c00', '#1b1b1b'),
+      pronto('CRO', 'xadrez', '#f5f5f5', '#d12a1f'),
+      pronto('BEL', 'borda', '#d12a1f', '#1b1b1b'),
+      pronto('MEX', 'liso', '#1f9d3a', '#d12a1f'),
+      pronto('COL', 'liso', '#ffd21e', '#13265c'),
+      pronto('PER', 'diagonal', '#f5f5f5', '#d12a1f'),
+      pronto('JAP', 'liso', '#13265c', '#d12a1f'),
+    ];
+    const mesmoUniforme = (a, b) => a.padrao === b.padrao && a.cor1 === b.cor1 && a.cor2 === b.cor2 && a.nome === b.nome;
+
+    const UNIFORMES_INICIAIS = [
+      { padrao: 'liso', cor1: '#1f5fd1', cor2: '#f5f5f5', nome: 'Azul' },
+      { padrao: 'liso', cor1: '#d12a1f', cor2: '#ffd21e', nome: 'Vermelho' },
+    ];
+    const ehCor = cor => typeof cor === 'string' && /^#[0-9a-f]{6}$/i.test(cor);
+
+    // Um uniforme que veio de fora (guardado ou do outro celular), arrumado; null se não servir
+    function uniformeValido(u) {
+      if (!u || typeof u !== 'object' || !PADROES.some(p => p.id === u.padrao) || !ehCor(u.cor1) || !ehCor(u.cor2)) return null;
+      const nome = typeof u.nome === 'string' ? u.nome.trim().slice(0, 14) : '';
+      return { padrao: u.padrao, cor1: u.cor1.toLowerCase(), cor2: u.cor2.toLowerCase(), nome };
+    }
+
+    function lerUniformes() {
+      let salvos = null;
+      try {
+        salvos = JSON.parse(ler('uniformes'));
+      } catch (e) { }
+      return [0, 1].map(t => uniformeValido(salvos?.[t]) ?? { ...UNIFORMES_INICIAIS[t] });
+    }
+
+    let uniformes = lerUniformes();
+
+    // Em dois celulares, o do adversário é o que ele mandou
+    function uniformeDe(t) {
+      if (emSala() && t !== sala.lugar) return uniformeValido(sala.uniformes?.[t]) ?? UNIFORMES_INICIAIS[t];
+      return uniformes[t];
+    }
+
+    const nomeDoUniforme = t => uniformeDe(t).nome || UNIFORMES_INICIAIS[t].nome;
+
+    // a misturada com b, na fração f de b
+    function misturar(a, b, f) {
+      const ca = parseInt(a.slice(1), 16), cb = parseInt(b.slice(1), 16);
+      const canal = n => Math.round(((ca >> n) & 255) * (1 - f) + ((cb >> n) & 255) * f);
+      return `rgb(${canal(16)}, ${canal(8)}, ${canal(0)})`;
+    }
+
+    // Um botão do uniforme u num canvas pequeno, do tamanho que ele tem na página
+    function desenharMiniatura(canvas, u) {
+      const d = window.devicePixelRatio || 1, lado = canvas.clientWidth || 20;
+      if (canvas.width !== Math.round(lado * d)) canvas.width = canvas.height = Math.round(lado * d);
+      const c = canvas.getContext('2d');
+      c.setTransform(d, 0, 0, d, 0, 0);
+      c.clearRect(0, 0, lado, lado);
+      const p = { tipo: 'botao', x: lado / 2, y: lado / 2, r: lado / 2 - 0.5, h: 0 };
+      desenharBotao(c, p, { x: -0.7, y: -0.7 }, u, { rx: 1, ry: 0, bx: 0, by: 1 });
+    }
+
+    let timeDoUniforme = 0;                  // o time que a janela está mudando
+
+    // Em dois celulares, só dá para mudar o próprio time
+    function abrirUniformes(t = timeDoUniforme) {
+      timeDoUniforme = emSala() ? sala.lugar : t;
+      $('abasTimes').hidden = emSala();
+      $('tituloUniforme').textContent = emSala() ? 'Seu uniforme' : 'Uniformes';
+      $('nomeTime').value = uniformes[timeDoUniforme].nome;
+      $('janelaUniforme').showModal();
+      mostrarUniformes();
+    }
+
+    function mudarUniforme(mudanca) {
+      Object.assign(uniformes[timeDoUniforme], mudanca);
+      salvar('uniformes', JSON.stringify(uniformes));
+      if (emSala()) enviarUniforme();
+      mostrarUniformes();
+      if (partida) atualizarTudo();
+    }
+
+    // O placar, as abas e as escolhas da janela com os uniformes de agora
+    function mostrarUniformes() {
+      for (const t of [0, 1]) desenharMiniatura($('cor' + t), uniformeDe(t));
+      if (!$('janelaUniforme').open) return;
+      const u = uniformes[timeDoUniforme];
+      for (const t of [0, 1]) {
+        const aba = $('abaTime' + t);
+        aba.setAttribute('aria-selected', String(t === timeDoUniforme));
+        aba.querySelector('span').textContent = nomeDoUniforme(t);
+        desenharMiniatura(aba.querySelector('canvas'), uniformes[t]);
+      }
+      for (const b of document.querySelectorAll('.prontos button')) {
+        const time = (b.parentNode.id === 'clubes' ? CLUBES : SELECOES)[b.dataset.i];
+        b.setAttribute('aria-pressed', String(mesmoUniforme(time, u)));
+        desenharMiniatura(b.querySelector('canvas'), time);
+      }
+      for (const b of $('padroes').children) {
+        b.setAttribute('aria-pressed', String(b.dataset.padrao === u.padrao));
+        desenharMiniatura(b.querySelector('canvas'), { ...u, padrao: b.dataset.padrao });
+      }
+      for (const [n, cor] of [[1, u.cor1], [2, u.cor2]]) {
+        const lista = $('amostras' + n);
+        let daLista = false;
+        for (const b of lista.querySelectorAll('button')) {
+          const esta = b.dataset.cor === cor;
+          daLista ||= esta;
+          b.setAttribute('aria-pressed', String(esta));
+        }
+        const livre = lista.querySelector('label');
+        livre.classList.toggle('escolhida', !daLista);
+        livre.querySelector('input').value = cor;
+      }
+    }
+
+    function prepararUniformes() {
+      for (const [id, lista] of [['clubes', CLUBES], ['selecoes', SELECOES]]) {
+        lista.forEach((time, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.i = i;
+          b.innerHTML = '<canvas></canvas><span></span>';
+          b.querySelector('span').textContent = time.nome;
+          b.addEventListener('click', () => {
+            $('nomeTime').value = time.nome;
+            mudarUniforme({ ...time });
+          });
+          $(id).appendChild(b);
+        });
+      }
+      for (const p of PADROES) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.padrao = p.id;
+        b.innerHTML = '<canvas></canvas><span></span>';
+        b.querySelector('span').textContent = p.nome;
+        b.addEventListener('click', () => mudarUniforme({ padrao: p.id }));
+        $('padroes').appendChild(b);
+      }
+      for (const n of [1, 2]) {
+        const lista = $('amostras' + n), chave = 'cor' + n;
+        for (const { cor, nome } of CORES_UNIFORME) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.cor = cor;
+          b.title = nome;
+          b.setAttribute('aria-label', nome);
+          b.style.setProperty('--amostra', cor);
+          b.addEventListener('click', () => mudarUniforme({ [chave]: cor }));
+          lista.appendChild(b);
+        }
+        // Qualquer outra cor, no seletor do aparelho
+        const livre = document.createElement('label');
+        livre.title = 'Outra cor';
+        livre.innerHTML = '<input type="color" aria-label="Outra cor">';
+        livre.querySelector('input').addEventListener('input', evento => mudarUniforme({ [chave]: evento.target.value.toLowerCase() }));
+        lista.appendChild(livre);
+      }
+      for (const t of [0, 1]) {
+        $('abaTime' + t).addEventListener('click', () => {
+          timeDoUniforme = t;
+          $('nomeTime').value = uniformes[t].nome;
+          mostrarUniformes();
+        });
+        $('lado' + t).addEventListener('click', () => abrirUniformes(t));
+      }
+      $('nomeTime').addEventListener('input', evento => mudarUniforme({ nome: evento.target.value.trim().slice(0, 14) }));
+      $('inverterCores').addEventListener('click', () => {
+        const u = uniformes[timeDoUniforme];
+        mudarUniforme({ cor1: u.cor2, cor2: u.cor1 });
+      });
+      $('uniformes').addEventListener('click', () => abrirUniformes());
+      $('fecharUniforme').addEventListener('click', () => $('janelaUniforme').close());
+      mostrarUniformes();
+    }
+
     // ==================================================================== Placar e aviso
     function atualizarPlacar() {
       for (const t of [0, 1]) {
@@ -2233,6 +2762,7 @@
         $('lado' + t).classList.toggle('vez', !partida.fim && partida.vez === t);
         $('lado' + t).classList.toggle('longe', emSala() && !euSou(t) && !conectado());
         $('lado' + t).querySelector('.nome').textContent = nomeNoPlacar(t);
+        desenharMiniatura($('cor' + t), uniformeDe(t));
       }
     }
 
@@ -2356,6 +2886,7 @@
     }
     $('oponente').value = oponenteSalvo();
 
+    prepararUniformes();
     // Se a página foi recarregada com a sala aberta, a partida é a da sala
     if (!prepararDoisCelulares()) abrirPartidaLocal();
     iniciarSala();

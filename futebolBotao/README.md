@@ -21,6 +21,19 @@ O Azul defende o gol de baixo (com o celular em pé) e o Vermelho, o de cima. Ve
 - **O campo** é cercado por uma mureta: a bola não sai, bate e volta. Os botões não entram no gol.
 - **Gol** é quando a bola passa inteira da linha. Gol contra vale para o adversário. Depois do gol, os times voltam para o meio, e a saída é de quem sofreu. A primeira saída alterna a cada partida.
 
+### Uniformes
+
+Toque num time, no placar, ou no botão da camisa, embaixo, a qualquer momento da partida (não muda nada no jogo, só o desenho). Para cada time, escolha:
+
+- **um time pronto**, pela sigla: 16 clubes (FLA, COR, PAL, SAO, SAN, VAS, FLU, BOT, CAM, CRU, GRE, INT, BAH, CAP, FOR, CEA) e 16 seleções (BRA, ARG, URU, ALE, FRA, ITA, ESP, POR, ING, HOL, CRO, BEL, MEX, COL, PER, JAP). Ele só preenche o padrão, as cores e o nome, que dá para mudar depois. Com duas cores, alguns ficam só parecidos;
+- **o padrão:** liso (com um anel da cor 2), borda, centro, listras em pé, listras deitadas, meio a meio, faixa diagonal, faixa no peito ou xadrez;
+- **a cor 1 e a cor 2**, entre 15 cores comuns em camisas (branco, preto, grená, celeste, verde-escuro, azul-marinho…) ou qualquer outra, no seletor do aparelho. "Inverter as cores" troca uma pela outra;
+- **o nome**, que aparece no placar e nas mensagens ("Vez do FLA").
+
+Com o padrão e as cores, dá para montar qualquer outro time. As listras ficam sempre do mesmo jeito na tela, com o campo em pé, deitado ou virado. Os uniformes ficam salvos no aparelho.
+
+Em dois celulares, cada um escolhe só o uniforme do próprio time, e ele aparece também no celular do outro.
+
 ### Contra o computador
 
 No seletor de adversário, escolha **2 jogadores** ou **Computador**, nos níveis fácil, médio ou difícil. O computador joga com o Vermelho; na vez dele, a tela mostra o elástico dele puxando, com a mesma mira que você vê. Na vez dele, um dedo só arrasta o campo.
@@ -60,6 +73,12 @@ As regras foram escolhidas para começar simples. Podem mudar:
 ## Como o código funciona
 
 O jogo está em [futebolBotao.html](futebolBotao.html), sem dependências: basta abrir no navegador. Só o jogo em dois celulares usa outros arquivos: o [doisCelulares.js](doisCelulares.js), desta pasta, e o `conexao.js`, o `cores.js`, o `sala.css` e o `qrCode.js`, da pasta [comum](../comum).
+
+### Uniformes
+
+`desenharBotao()` pinta cada peça: a lateral é a cor 1 escurecida; a face é recortada no formato da peça, recebe o padrão e, por cima, um degradê de luz e sombra transparente, igual para todas as cores. Os padrões que têm lado (listras, faixas, meio a meio, xadrez) são desenhados com os eixos da tela (`eixosDaTela()`), e não os do campo, para não girarem com a vista. O goleiro usa a mesma medida de listra que os botões. A mesma função desenha as miniaturas do placar e da janela, num canvas pequeno.
+
+Os uniformes ficam na localStorage (`futebolBotao.uniformes`) e não entram na partida nem na física. Em dois celulares, cada aparelho manda o uniforme do próprio lugar ao se ligar e a cada mudança (mensagem `uniforme`); o do adversário fica em `sala.uniformes`.
 
 ### Física
 
