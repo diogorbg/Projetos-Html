@@ -1763,8 +1763,9 @@
       ctx.strokeStyle = prev.alvo && prev.alvo.time === 1 - p.time ? '#ff8a80' : 'rgba(255, 255, 255, 0.85)';
       ctx.stroke();
       if (!prev.alvo) return;
-      // A peça atingida sai na direção do choque (se o jogador quiser ver)
-      if (!mostrarDirecao) return;
+      // A peça atingida sai na direção do choque (se o jogador quiser ver). Na mira do outro
+      // celular vale o que ele escolheu: eu vejo o mesmo que ele está vendo
+      if (!(g.direcao ?? mostrarDirecao)) return;
       const q = prev.alvo, n = Math.sqrt(prev.nx * prev.nx + prev.ny * prev.ny) || 1;
       const nx = prev.nx / n, ny = prev.ny / n;
       const cos = Math.max(0, nx * d.x + ny * d.y);

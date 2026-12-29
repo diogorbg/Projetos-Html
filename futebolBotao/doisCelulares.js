@@ -219,7 +219,8 @@ function mandarMira() {
   if (!emSala() || !conectado() || !minhaVez() || partida.fim) return;
   const mensagem = { tipo: 'mira', versao: sala.versao, m: partida.marcadas[partida.vez] };
   const g = fase === 'mirando' && gesto && gesto.tipo === 'puxar' && gesto.dir ? gesto : null;
-  if (g) Object.assign(mensagem, { i: g.peca.i, dx: g.dir.x, dy: g.dir.y, forca: g.forca });
+  // direcao: se eu escolhi ver na mira para onde vai a peça atingida; o outro vê o mesmo que eu
+  if (g) Object.assign(mensagem, { i: g.peca.i, dx: g.dir.x, dy: g.dir.y, forca: g.forca, direcao: mostrarDirecao });
   const texto = JSON.stringify(mensagem);
   if (texto === ultimaMira) return;
   ultimaMira = texto;
@@ -237,7 +238,8 @@ function receberMira(m) {
     const d = Math.sqrt(m.dx * m.dx + m.dy * m.dy);
     if (d > 0.5) {
       const peca = pecas[m.i], forca = Math.min(1, Math.max(0, m.forca)), max = puxadaMaxima(), morto = 8;
-      miraDeFora = { peca, tocou: peca, dir: { x: m.dx / d, y: m.dy / d }, forca, puxado: (morto + forca * (max - morto)) / s };
+      miraDeFora = { peca, tocou: peca, dir: { x: m.dx / d, y: m.dy / d }, forca, puxado: (morto + forca * (max - morto)) / s,
+        direcao: m.direcao === true };
       // A vista vai até o botão que ele começou a puxar
       if (peca !== antes && fase === 'mirando') enquadrar(peca.x, peca.y, 0.5);
     }
