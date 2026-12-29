@@ -2031,6 +2031,10 @@
       return melhor;
     }
 
+    // Puxar e soltar mais rápido que isto (do toque até soltar, em ms) não vale: nem chuta nem
+    // marca. Evita o chute sem querer de quem só queria arrastar a vista ou tocou de raspão.
+    const PUXADA_MINIMA = 300;
+
     function puxadaMaxima() {
       return Math.max(110, Math.min(220, Math.min(W, H) * 0.45));
     }
@@ -2070,7 +2074,7 @@
         const tocou = pecaDaVezEm(noMundo(pos.x, pos.y));
         const peca = tocou || marcada();
         if (peca) {
-          gesto = { tipo: 'puxar', id: evento.pointerId, peca, tocou, inicio: pos, forca: 0, dir: null, puxado: 0 };
+          gesto = { tipo: 'puxar', id: evento.pointerId, peca, tocou, inicio: pos, forca: 0, dir: null, puxado: 0, t0: evento.timeStamp };
           pedirQuadro();
           return;
         }
@@ -2134,7 +2138,9 @@
         if (evento.pointerId !== gesto.id) return;
         const g = gesto;
         gesto = null;
+        const rapido = evento.timeStamp - g.t0 < PUXADA_MINIMA;
         if (evento.type === 'pointerup' && podeJogar()) {
+          if (g.dir && rapido) return void pedirQuadro();
           if (g.dir) {
             partida.marcadas[g.peca.time] = g.peca.i;
             petelecar(g.peca, g.dir.x, g.dir.y, g.forca);
