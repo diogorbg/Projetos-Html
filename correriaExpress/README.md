@@ -29,24 +29,29 @@ Quando passa na frente da vaga uma caixa da cor do veículo, ela entra nele. Che
 | **Inverte** | Selo branco com duas setas | A cada jogada, a seta vira para o lado contrário |
 | **Gira** | Carro sobre a plataforma amarela | A cada jogada, gira um quarto de volta, no sentido do relógio |
 | **Expresso** | Selo amarelo com raio | Sai sozinho assim que o caminho fica livre e há vaga, sem contar jogada |
+| **Na diagonal** | Carro virado 45° | Sai na diagonal, passando pelas quinas das casas. Em cada quina, raspa nas duas casas do lado, então um veículo em qualquer uma delas também o bloqueia |
+
+Os especiais se combinam: um carro na diagonal também pode estar na plataforma que gira, por exemplo.
 
 Só conta como jogada o veículo que você toca e que sai do pátio. Bater não conta, e a saída do expresso também não.
 
 ## Fases
 
-As fases são numeradas e saem sempre iguais. Cada vitória libera a seguinte, e o seletor no título deixa voltar a qualquer fase já liberada.
+Cada fase é um nível de dificuldade, como os tamanhos do Block Puzzle ou as cores do Ball Sort, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-| Fases | Vagas | Cores | Novidade |
-| --- | --- | --- | --- |
-| 1 e 2 | 5 | 3 | |
-| 3 a 5 | 4 | 4 e 5 | Inverte (fase 3), gira (fase 5) |
-| 6 a 14 | 3 | 5 a 7 | Expresso (fase 7) |
-| 15 em diante | 2 | 7 | |
+São 22 fases. Cada uma junta mais mecânicas ou aperta algum número: mais cores, mais veículos, menos vagas, mais especiais ou caixas mais misturadas.
 
-O pátio cresce de 7 veículos na fase 1 até 18 na fase 12.
+| Fases | Vagas | Cores | Veículos | Novidade |
+| --- | --- | --- | --- | --- |
+| 1 e 2 | 5 | 3 | 7 e 8 | |
+| 3 a 5 | 4 | 4 e 5 | 9 a 11 | Inverte (fase 3), gira (fase 5) |
+| 6 a 15 | 3 | 5 a 7 | 12 a 18 | Expresso (fase 7), na diagonal (fase 9) |
+| 16 a 22 | 2 | 6 a 8 | 14 a 18 | |
+
+Na fase que apresenta um especial, ele aparece em toda partida, e o aviso acima dos botões explica o que ele faz.
 
 - **Desfazer:** volta para antes da última jogada, sem limite. No teclado, Ctrl+Z.
-- **Reiniciar:** começa a fase de novo.
+- **Reiniciar:** começa a mesma partida de novo.
 
 ## Como o código funciona
 
@@ -58,20 +63,29 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 
 - **Esteira:** um array de 29 lugares (`esteira`), com a cor da caixa ou -1. A esteira não move as caixas no array: `giro` diz quanto ela já andou, e o lugar que está na frente de uma vaga ou rampa é `slotEm(estado, ponto)`.
 - **Tick:** `passo` anda a esteira um lugar (a cada 260 ms), faz os veículos chegarem e partirem, deixa cada vaga pegar uma caixa da sua cor e as rampas porem caixas nos lugares vazios. As rampas se revezam: com as duas filas cheias, as caixas entram na ordem em que foram sorteadas.
+- **Caminho:** `caminho` anda casa por casa da frente do veículo até a beira do pátio. O carro na diagonal anda uma casa para o lado e uma para cima ou para baixo de cada vez, e antes de cada passo confere também as duas casas que dividem a quina com ele.
 - **Jogada:** `jogar` confere o caminho até a beira do pátio e se há vaga, manda o veículo e depois vira os especiais e solta os expressos que ficaram livres.
 - **Trava:** depois de 29 ticks sem nada acontecer, nenhum veículo a caminho e nenhuma jogada possível, nada mais vai mudar.
 
 ### Geração das fases
 
+Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida, e Novo jogo sorteia uma semente nova.
+
 `montarPatio` monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o caminho dele precisa estar livre dos que já estão no pátio. Entre alguns sorteios, fica o que mais tranca os outros. Assim, a ordem de montagem ao contrário é sempre uma ordem de saída possível.
 
 `vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. As caixas são sorteadas mais ou menos na ordem de saída, com um pouco de mistura, e as 29 primeiras já começam na esteira.
 
-`temSolucao` joga a fase nessa ordem, tocando no próximo veículo assim que há vaga, com as mesmas regras e ticks do jogo. Se não terminar, o gerador sorteia de novo. A semente vem do número da fase, então ela sai sempre igual.
+`temSolucao` joga a fase nessa ordem, tocando no próximo veículo assim que há vaga, com as mesmas regras e ticks do jogo. Se não terminar, o gerador sorteia de novo.
 
 ### Dificuldade
 
-A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase todas as cores. Por isso a dificuldade vem de três coisas: poucas vagas, muitas cores e muitas caixas (são 10 por caminhão), para que a esteira guarde só uma parte delas. Nos testes, jogando ao acaso, até a fase 6 sempre dá certo. Da fase 7 em diante, vence de 25% a 90% das vezes, e escolher veículos com cores que estão na esteira ajuda bastante.
+A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase todas as cores. Por isso a dificuldade vem de poucas vagas, muitas cores e muitas caixas (são 10 por caminhão), para que a esteira guarde só uma parte delas. A tabela `FASES` aumenta essas coisas aos poucos, junto com a chance de aparecerem especiais e a mistura das caixas.
+
+Mesmo com os números iguais, uma partida pode sair bem mais fácil que outra. Por isso cada fase tem uma `meta`: quantas vezes, em 100, venceria um robô que toca em veículos ao acaso (`medir`). `gerarFase` sorteia até 12 partidas com solução, mede cada uma com 30 jogos do robô e fica com a primeira que chegar a 8 pontos da meta, ou com a mais perto delas. A meta é 100 nas fases 1 a 3 e desce de 4 em 4 até 28 na fase 22.
+
+Sorteando 25 partidas por fase, a média medida ficou a até 3 pontos da meta em todas as fases. Como cada partida é medida com só 30 jogos, uma partida sozinha pode ficar uns 10 pontos acima ou abaixo. Num computador, o sorteio leva no máximo uns 230 ms. Com o processador 4 vezes mais lento, para imitar um celular, levou de 160 a 920 ms na fase 22.
+
+Escolher veículos com cores que estão na esteira ajuda bastante.
 
 ### O que dá para ajustar
 
@@ -81,5 +95,6 @@ A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase t
 | `TICK_MS` | Velocidade da esteira |
 | `VIAGEM`, `PARTIDA` | Ticks para chegar à vaga e para liberar a vaga |
 | `CAPACIDADE` | Caixas de cada tamanho de veículo |
-| `configFase` | Vagas, cores, veículos e especiais de cada fase |
+| `FASES` | Uma linha por fase: cores, veículos, vagas, chance de cada especial, mistura e meta |
+| `CANDIDATAS`, `TOLERANCIA`, `PARTIDAS_MEDIDAS` | Quanto o sorteio se esforça para chegar perto da meta (mais esforço, sorteio mais lento) |
 | `NOVIDADES` | Em que fase cada especial aparece e o aviso dele |

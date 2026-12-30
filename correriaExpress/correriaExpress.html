@@ -420,12 +420,18 @@
     }
 
     @media (max-width: 640px) {
+      header {
+        column-gap: 12px;
+      }
+
       #botoes .icone {
         flex: 1 1 44px;
       }
 
-      #botoes #regras {
+      #botoes #regras,
+      #botoes #novo {
         flex: 1 1 auto;
+        padding: 0 12px;
       }
 
       #aviso {
@@ -435,6 +441,30 @@
       #acao {
         max-width: 50%;
         padding: 0 12px;
+      }
+    }
+
+    /* Celular estreito: título e placar menores, para o cabeçalho caber numa linha */
+    @media (max-width: 400px) {
+      h1 {
+        font-size: 1.2em;
+      }
+
+      #fase {
+        padding-right: 34px;
+        background-position: right 10px center;
+      }
+
+      header {
+        column-gap: 8px;
+      }
+
+      #placar {
+        font-size: 0.9em;
+      }
+
+      #telaCheia {
+        width: 36px;
       }
     }
 
@@ -469,7 +499,7 @@
 
   <header>
     <h1><select id="fase" aria-label="Fase"></select></h1>
-    <div id="placar">Jogadas: <b id="jogadas">0</b></div>
+    <div id="placar">Jogadas: <b id="jogadas">0</b> &nbsp; Vitórias: <b id="vitorias">0</b></div>
     <button id="telaCheia" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path id="iconeTela" />
@@ -502,12 +532,13 @@
         <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
       </svg>
     </button>
-    <button id="reiniciar" class="icone" title="Reiniciar a fase" aria-label="Reiniciar a fase">
+    <button id="reiniciar" class="icone" title="Reiniciar" aria-label="Reiniciar">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5" />
         <path d="M4 4v4.5h4.5" />
       </svg>
     </button>
+    <button id="novo">Novo jogo</button>
   </div>
 
   <dialog id="dialogoRegras">
@@ -527,8 +558,12 @@
       <li><b>Inverte</b> (selo branco com duas setas): a cada jogada, a seta dele vira para o lado contrário.</li>
       <li><b>Gira</b> (sobre a plataforma amarela): a cada jogada, ele gira um quarto de volta, no sentido do relógio.</li>
       <li><b>Expresso</b> (selo amarelo com raio): ninguém precisa tocar nele. Assim que o caminho dele fica livre e há uma vaga, ele sai sozinho, e isso não conta como jogada.</li>
+      <li><b>Na diagonal</b> (carro virado de lado): sai na diagonal, passando pelas quinas das casas. Ao passar por uma quina, ele raspa nas duas casas do lado, então um veículo em qualquer uma delas também o bloqueia.</li>
     </ul>
     <p>Só conta como jogada o veículo que você toca e que sai do pátio. Bater não conta.</p>
+
+    <h3>Fases</h3>
+    <p>Cada fase é um nível de dificuldade, e todas ficam abertas no seletor do título. <b>Novo jogo</b> sorteia outra partida na mesma fase; Reiniciar e Desfazer continuam na partida que está na tela. A cada 3 vitórias numa fase, o jogo oferece a próxima.</p>
 
     <form method="dialog"><button>Entendi</button></form>
   </dialog>
@@ -543,6 +578,9 @@
     const PARTIDA = 2;          // ticks para o veículo cheio liberar a vaga
     const COLUNAS = 6, LINHAS = 7;
     const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];   // 0 = cima, 1 = direita, 2 = baixo, 3 = esquerda
+    // O carro na diagonal (diag) fica virado 45° depois da direção: 0 = cima e direita, 1 = baixo
+    // e direita, 2 = baixo e esquerda, 3 = cima e esquerda
+    const DDX = [1, 1, -1, -1], DDY = [-1, 1, 1, -1];
     const CAPACIDADE = { 1: 4, 2: 6, 3: 10 };       // carro, van, caminhão
     const NOME_TAMANHO = { 1: 'carro', 2: 'van', 3: 'caminhão' };
 
@@ -602,13 +640,18 @@
       return ocupado;
     }
 
-    // Anda da frente do veículo até a beira do pátio. passos = casas livres antes do obstáculo
+    // Anda da frente do veículo até a beira do pátio. passos = casas livres antes do obstáculo.
+    // Na diagonal, o carro passa pela quina entre duas casas e raspa nas duas: qualquer veículo
+    // numa delas também bloqueia.
     function caminho(ocupado, v, dir = v.dir) {
       let [x, y] = frente({ ...v, dir });
+      const dx = v.diag ? DDX[dir] : DX[dir], dy = v.diag ? DDY[dir] : DY[dir];
+      const tem = (cx, cy) => !fora(cx, cy) && ocupado.has(chave(cx, cy));
       let passos = 0;
       while (true) {
-        x += DX[dir];
-        y += DY[dir];
+        if (v.diag && (tem(x + dx, y) || tem(x, y + dy))) return { livre: false, passos };
+        x += dx;
+        y += dy;
         if (fora(x, y)) return { livre: true, passos };
         if (ocupado.has(chave(x, y))) return { livre: false, passos };
         passos++;
@@ -747,26 +790,57 @@
       3: { tipo: 'inverte', texto: 'Novo: o veículo com o selo branco inverte a seta a cada jogada.' },
       5: { tipo: 'gira', texto: 'Novo: o carro na plataforma amarela gira um quarto de volta a cada jogada.' },
       7: { tipo: 'expresso', texto: 'Novo: o expresso (selo com raio) sai sozinho quando o caminho fica livre.' },
+      9: { tipo: 'diagonal', texto: 'Novo: o carro na diagonal sai pela quina e raspa nas casas do lado.' },
     };
 
+    // Uma linha por fase, cada uma mais difícil que a anterior. Cada partida da fase é sorteada
+    // de novo, mas com esses números.
+    // inverte, gira, expresso e diagonal: chance de cada veículo ser desse tipo (gira e diagonal
+    // só entre os carros).
+    // mistura: quanto as caixas chegam fora da ordem de saída.
+    // meta: quantas vezes, em 100, quem toca nos veículos ao acaso venceria. O sorteio mede
+    // algumas partidas candidatas e fica com a que chegar mais perto, para a dificuldade não
+    // variar muito de uma partida para outra.
+    const FASES = [
+      //cores veic vagas inverte gira expresso diagonal mistura meta
+      [3,  7, 5, 0,    0,    0,    0,    3, 100],
+      [3,  8, 5, 0,    0,    0,    0,    3, 100],
+      [4,  9, 4, 0.15, 0,    0,    0,    3, 100],
+      [4, 10, 4, 0.15, 0,    0,    0,    3,  96],
+      [5, 11, 4, 0.15, 0.3,  0,    0,    3,  94],
+      [5, 12, 3, 0.15, 0.3,  0,    0,    3,  90],
+      [5, 12, 3, 0.15, 0.3,  0.1,  0,    3,  87],
+      [6, 13, 3, 0.15, 0.3,  0.1,  0,    3,  83],
+      [6, 13, 3, 0.1,  0.2,  0.1,  0.35, 3,  80],
+      [6, 14, 3, 0.15, 0.3,  0.1,  0.35, 3,  76],
+      [6, 15, 3, 0.15, 0.3,  0.1,  0.4,  4,  72],
+      [7, 15, 3, 0.15, 0.3,  0.1,  0.4,  4,  68],
+      [7, 16, 3, 0.15, 0.3,  0.1,  0.4,  4,  64],
+      [7, 17, 3, 0.2,  0.3,  0.1,  0.4,  4,  60],
+      [7, 18, 3, 0.2,  0.3,  0.15, 0.4,  5,  56],
+      [6, 14, 2, 0.15, 0.3,  0.1,  0.4,  3,  52],
+      [6, 15, 2, 0.2,  0.3,  0.1,  0.4,  3,  48],
+      [7, 15, 2, 0.2,  0.3,  0.1,  0.45, 4,  44],
+      [7, 16, 2, 0.2,  0.3,  0.15, 0.45, 4,  40],
+      [7, 17, 2, 0.25, 0.35, 0.15, 0.45, 5,  36],
+      [8, 17, 2, 0.25, 0.35, 0.15, 0.5,  5,  32],
+      [8, 18, 2, 0.25, 0.35, 0.15, 0.5,  5,  28],
+    ];
+    const TOTAL_FASES = FASES.length;
+    const CANDIDATAS = 12;        // partidas sorteadas, no máximo, até uma chegar perto da meta
+    const TOLERANCIA = 0.08;
+    const PARTIDAS_MEDIDAS = 30;  // partidas ao acaso para medir cada candidata
+
     function configFase(n) {
-      return {
-        n,
-        cores: Math.min(3 + Math.floor((n - 1) / 2), 7),
-        veiculos: Math.min(6 + n, 18),
-        vagas: n <= 2 ? 5 : n <= 5 ? 4 : n <= 14 ? 3 : 2,
-        inverte: n >= 3 ? 0.15 : 0,
-        gira: n >= 5 ? 0.3 : 0,       // só entre os carros
-        expresso: n >= 7 ? 0.1 : 0,
-        mistura: 3,                   // quanto as caixas chegam fora da ordem de saída
-        novidade: NOVIDADES[n] || null,
-      };
+      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, mistura, meta] = FASES[n - 1];
+      return { n, cores, veiculos, vagas, inverte, gira, expresso, diagonal, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
     }
 
     // Monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o
     // caminho dele tem que estar livre dos que já estão no pátio. Entre alguns sorteios, fica o
     // que mais tranca os outros. Devolve os veículos na ordem de saída.
-    function montarPatio(sorte, alvo) {
+    function montarPatio(sorte, cfg) {
+      const alvo = cfg.veiculos;
       const colocados = [];
       const ocupado = new Set();
       let falhas = 0;
@@ -778,7 +852,7 @@
           const horiz = tam > 1 && sorte() < 0.5;
           const x = Math.floor(sorte() * (COLUNAS - (horiz ? tam : 1) + 1));
           const y = Math.floor(sorte() * (LINHAS - (horiz ? 1 : tam) + 1));
-          const v = { tam, horiz, x, y, dir: 0 };
+          const v = { tam, horiz, x, y, dir: 0, diag: tam === 1 && sorte() < cfg.diagonal };
           const minhas = celulas(v);
           if (minhas.some(([cx, cy]) => ocupado.has(chave(cx, cy)))) continue;
           const direcoes = tam === 1 ? [0, 1, 2, 3] : horiz ? [1, 3] : [0, 2];
@@ -827,7 +901,7 @@
       }
       // Na fase que apresenta um tipo, ele aparece pelo menos uma vez
       const novo = cfg.novidade?.tipo;
-      if (novo && !plano.some(v => v.tipo === novo)) {
+      if (podeSer[novo] && !plano.some(v => v.tipo === novo)) {
         const candidatos = plano.filter(v => v.tipo === 'normal' && podeSer[novo](v));
         if (candidatos.length) candidatos[Math.floor(sorte() * candidatos.length)].tipo = novo;
       }
@@ -875,7 +949,7 @@
         esteira,
         filas,
         veiculos: plano.map((v, id) => ({
-          id, tam: v.tam, horiz: v.horiz, x: v.x, y: v.y, dir: v.dir, tipo: v.tipo, cor: v.cor,
+          id, tam: v.tam, horiz: v.horiz, diag: v.diag, x: v.x, y: v.y, dir: v.dir, tipo: v.tipo, cor: v.cor,
           cap: CAPACIDADE[v.tam],
         })),
       };
@@ -911,15 +985,45 @@
       return false;
     }
 
-    function gerarFase(n) {
-      const cfg = configFase(n);
-      const sorte = aleatorio(n * 7919 + 104729);
-      let fase;
-      for (let tentativa = 0; tentativa < 60; tentativa++) {
-        fase = vestir(sorte, cfg, montarPatio(sorte, cfg.veiculos));
-        if (temSolucao(fase)) return fase;
+    // Quantas vezes, de 0 a 1, vence quem toca num veículo qualquer a cada 4 ticks. Bater não
+    // custa nada, então esse jogador tenta os veículos em ordem sorteada até um sair.
+    function medir(fase, sorte, vezes) {
+      let vitorias = 0;
+      for (let k = 0; k < vezes; k++) {
+        const e = estadoInicial(fase);
+        for (let t = 0; t < 20000 && !e.fim; t++) {
+          if (t % 4 === 0) {
+            const lista = e.veiculos.filter(v => v.local === 'patio');
+            for (let i = lista.length - 1; i > 0; i--) {
+              const j = Math.floor(sorte() * (i + 1));
+              [lista[i], lista[j]] = [lista[j], lista[i]];
+            }
+            for (const v of lista) if (jogar(e, v.id, []).ok) break;
+          }
+          passo(e, []);
+        }
+        if (e.fim === 'venceu') vitorias++;
       }
-      return fase;
+      return vitorias / vezes;
+    }
+
+    // Sorteia uma partida da fase n. A mesma semente dá sempre a mesma partida.
+    function gerarFase(n, semente) {
+      const cfg = configFase(n);
+      const sorte = aleatorio(semente);
+      const novo = cfg.novidade?.tipo;
+      const temNovo = fase => !novo || fase.veiculos.some(v => novo === 'diagonal' ? v.diag : v.tipo === novo);
+      let melhor = null, medidas = 0, fase;
+      for (let tentativa = 0; tentativa < 200 && medidas < CANDIDATAS; tentativa++) {
+        fase = vestir(sorte, cfg, montarPatio(sorte, cfg));
+        if (!temSolucao(fase) || !temNovo(fase)) continue;
+        fase.taxa = cfg.meta >= 1 ? 1 : medir(fase, sorte, PARTIDAS_MEDIDAS);
+        medidas++;
+        const erro = Math.abs(fase.taxa - cfg.meta);
+        if (!melhor || erro < melhor.erro) melhor = { fase, erro };
+        if (erro <= TOLERANCIA) break;
+      }
+      return melhor ? melhor.fase : fase;   // nos testes, nunca chegou a faltar candidata
     }
     // ========================================================== Fim das regras
 
@@ -966,7 +1070,9 @@
         try { localStorage.setItem('correria.' + nome, valor); } catch (e) { }
       }
 
-      let faseMaxima = Math.max(1, parseInt(ler('faseMaxima'), 10) || 1);
+      const VITORIAS_PARA_SUBIR = 3;   // a cada 3 vitórias, o jogo sugere a próxima fase
+      const lerVitorias = () => Number(ler('vitorias.' + numeroFase)) || 0;
+      let pontuou = false;             // cada partida só conta uma vitória
 
       // ------------------------------------------------------------ Cenário
       function desenharCenario() {
@@ -1114,7 +1220,7 @@
         }
 
         const nome = v.tipo === 'normal' ? NOME_TAMANHO[v.tam] : `${NOME_TAMANHO[v.tam]} (${v.tipo})`;
-        g.setAttribute('aria-label', `${nome} ${NOMES_CORES[v.cor]}`);
+        g.setAttribute('aria-label', `${nome} ${NOMES_CORES[v.cor]}${v.diag ? ', na diagonal' : ''}`);
         g.addEventListener('click', () => tocar(v.id));
         g.addEventListener('keydown', evento => {
           if (evento.key === 'Enter' || evento.key === ' ') {
@@ -1124,6 +1230,8 @@
         });
         return { g, cargas, x: 0, y: 0, ang: 0, esc: 1, op: 1, anim: null, giratoria: null };
       }
+
+      const anguloNoPatio = v => v.dir * 90 + (v.diag ? 45 : 0);
 
       function centroNoPatio(v) {
         const lista = celulas(v);
@@ -1142,7 +1250,7 @@
       }
 
       function porNoLugar(v, vis) {
-        if (v.local === 'patio') Object.assign(vis, centroNoPatio(v), { ang: v.dir * 90, esc: CELULA, op: 1 });
+        if (v.local === 'patio') Object.assign(vis, centroNoPatio(v), { ang: anguloNoPatio(v), esc: CELULA, op: 1 });
         else if (v.local === 'caminho' || v.local === 'vaga' || v.local === 'partindo') Object.assign(vis, lugarNaVaga(v), { op: 1 });
         vis.anim = null;
         aplicarVisual(vis);
@@ -1207,15 +1315,17 @@
       function rotaAteAVaga(v, dir, vis) {
         const inicio = { x: vis.x, y: vis.y };
         const pontos = [];
-        let p;
-        if (dir === 0) p = { x: inicio.x, y: E_CIMA };
-        else if (dir === 2) p = { x: inicio.x, y: E_BAIXO };
-        else p = { x: dir === 1 ? E_DIR : E_ESQ, y: inicio.y };
+        // Segue reto (ou na diagonal) até a primeira estrada que encontrar
+        const dx = v.diag ? DDX[dir] : DX[dir], dy = v.diag ? DDY[dir] : DY[dir];
+        const tx = dx > 0 ? (E_DIR - inicio.x) / dx : dx < 0 ? (E_ESQ - inicio.x) / dx : Infinity;
+        const ty = dy > 0 ? (E_BAIXO - inicio.y) / dy : dy < 0 ? (E_CIMA - inicio.y) / dy : Infinity;
+        const t = Math.min(tx, ty);
+        const p = { x: inicio.x + dx * t, y: inicio.y + dy * t };
         pontos.push(p);
-        if (dir === 2) {
+        if (ty <= tx && dy > 0) {
           const lado = p.x < CX ? E_ESQ : E_DIR;
           pontos.push({ x: lado, y: E_BAIXO }, { x: lado, y: E_CIMA });
-        } else if (dir !== 0) {
+        } else if (tx < ty) {
           pontos.push({ x: p.x, y: E_CIMA });
         }
         const vaga = lugarNaVaga(v);
@@ -1246,10 +1356,11 @@
         const v = estado.veiculos[id];
         if (vis.anim) return;
         const base = centroNoPatio(v);
-        const ang = pertoDe(vis.ang, v.dir * 90);
+        const ang = pertoDe(vis.ang, anguloNoPatio(v));
         const d = (passos + 0.14) * CELULA;
+        const dx = v.diag ? DDX[v.dir] : DX[v.dir], dy = v.diag ? DDY[v.dir] : DY[v.dir];
         animar(vis, [
-          { x: base.x + DX[v.dir] * d, y: base.y + DY[v.dir] * d, ang, ms: 90 + passos * 45 },
+          { x: base.x + dx * d, y: base.y + dy * d, ang, ms: 90 + passos * 45 },
           { x: base.x, y: base.y, ang, ms: 160 + passos * 45 },
         ]);
       }
@@ -1259,7 +1370,7 @@
         if (vis.anim) return;
         const v = estado.veiculos[id];
         const { x, y } = centroNoPatio(v);
-        const ang = pertoDe(vis.ang, v.dir * 90);
+        const ang = pertoDe(vis.ang, anguloNoPatio(v));
         animar(vis, [{ x: x - 5, y, ang, ms: 50 }, { x: x + 5, y, ang, ms: 70 }, { x: x - 3, y, ang, ms: 60 }, { x, y, ang, ms: 50 }]);
       }
 
@@ -1344,6 +1455,7 @@
 
       function atualizarPlacar() {
         $('jogadas').textContent = estado.jogadas;
+        $('vitorias').textContent = lerVitorias();
         $('desfazer').disabled = !historico.length;
       }
 
@@ -1366,28 +1478,27 @@
 
       function montarSeletor() {
         const seletor = $('fase');
-        seletor.replaceChildren();
-        for (let n = 1; n <= faseMaxima; n++) {
-          const opcao = document.createElement('option');
-          opcao.value = n;
-          opcao.textContent = `Fase ${n}`;
-          seletor.appendChild(opcao);
-        }
-        seletor.value = numeroFase;
+        for (let n = 1; n <= TOTAL_FASES; n++) seletor.append(new Option(`Fase ${n}`, n));
       }
 
-      function comecar(n) {
+      function mudarFase(n) {
         numeroFase = n;
         salvar('fase', n);
-        fase = gerarFase(n);
+        $('fase').value = n;
+        novoJogo();
+      }
+
+      // Cada partida tem uma semente nova; reiniciar e desfazer continuam nela
+      function novoJogo() {
+        fase = gerarFase(numeroFase, Math.floor(Math.random() * 2 ** 32));
+        pontuou = false;
         estado = estadoInicial(fase);
         historico = [];
         desenharCenario();
         criarCaixasDaEsteira();
         criarFilas();
         redesenhar();
-        montarSeletor();
-        const novidade = configFase(n).novidade;
+        const novidade = configFase(numeroFase).novidade;
         avisar(novidade ? novidade.texto : '');
       }
 
@@ -1411,12 +1522,17 @@
 
       function fimDeJogo() {
         if (estado.fim === 'venceu') {
-          const proxima = numeroFase + 1;
-          if (proxima > faseMaxima) {
-            faseMaxima = proxima;
-            salvar('faseMaxima', faseMaxima);
+          if (!pontuou) {
+            pontuou = true;
+            salvar('vitorias.' + numeroFase, lerVitorias() + 1);
           }
-          avisar(`Fase ${numeroFase} entregue em ${estado.jogadas} jogadas!`, 'Próxima fase', () => comecar(proxima));
+          const texto = `Fase ${numeroFase} entregue em ${estado.jogadas} jogadas!`;
+          const proxima = numeroFase + 1;
+          if (proxima <= TOTAL_FASES && lerVitorias() % VITORIAS_PARA_SUBIR === 0) {
+            avisar(texto, `Ir para a fase ${proxima}`, () => mudarFase(proxima));
+          } else {
+            avisar(texto, 'Novo jogo', novoJogo);
+          }
         } else {
           avisar('Travou: nenhuma caixa da esteira serve nas vagas.', 'Desfazer', desfazer);
         }
@@ -1470,7 +1586,8 @@
         redesenhar();
         avisar('');
       });
-      $('fase').addEventListener('change', evento => comecar(parseInt(evento.target.value, 10)));
+      $('novo').addEventListener('click', novoJogo);
+      $('fase').addEventListener('change', evento => mudarFase(parseInt(evento.target.value, 10)));
       document.addEventListener('keydown', evento => {
         if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
           evento.preventDefault();
@@ -1501,8 +1618,9 @@
         document.addEventListener('fullscreenchange', atualizarTelaCheia);
       }
 
+      montarSeletor();
       const salva = parseInt(ler('fase'), 10);
-      comecar(salva >= 1 && salva <= faseMaxima ? salva : faseMaxima);
+      mudarFase(salva >= 1 && salva <= TOTAL_FASES ? salva : 1);
       requestAnimationFrame(quadro);
     }
   </script>
