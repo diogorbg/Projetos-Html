@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>CORreria Express</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da janela */
+    body {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5em;
+    }
+
+    /* O título é o seletor de fase */
+    #fase {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #fase option {
+      color: white;
+      background-color: #282828;
+    }
+
+    #placar b {
+      color: white;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    #palco {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    #jogo {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ------------------------------------------------------------ Cenário */
+    .asfalto {
+      fill: #2a2a2a;
+    }
+
+    .estrada {
+      fill: none;
+      stroke: #1f1f1f;
+      stroke-width: 34;
+      stroke-linejoin: round;
+    }
+
+    .faixa {
+      fill: none;
+      stroke: #6b6440;
+      stroke-width: 2;
+      stroke-dasharray: 10 12;
+    }
+
+    .linhaVaga {
+      stroke: #3d3d3d;
+      stroke-width: 2;
+    }
+
+    .esteiraBorda {
+      fill: none;
+      stroke: #1a1a1a;
+      stroke-width: 50;
+    }
+
+    .esteiraLona {
+      fill: none;
+      stroke: #474747;
+      stroke-width: 42;
+    }
+
+    #listras {
+      fill: none;
+      stroke: #3a3a3a;
+      stroke-width: 42;
+      stroke-dasharray: 0.12 0.88;
+    }
+
+    .rampa {
+      fill: #262626;
+      stroke: #555;
+      stroke-width: 2;
+    }
+
+    .resto {
+      font-size: 15px;
+      font-weight: bold;
+      fill: #9e9e9e;
+    }
+
+    .doca {
+      fill: rgba(255, 255, 255, 0.03);
+      stroke: #5a5a5a;
+      stroke-width: 2;
+      stroke-dasharray: 6 5;
+    }
+
+    .logo {
+      font: bold 34px Arial, sans-serif;
+      fill: #d0d0d0;
+    }
+
+    .logo .express {
+      font-size: 22px;
+      font-style: italic;
+      fill: #9e9e9e;
+    }
+
+    /* ------------------------------------------------------------- Caixas */
+    .caixa {
+      pointer-events: none;
+    }
+
+    .caixa .papel {
+      fill: var(--cor);
+      stroke: rgba(0, 0, 0, 0.45);
+      stroke-width: 1.5;
+    }
+
+    .caixa .fita {
+      fill: rgba(255, 255, 255, 0.4);
+    }
+
+    /* A caixa que entra na esteira cresce no lugar */
+    .entrou {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: entrar 0.25s ease-out;
+    }
+
+    @keyframes entrar {
+      from {
+        transform: scale(0.3);
+      }
+    }
+
+    /* ----------------------------------------------------------- Veículos */
+    .veiculo {
+      cursor: pointer;
+    }
+
+    .veiculo .alvo {
+      fill: transparent;
+    }
+
+    .veiculo .sombra {
+      fill: rgba(0, 0, 0, 0.35);
+    }
+
+    .veiculo .lataria {
+      fill: var(--cor);
+      stroke: rgba(0, 0, 0, 0.45);
+      stroke-width: 0.03;
+    }
+
+    .veiculo .vidro {
+      fill: #1d2730;
+    }
+
+    .veiculo .seta {
+      fill: none;
+      stroke: white;
+      stroke-width: 0.06;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .veiculo .bau {
+      fill: rgba(0, 0, 0, 0.25);
+    }
+
+    .veiculo .carga {
+      fill: rgba(0, 0, 0, 0.35);
+      stroke: rgba(255, 255, 255, 0.15);
+      stroke-width: 0.02;
+    }
+
+    .veiculo .carga.cheia {
+      fill: var(--cor);
+      stroke: white;
+      stroke-width: 0.04;
+    }
+
+    .selo circle {
+      stroke: rgba(0, 0, 0, 0.5);
+      stroke-width: 0.025;
+    }
+
+    .selo path {
+      fill: none;
+      stroke: #222;
+      stroke-width: 0.045;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .selo.inverte circle {
+      fill: white;
+    }
+
+    .selo.expresso circle {
+      fill: #ffc107;
+    }
+
+    .selo.expresso path {
+      fill: #222;
+      stroke: none;
+    }
+
+    .giratoria circle {
+      fill: #333;
+      stroke: #ffc107;
+      stroke-width: 2;
+      stroke-dasharray: 5 4;
+    }
+
+    .giratoria path {
+      fill: none;
+      stroke: #ffc107;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .veiculo:focus {
+      outline: none;
+    }
+
+    .veiculo:focus-visible .alvo {
+      stroke: white;
+      stroke-width: 0.04;
+      stroke-dasharray: 0.08 0.06;
+    }
+
+    /* ---------------------------------------------------------- Controles */
+    /* Altura fixa, para o jogo não mudar de tamanho quando o texto muda */
+    #aviso {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes .icone {
+      width: 56px;
+      padding: 0;
+    }
+
+    .icone svg {
+      display: block;
+      margin: auto;
+    }
+
+    #botoes button,
+    #acao,
+    dialog button {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #fase:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible,
+    dialog button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+    }
+
+    dialog {
+      max-width: min(560px, calc(100% - 24px));
+      max-height: calc(100% - 24px);
+      padding: 20px 24px;
+      color: #e0e0e0;
+      line-height: 1.45;
+      border: none;
+      border-radius: 10px;
+      background-color: #282828;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    dialog h2 {
+      margin: 0 0 8px;
+      color: white;
+      outline: none;
+    }
+
+    dialog h3 {
+      margin: 16px 0 4px;
+      color: #4db6ac;
+      font-size: 1em;
+    }
+
+    dialog p,
+    dialog ul {
+      margin: 4px 0;
+    }
+
+    dialog ul {
+      padding-left: 20px;
+    }
+
+    dialog form {
+      margin-top: 16px;
+      text-align: right;
+    }
+
+    @media (max-width: 640px) {
+      #botoes .icone {
+        flex: 1 1 44px;
+      }
+
+      #botoes #regras {
+        flex: 1 1 auto;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #acao {
+        max-width: 50%;
+        padding: 0 12px;
+      }
+    }
+
+    /* Celular deitado: jogo à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      #aviso {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1><select id="fase" aria-label="Fase"></select></h1>
+    <div id="placar">Jogadas: <b id="jogadas">0</b></div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="palco">
+    <svg id="jogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 990">
+      <g id="camadaCenario"></g>
+      <path id="listras" pathLength="29" />
+      <g id="camadaFilas"></g>
+      <g id="camadaCaixas"></g>
+      <g id="camadaGiratorias"></g>
+      <g id="camadaVeiculos"></g>
+      <g id="camadaVoando"></g>
+    </svg>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="regras">Regras</button>
+    <button id="desfazer" class="icone" title="Desfazer" aria-label="Desfazer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+    </button>
+    <button id="reiniciar" class="icone" title="Reiniciar a fase" aria-label="Reiniciar a fase">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5" />
+        <path d="M4 4v4.5h4.5" />
+      </svg>
+    </button>
+  </div>
+
+  <dialog id="dialogoRegras">
+    <h2 tabindex="-1" autofocus>Como jogar</h2>
+    <p>As caixas coloridas chegam por <b>duas rampas</b> e rodam numa esteira em volta, com <b>29 lugares</b>, que já começa cheia. Nenhuma caixa se perde: a que não for pega dá a volta e passa de novo.</p>
+
+    <h3>O pátio</h3>
+    <p>Toque num veículo e ele sai na direção da seta, até a beira do pátio, e vai para uma <b>vaga</b> livre ao lado da esteira. Se tiver outro veículo no caminho, ele bate e volta para o lugar, sem custar nada.</p>
+    <p>O carro leva 4 caixas, a van leva 6 e o caminhão leva 10.</p>
+
+    <h3>As vagas</h3>
+    <p>Quando passa na frente da vaga uma caixa da cor do veículo, ela entra nele. Cheio, ele vai embora e a vaga fica livre. Vence quem esvaziar o pátio.</p>
+    <p>Cuidado: se todas as vagas estiverem ocupadas por cores que não estão na esteira, e a esteira estiver cheia de outras cores, <b>travou</b>. Aí é desfazer ou reiniciar.</p>
+
+    <h3>Veículos especiais</h3>
+    <ul>
+      <li><b>Inverte</b> (selo branco com duas setas): a cada jogada, a seta dele vira para o lado contrário.</li>
+      <li><b>Gira</b> (sobre a plataforma amarela): a cada jogada, ele gira um quarto de volta, no sentido do relógio.</li>
+      <li><b>Expresso</b> (selo amarelo com raio): ninguém precisa tocar nele. Assim que o caminho dele fica livre e há uma vaga, ele sai sozinho, e isso não conta como jogada.</li>
+    </ul>
+    <p>Só conta como jogada o veículo que você toca e que sai do pátio. Bater não conta.</p>
+
+    <form method="dialog"><button>Entendi</button></form>
+  </dialog>
+
+  <script>
+    // ============================================================== Regras
+    // Tudo o que decide a partida fica aqui, sem tocar na tela: é o mesmo código que o gerador
+    // usa para testar se uma fase tem solução.
+    const POSICOES = 29;        // lugares da esteira
+    const TICK_MS = 260;        // a esteira anda um lugar a cada tick
+    const VIAGEM = 4;           // ticks do pátio até a vaga
+    const PARTIDA = 2;          // ticks para o veículo cheio liberar a vaga
+    const COLUNAS = 6, LINHAS = 7;
+    const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];   // 0 = cima, 1 = direita, 2 = baixo, 3 = esquerda
+    const CAPACIDADE = { 1: 4, 2: 6, 3: 10 };       // carro, van, caminhão
+    const NOME_TAMANHO = { 1: 'carro', 2: 'van', 3: 'caminhão' };
+
+    // Geometria da esteira: um estádio (duas retas e duas meias-voltas), com 40 unidades por
+    // lugar. Anda no sentido do relógio, começando no canto de cima à esquerda.
+    const PASSO = 40;
+    const RAIO = 60;
+    const COMPRIMENTO = POSICOES * PASSO;
+    const RETA = (COMPRIMENTO - 2 * Math.PI * RAIO) / 2;   // cada reta
+    const CX = 300, CY = 200;
+    const ESQ = CX - RETA / 2, DIR = CX + RETA / 2;
+    const INICIO_DE_BAIXO = RETA + Math.PI * RAIO;          // onde começa a reta de baixo
+    const ENTRADAS = [2, 7];                                 // lugares das rampas, na reta de cima
+
+    function pontoDaEsteira(s) {
+      s = ((s % COMPRIMENTO) + COMPRIMENTO) % COMPRIMENTO;
+      if (s < RETA) return { x: ESQ + s, y: CY - RAIO, ang: 0 };
+      s -= RETA;
+      if (s < Math.PI * RAIO) {
+        const t = s / RAIO;
+        return { x: DIR + RAIO * Math.sin(t), y: CY - RAIO * Math.cos(t), ang: t * 180 / Math.PI };
+      }
+      s -= Math.PI * RAIO;
+      if (s < RETA) return { x: DIR - s, y: CY + RAIO, ang: 180 };
+      s -= RETA;
+      const t = s / RAIO;
+      return { x: ESQ - RAIO * Math.sin(t), y: CY + RAIO * Math.cos(t), ang: 180 + t * 180 / Math.PI };
+    }
+
+    // As vagas ficam na reta de baixo, uma a cada dois lugares da esteira, a da esquerda primeiro
+    function pontosDasVagas(quantas) {
+      const meio = 19;
+      const primeiro = meio + (quantas - 1);
+      return Array.from({ length: quantas }, (_, k) => primeiro - 2 * k);
+    }
+
+    const chave = (x, y) => x + y * COLUNAS;
+    const fora = (x, y) => x < 0 || y < 0 || x >= COLUNAS || y >= LINHAS;
+
+    function celulas(v) {
+      const lista = [];
+      for (let i = 0; i < v.tam; i++) lista.push(v.horiz ? [v.x + i, v.y] : [v.x, v.y + i]);
+      return lista;
+    }
+
+    function frente(v) {
+      const lista = celulas(v);
+      return v.dir === 1 || v.dir === 2 ? lista[lista.length - 1] : lista[0];
+    }
+
+    function ocupadas(e, exceto) {
+      const ocupado = new Set();
+      for (const v of e.veiculos) {
+        if (v.local !== 'patio' || v.id === exceto) continue;
+        for (const [x, y] of celulas(v)) ocupado.add(chave(x, y));
+      }
+      return ocupado;
+    }
+
+    // Anda da frente do veículo até a beira do pátio. passos = casas livres antes do obstáculo
+    function caminho(ocupado, v, dir = v.dir) {
+      let [x, y] = frente({ ...v, dir });
+      let passos = 0;
+      while (true) {
+        x += DX[dir];
+        y += DY[dir];
+        if (fora(x, y)) return { livre: true, passos };
+        if (ocupado.has(chave(x, y))) return { livre: false, passos };
+        passos++;
+      }
+    }
+
+    const slotEm = (e, ponto) => ((ponto - e.giro) % POSICOES + POSICOES) % POSICOES;
+
+    function sair(e, v, vaga, eventos) {
+      eventos.push({ tipo: 'sai', id: v.id, vaga, dir: v.dir });
+      v.local = 'caminho';
+      v.vaga = vaga;
+      v.ticks = VIAGEM;
+      e.vagas[vaga] = v.id;
+    }
+
+    // O expresso sai sozinho assim que tem caminho e vaga (e não conta jogada)
+    function expressos(e, eventos) {
+      let mudou = true;
+      while (mudou) {
+        mudou = false;
+        for (const v of e.veiculos) {
+          if (v.local !== 'patio' || v.tipo !== 'expresso') continue;
+          const vaga = e.vagas.indexOf(-1);
+          if (vaga < 0) return;
+          if (!caminho(ocupadas(e, v.id), v).livre) continue;
+          sair(e, v, vaga, eventos);
+          e.parado = 0;
+          mudou = true;
+        }
+      }
+    }
+
+    // O toque num veículo do pátio
+    function jogar(e, id, eventos) {
+      const v = e.veiculos[id];
+      if (e.fim || v.local !== 'patio') return { ok: false, motivo: 'nada' };
+      const rota = caminho(ocupadas(e, id), v);
+      if (!rota.livre) return { ok: false, motivo: 'bloqueado', passos: rota.passos };
+      const vaga = e.vagas.indexOf(-1);
+      if (vaga < 0) return { ok: false, motivo: 'vagas' };
+      sair(e, v, vaga, eventos);
+      e.jogadas++;
+      e.parado = 0;
+      for (const o of e.veiculos) {
+        if (o.local !== 'patio') continue;
+        if (o.tipo === 'inverte') {
+          o.dir = (o.dir + 2) % 4;
+          eventos.push({ tipo: 'vira', id: o.id, graus: 180 });
+        } else if (o.tipo === 'gira') {
+          o.dir = (o.dir + 1) % 4;
+          eventos.push({ tipo: 'vira', id: o.id, graus: 90 });
+        }
+      }
+      expressos(e, eventos);
+      return { ok: true };
+    }
+
+    function temJogada(e) {
+      if (!e.vagas.includes(-1)) return false;
+      return e.veiculos.some(v => v.local === 'patio' && caminho(ocupadas(e, v.id), v).livre);
+    }
+
+    // Um tick: a esteira anda um lugar, os veículos chegam e partem, as vagas pegam as caixas
+    // da sua cor e as rampas põem caixas nos lugares vazios, uma rampa de cada vez
+    function passo(e, eventos) {
+      if (e.fim) return;
+      e.giro = (e.giro + 1) % POSICOES;
+      let algo = false;
+
+      for (const v of e.veiculos) {
+        if (v.local === 'caminho' && --v.ticks <= 0) {
+          v.local = 'vaga';
+          algo = true;
+          eventos.push({ tipo: 'chega', id: v.id });
+        } else if (v.local === 'partindo' && --v.ticks <= 0) {
+          v.local = 'saiu';
+          e.vagas[v.vaga] = -1;
+          algo = true;
+          eventos.push({ tipo: 'livre', id: v.id, vaga: v.vaga });
+        }
+      }
+
+      e.vagas.forEach((id, k) => {
+        if (id < 0) return;
+        const v = e.veiculos[id];
+        if (v.local !== 'vaga' || v.carga >= v.cap) return;
+        const slot = slotEm(e, e.pontosVagas[k]);
+        if (e.esteira[slot] !== v.cor) return;
+        e.esteira[slot] = -1;
+        v.carga++;
+        algo = true;
+        eventos.push({ tipo: 'pega', id, slot, carga: v.carga });
+        if (v.carga === v.cap) {
+          v.local = 'partindo';
+          v.ticks = PARTIDA;
+          eventos.push({ tipo: 'parte', id });
+        }
+      });
+
+      ENTRADAS.forEach((ponto, i) => {
+        const outra = 1 - i;
+        if (!e.filas[i].length || (e.filas[outra].length && e.vez !== i)) return;
+        const slot = slotEm(e, ponto);
+        if (e.esteira[slot] >= 0) return;
+        e.esteira[slot] = e.filas[i].shift();
+        e.vez = outra;
+        algo = true;
+        eventos.push({ tipo: 'entra', entrada: i, slot });
+      });
+
+      if (algo) expressos(e, eventos);
+      e.parado = algo ? 0 : e.parado + 1;
+
+      if (e.veiculos.every(v => v.local === 'saiu')) e.fim = 'venceu';
+      else if (e.parado > POSICOES && !e.veiculos.some(v => v.local === 'caminho' || v.local === 'partindo') && !temJogada(e))
+        e.fim = 'travou';
+    }
+
+    const clonar = objeto => JSON.parse(JSON.stringify(objeto));
+
+    // ============================================================== Fases
+    // Sorteio com semente: a mesma fase sai sempre igual
+    function aleatorio(semente) {
+      let a = semente >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const NOVIDADES = {
+      3: { tipo: 'inverte', texto: 'Novo: o veículo com o selo branco inverte a seta a cada jogada.' },
+      5: { tipo: 'gira', texto: 'Novo: o carro na plataforma amarela gira um quarto de volta a cada jogada.' },
+      7: { tipo: 'expresso', texto: 'Novo: o expresso (selo com raio) sai sozinho quando o caminho fica livre.' },
+    };
+
+    function configFase(n) {
+      return {
+        n,
+        cores: Math.min(3 + Math.floor((n - 1) / 2), 7),
+        veiculos: Math.min(6 + n, 18),
+        vagas: n <= 2 ? 5 : n <= 5 ? 4 : n <= 14 ? 3 : 2,
+        inverte: n >= 3 ? 0.15 : 0,
+        gira: n >= 5 ? 0.3 : 0,       // só entre os carros
+        expresso: n >= 7 ? 0.1 : 0,
+        mistura: 3,                   // quanto as caixas chegam fora da ordem de saída
+        novidade: NOVIDADES[n] || null,
+      };
+    }
+
+    // Monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o
+    // caminho dele tem que estar livre dos que já estão no pátio. Entre alguns sorteios, fica o
+    // que mais tranca os outros. Devolve os veículos na ordem de saída.
+    function montarPatio(sorte, alvo) {
+      const colocados = [];
+      const ocupado = new Set();
+      let falhas = 0;
+      while (colocados.length < alvo && falhas < 200) {
+        let melhor = null, melhorNota = -1;
+        for (let tentativa = 0; tentativa < 14; tentativa++) {
+          const r = sorte();
+          const tam = r < 0.25 ? 1 : r < 0.75 ? 2 : 3;
+          const horiz = tam > 1 && sorte() < 0.5;
+          const x = Math.floor(sorte() * (COLUNAS - (horiz ? tam : 1) + 1));
+          const y = Math.floor(sorte() * (LINHAS - (horiz ? 1 : tam) + 1));
+          const v = { tam, horiz, x, y, dir: 0 };
+          const minhas = celulas(v);
+          if (minhas.some(([cx, cy]) => ocupado.has(chave(cx, cy)))) continue;
+          const direcoes = tam === 1 ? [0, 1, 2, 3] : horiz ? [1, 3] : [0, 2];
+          const livres = direcoes.filter(dir => caminho(ocupado, v, dir).livre);
+          if (!livres.length) continue;
+          v.dir = livres[Math.floor(sorte() * livres.length)];
+          const meu = new Set(minhas.map(([cx, cy]) => chave(cx, cy)));
+          const nota = colocados.filter(o => !caminho(meu, o).livre).length + sorte() * 0.5;
+          if (nota > melhorNota) {
+            melhor = v;
+            melhorNota = nota;
+          }
+        }
+        if (!melhor) {
+          falhas++;
+          continue;
+        }
+        colocados.push(melhor);
+        for (const [cx, cy] of celulas(melhor)) ocupado.add(chave(cx, cy));
+      }
+      return colocados.reverse();
+    }
+
+    // Dá tipo, cor e direção inicial aos veículos e sorteia as caixas
+    function vestir(sorte, cfg, plano) {
+      const n = plano.length;
+      const todos = new Set();
+      for (const v of plano) for (const [x, y] of celulas(v)) todos.add(chave(x, y));
+      const semMim = v => {
+        const resto = new Set(todos);
+        for (const [x, y] of celulas(v)) resto.delete(chave(x, y));
+        return resto;
+      };
+      // O expresso só vale se começar trancado; se não, sairia antes de você jogar
+      const podeSer = {
+        gira: v => v.tam === 1,
+        inverte: () => true,
+        expresso: v => !caminho(semMim(v), v).livre,
+      };
+
+      for (const v of plano) {
+        v.tipo = 'normal';
+        if (podeSer.gira(v) && sorte() < cfg.gira) v.tipo = 'gira';
+        else if (sorte() < cfg.inverte) v.tipo = 'inverte';
+        else if (podeSer.expresso(v) && sorte() < cfg.expresso) v.tipo = 'expresso';
+      }
+      // Na fase que apresenta um tipo, ele aparece pelo menos uma vez
+      const novo = cfg.novidade?.tipo;
+      if (novo && !plano.some(v => v.tipo === novo)) {
+        const candidatos = plano.filter(v => v.tipo === 'normal' && podeSer[novo](v));
+        if (candidatos.length) candidatos[Math.floor(sorte() * candidatos.length)].tipo = novo;
+      }
+
+      // Quem muda de direção tem que estar virado certo na hora de sair: j jogadas antes
+      let j = 0;
+      for (const v of plano) {
+        if (v.tipo === 'inverte' && j % 2) v.dir = (v.dir + 2) % 4;
+        else if (v.tipo === 'gira') v.dir = ((v.dir - j) % 4 + 4) % 4;
+        if (v.tipo !== 'expresso') j++;
+      }
+
+      // Cores: todas aparecem
+      for (const v of plano) v.cor = Math.floor(sorte() * cfg.cores);
+      for (let cor = 0; cor < Math.min(cfg.cores, n); cor++) {
+        if (plano.some(v => v.cor === cor)) continue;
+        const contagem = c => plano.filter(v => v.cor === c).length;
+        const troca = plano.filter(v => contagem(v.cor) > 1);
+        troca[Math.floor(sorte() * troca.length)].cor = cor;
+      }
+
+      // As caixas chegam mais ou menos na ordem em que os veículos saem
+      const caixas = [];
+      plano.forEach(v => {
+        for (let i = 0; i < CAPACIDADE[v.tam]; i++) caixas.push({ cor: v.cor, ordem: caixas.length + sorte() * cfg.mistura });
+      });
+      caixas.sort((a, b) => a.ordem - b.ordem);
+      const cores = caixas.map(c => c.cor);
+
+      // A esteira já começa cheia; o resto se divide entre as rampas, uma de cada vez
+      const esteira = Array(POSICOES).fill(-1);
+      const iniciais = Math.min(POSICOES, cores.length);
+      const lugares = Array.from({ length: POSICOES }, (_, i) => i);
+      for (let i = lugares.length - 1; i > 0; i--) {
+        const k = Math.floor(sorte() * (i + 1));
+        [lugares[i], lugares[k]] = [lugares[k], lugares[i]];
+      }
+      for (let i = 0; i < iniciais; i++) esteira[lugares[i]] = cores[i];
+      const filas = [[], []];
+      cores.slice(iniciais).forEach((cor, i) => filas[i % 2].push(cor));
+
+      return {
+        n: cfg.n,
+        vagas: cfg.vagas,
+        esteira,
+        filas,
+        veiculos: plano.map((v, id) => ({
+          id, tam: v.tam, horiz: v.horiz, x: v.x, y: v.y, dir: v.dir, tipo: v.tipo, cor: v.cor,
+          cap: CAPACIDADE[v.tam],
+        })),
+      };
+    }
+
+    function estadoInicial(fase) {
+      return {
+        esteira: fase.esteira.slice(),
+        filas: fase.filas.map(fila => fila.slice()),
+        giro: 0,
+        vez: 0,
+        vagas: Array(fase.vagas).fill(-1),
+        pontosVagas: pontosDasVagas(fase.vagas),
+        veiculos: fase.veiculos.map(v => ({ ...v, local: 'patio', vaga: -1, carga: 0, ticks: 0 })),
+        jogadas: 0,
+        parado: 0,
+        fim: null,
+      };
+    }
+
+    // Joga a fase na ordem em que foi montada, tocando no próximo assim que houver vaga.
+    // Se assim ela termina, a fase tem solução.
+    function temSolucao(fase) {
+      const e = estadoInicial(fase);
+      const ordem = e.veiculos.filter(v => v.tipo !== 'expresso').map(v => v.id);
+      let i = 0;
+      for (let t = 0; t < 20000; t++) {
+        while (i < ordem.length && e.veiculos[ordem[i]].local !== 'patio') i++;
+        if (i < ordem.length && jogar(e, ordem[i], []).ok) i++;
+        passo(e, []);
+        if (e.fim) return e.fim === 'venceu';
+      }
+      return false;
+    }
+
+    function gerarFase(n) {
+      const cfg = configFase(n);
+      const sorte = aleatorio(n * 7919 + 104729);
+      let fase;
+      for (let tentativa = 0; tentativa < 60; tentativa++) {
+        fase = vestir(sorte, cfg, montarPatio(sorte, cfg.veiculos));
+        if (temSolucao(fase)) return fase;
+      }
+      return fase;
+    }
+    // ========================================================== Fim das regras
+
+    if (typeof document !== 'undefined') iniciarTela();
+
+    function iniciarTela() {
+      const $ = id => document.getElementById(id);
+      const NS = 'http://www.w3.org/2000/svg';
+      function el(nome, atributos = {}, pai) {
+        const no = document.createElementNS(NS, nome);
+        for (const [k, valor] of Object.entries(atributos)) no.setAttribute(k, valor);
+        if (pai) pai.appendChild(no);
+        return no;
+      }
+
+      const CORES = ['#f42541', '#2e95fa', '#21af2e', '#fff30f', '#8c36ee', '#ff9911', '#2bcfd2', '#fc89da'];
+      const NOMES_CORES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja', 'ciano', 'rosa'];
+
+      // Pátio e vagas, em unidades do SVG
+      const CELULA = 72;
+      const PX = (600 - COLUNAS * CELULA) / 2, PY = 445;
+      const ESTRADA = 34;
+      const E_CIMA = PY - ESTRADA / 2, E_BAIXO = PY + LINHAS * CELULA + ESTRADA / 2;
+      const E_ESQ = PX - ESTRADA / 2, E_DIR = PX + COLUNAS * CELULA + ESTRADA / 2;
+      const ESCALA_VAGA = 38;
+      const FRENTE_VAGA = 291;
+
+      const xDoPonto = ponto => pontoDaEsteira(ponto * PASSO).x;
+
+      // ------------------------------------------------------------- Estado
+      let numeroFase, fase, estado, historico;
+      let acumulado = 0;
+      let geracao = 0;          // muda a cada redesenho; animações antigas param de valer
+      const visuais = [];       // por veículo
+      const caixasSvg = [];     // por lugar da esteira
+      const corNaTela = [];
+      let filasSvg = [];
+
+      function ler(nome) {
+        try { return localStorage.getItem('correria.' + nome); } catch (e) { return null; }
+      }
+
+      function salvar(nome, valor) {
+        try { localStorage.setItem('correria.' + nome, valor); } catch (e) { }
+      }
+
+      let faseMaxima = Math.max(1, parseInt(ler('faseMaxima'), 10) || 1);
+
+      // ------------------------------------------------------------ Cenário
+      function desenharCenario() {
+        const c = $('camadaCenario');
+        c.replaceChildren();
+
+        // Estrada em volta do pátio e o pátio
+        el('rect', { x: E_ESQ, y: E_CIMA, width: E_DIR - E_ESQ, height: E_BAIXO - E_CIMA, rx: 14, class: 'estrada' }, c);
+        el('rect', { x: E_ESQ, y: E_CIMA, width: E_DIR - E_ESQ, height: E_BAIXO - E_CIMA, rx: 14, class: 'faixa' }, c);
+        el('rect', { x: PX, y: PY, width: COLUNAS * CELULA, height: LINHAS * CELULA, class: 'asfalto' }, c);
+        for (let i = 1; i < COLUNAS; i++)
+          el('line', { x1: PX + i * CELULA, y1: PY + 6, x2: PX + i * CELULA, y2: PY + LINHAS * CELULA - 6, class: 'linhaVaga' }, c);
+        for (let i = 1; i < LINHAS; i++)
+          el('line', { x1: PX + 6, y1: PY + i * CELULA, x2: PX + COLUNAS * CELULA - 6, y2: PY + i * CELULA, class: 'linhaVaga' }, c);
+
+        // Vagas de espera
+        for (const ponto of estado.pontosVagas) {
+          const x = xDoPonto(ponto);
+          el('rect', { x: x - 29, y: FRENTE_VAGA - 8, width: 58, height: 122, rx: 6, class: 'doca' }, c);
+        }
+
+        // Rampas
+        for (const ponto of ENTRADAS) {
+          const x = xDoPonto(ponto);
+          el('rect', { x: x - 20, y: 4, width: 40, height: CY - RAIO - 18, rx: 5, class: 'rampa' }, c);
+        }
+
+        // Esteira
+        const d = `M${ESQ} ${CY - RAIO}H${DIR}A${RAIO} ${RAIO} 0 0 1 ${DIR} ${CY + RAIO}H${ESQ}A${RAIO} ${RAIO} 0 0 1 ${ESQ} ${CY - RAIO}Z`;
+        el('path', { d, class: 'esteiraBorda' }, c);
+        el('path', { d, class: 'esteiraLona' }, c);
+        $('listras').setAttribute('d', d);
+
+        // O nome no meio da esteira, com o COR colorido
+        const logo = el('text', { x: CX, y: CY + 12, 'text-anchor': 'middle', class: 'logo' }, c);
+        ['C', 'O', 'R'].forEach((letra, i) => {
+          const t = el('tspan', { fill: CORES[i * 2] }, logo);
+          t.textContent = letra;
+        });
+        const resto = el('tspan', {}, logo);
+        resto.textContent = 'reria ';
+        const express = el('tspan', { class: 'express' }, logo);
+        express.textContent = 'Express';
+      }
+
+      function criarCaixa(pai) {
+        const g = el('g', { class: 'caixa' }, pai);
+        const dentro = el('g', {}, g);
+        el('rect', { x: -13, y: -13, width: 26, height: 26, rx: 3, class: 'papel' }, dentro);
+        el('rect', { x: -3, y: -13, width: 6, height: 26, class: 'fita' }, dentro);
+        return g;
+      }
+
+      function pintarCaixa(g, cor) {
+        g.style.setProperty('--cor', CORES[cor]);
+      }
+
+      function criarCaixasDaEsteira() {
+        const c = $('camadaCaixas');
+        c.replaceChildren();
+        caixasSvg.length = 0;
+        for (let j = 0; j < POSICOES; j++) {
+          caixasSvg.push(criarCaixa(c));
+          corNaTela[j] = null;
+        }
+      }
+
+      function atualizarEsteira(novas = []) {
+        for (let j = 0; j < POSICOES; j++) {
+          const cor = estado.esteira[j];
+          const g = caixasSvg[j];
+          if (cor !== corNaTela[j]) {
+            corNaTela[j] = cor;
+            g.style.display = cor < 0 ? 'none' : '';
+            if (cor >= 0) pintarCaixa(g, cor);
+          }
+          if (novas.includes(j)) {
+            const dentro = g.firstChild;
+            dentro.classList.remove('entrou');
+            void dentro.getBoundingClientRect();
+            dentro.classList.add('entrou');
+          }
+        }
+      }
+
+      function criarFilas() {
+        const c = $('camadaFilas');
+        c.replaceChildren();
+        filasSvg = ENTRADAS.map(ponto => {
+          const x = xDoPonto(ponto);
+          const caixas = [0, 1, 2].map(i => {
+            const g = criarCaixa(c);
+            g.setAttribute('transform', `translate(${x} ${CY - RAIO - 36 - i * 30})`);
+            return g;
+          });
+          const texto = el('text', { x: x + 26, y: 22, class: 'resto' }, c);
+          return { caixas, texto };
+        });
+      }
+
+      function atualizarFilas() {
+        estado.filas.forEach((fila, i) => {
+          const { caixas, texto } = filasSvg[i];
+          caixas.forEach((g, k) => {
+            g.style.display = k < fila.length ? '' : 'none';
+            if (k < fila.length) pintarCaixa(g, fila[k]);
+          });
+          texto.textContent = fila.length > 3 ? '+' + (fila.length - 3) : '';
+        });
+      }
+
+      // ----------------------------------------------------------- Veículos
+      // Desenhados virados para cima, em unidades de casa; a posição, o giro e a escala vêm do
+      // transform do grupo
+      function criarVeiculo(v) {
+        const g = el('g', { class: 'veiculo', tabindex: 0, role: 'button' });
+        g.style.setProperty('--cor', CORES[v.cor]);
+        const L = v.tam - 0.24, W = 0.7;
+        const cabine = v.tam === 1 ? 0.28 : 0.5;
+        el('rect', { x: -0.5, y: -v.tam / 2, width: 1, height: v.tam, class: 'alvo' }, g);
+        el('rect', { x: -W / 2 + 0.05, y: -L / 2 + 0.07, width: W, height: L, rx: 0.13, class: 'sombra' }, g);
+        el('rect', { x: -W / 2, y: -L / 2, width: W, height: L, rx: 0.13, class: 'lataria' }, g);
+        const vidroY = -L / 2 + 0.07, vidroH = cabine - 0.14;
+        el('rect', { x: -W / 2 + 0.08, y: vidroY, width: W - 0.16, height: vidroH, rx: 0.05, class: 'vidro' }, g);
+        const meio = vidroY + vidroH / 2;
+        el('path', { d: `M-0.12 ${meio + 0.05}L0 ${meio - 0.06}L0.12 ${meio + 0.05}`, class: 'seta' }, g);
+
+        const bauTopo = -L / 2 + cabine, bauBase = L / 2 - 0.06;
+        el('rect', { x: -W / 2 + 0.06, y: bauTopo, width: W - 0.12, height: bauBase - bauTopo, rx: 0.05, class: 'bau' }, g);
+        const linhas = v.cap / 2;
+        const altura = (bauBase - bauTopo) / linhas;
+        const lado = Math.min(0.25, altura - 0.04);
+        const cargas = [];
+        for (let i = 0; i < v.cap; i++) {
+          const cx = (i % 2 ? 1 : -1) * 0.15;
+          const cy = bauBase - (Math.floor(i / 2) + 0.5) * altura;
+          cargas.push(el('rect', { x: cx - lado / 2, y: cy - lado / 2, width: lado, height: lado, rx: 0.03, class: 'carga' }, g));
+        }
+
+        if (v.tipo === 'inverte' || v.tipo === 'expresso') {
+          const selo = el('g', { class: 'selo ' + v.tipo, transform: `translate(0 ${L / 2 - 0.02})` }, g);
+          el('circle', { r: 0.17 }, selo);
+          if (v.tipo === 'inverte') el('path', { d: 'M-0.05 0.1V-0.1L-0.1 -0.04M-0.05 -0.1 0 -0.04M0.05 -0.1V0.1L0 0.04M0.05 0.1 0.1 0.04' }, selo);
+          else el('path', { d: 'M0.03 -0.13-0.08 0.02H0.0L-0.03 0.13 0.08 -0.02H0Z' }, selo);
+        }
+
+        const nome = v.tipo === 'normal' ? NOME_TAMANHO[v.tam] : `${NOME_TAMANHO[v.tam]} (${v.tipo})`;
+        g.setAttribute('aria-label', `${nome} ${NOMES_CORES[v.cor]}`);
+        g.addEventListener('click', () => tocar(v.id));
+        g.addEventListener('keydown', evento => {
+          if (evento.key === 'Enter' || evento.key === ' ') {
+            evento.preventDefault();
+            tocar(v.id);
+          }
+        });
+        return { g, cargas, x: 0, y: 0, ang: 0, esc: 1, op: 1, anim: null, giratoria: null };
+      }
+
+      function centroNoPatio(v) {
+        const lista = celulas(v);
+        const x = lista.reduce((s, c) => s + c[0], 0) / lista.length;
+        const y = lista.reduce((s, c) => s + c[1], 0) / lista.length;
+        return { x: PX + (x + 0.5) * CELULA, y: PY + (y + 0.5) * CELULA };
+      }
+
+      function lugarNaVaga(v) {
+        return { x: xDoPonto(estado.pontosVagas[v.vaga]), y: FRENTE_VAGA + v.tam * ESCALA_VAGA / 2, ang: 0, esc: ESCALA_VAGA };
+      }
+
+      function aplicarVisual(vis) {
+        vis.g.setAttribute('transform', `translate(${vis.x.toFixed(1)} ${vis.y.toFixed(1)}) rotate(${vis.ang.toFixed(1)}) scale(${vis.esc.toFixed(2)})`);
+        vis.g.style.opacity = vis.op;
+      }
+
+      function porNoLugar(v, vis) {
+        if (v.local === 'patio') Object.assign(vis, centroNoPatio(v), { ang: v.dir * 90, esc: CELULA, op: 1 });
+        else if (v.local === 'caminho' || v.local === 'vaga' || v.local === 'partindo') Object.assign(vis, lugarNaVaga(v), { op: 1 });
+        vis.anim = null;
+        aplicarVisual(vis);
+      }
+
+      function atualizarCarga(v) {
+        visuais[v.id].cargas.forEach((r, i) => r.classList.toggle('cheia', i < v.carga));
+      }
+
+      function criarGiratoria(v) {
+        const { x, y } = centroNoPatio(v);
+        const g = el('g', { class: 'giratoria', transform: `translate(${x} ${y})` }, $('camadaGiratorias'));
+        el('circle', { r: CELULA * 0.46 }, g);
+        el('path', { d: 'M24 -18A30 30 0 0 1 30 2M30 2 34 -6M30 2 22 -2' }, g);
+        return g;
+      }
+
+      // ---------------------------------------------------------- Animações
+      // Cada animação é uma lista de pontos { x, y, ang, esc, op, ms }, percorridos em ordem
+      const suave = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+
+      function animar(vis, pontos, aoFim) {
+        const de = { x: vis.x, y: vis.y, ang: vis.ang, esc: vis.esc, op: vis.op };
+        vis.anim = { pontos: pontos.map(p => ({ ...de, ...p })), i: 0, de, inicio: performance.now(), aoFim };
+        // Por cima dos outros enquanto anda
+        $('camadaVeiculos').appendChild(vis.g);
+      }
+
+      function quadroDosVeiculos(agora) {
+        for (const vis of visuais) {
+          const anim = vis?.anim;
+          if (!anim) continue;
+          let alvo = anim.pontos[anim.i];
+          let t = (agora - anim.inicio) / alvo.ms;
+          while (t >= 1) {
+            anim.de = alvo;
+            anim.inicio += alvo.ms;
+            anim.i++;
+            if (anim.i >= anim.pontos.length) {
+              Object.assign(vis, { x: alvo.x, y: alvo.y, ang: alvo.ang, esc: alvo.esc, op: alvo.op });
+              vis.anim = null;
+              aplicarVisual(vis);
+              anim.aoFim?.();
+              break;
+            }
+            alvo = anim.pontos[anim.i];
+            t = (agora - anim.inicio) / alvo.ms;
+          }
+          if (!vis.anim) continue;
+          const k = suave(Math.max(0, t));
+          const de = anim.de;
+          for (const p of ['x', 'y', 'ang', 'esc', 'op']) vis[p] = de[p] + (alvo[p] - de[p]) * k;
+          aplicarVisual(vis);
+        }
+      }
+
+      // O ângulo mais perto do atual que aponta para o mesmo lado
+      const pertoDe = (atual, alvo) => alvo + 360 * Math.round((atual - alvo) / 360);
+      const rumo = (a, b) => Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI;
+
+      // Do pátio até a vaga, pela estrada em volta do pátio
+      function rotaAteAVaga(v, dir, vis) {
+        const inicio = { x: vis.x, y: vis.y };
+        const pontos = [];
+        let p;
+        if (dir === 0) p = { x: inicio.x, y: E_CIMA };
+        else if (dir === 2) p = { x: inicio.x, y: E_BAIXO };
+        else p = { x: dir === 1 ? E_DIR : E_ESQ, y: inicio.y };
+        pontos.push(p);
+        if (dir === 2) {
+          const lado = p.x < CX ? E_ESQ : E_DIR;
+          pontos.push({ x: lado, y: E_BAIXO }, { x: lado, y: E_CIMA });
+        } else if (dir !== 0) {
+          pontos.push({ x: p.x, y: E_CIMA });
+        }
+        const vaga = lugarNaVaga(v);
+        pontos.push({ x: vaga.x, y: E_CIMA }, vaga);
+
+        // Tempo de cada trecho proporcional ao tamanho, somando a duração da viagem
+        let anterior = inicio, total = 0;
+        const trechos = pontos.map(q => {
+          const d = Math.hypot(q.x - anterior.x, q.y - anterior.y);
+          anterior = q;
+          total += d;
+          return d;
+        });
+        const duracao = VIAGEM * TICK_MS - 20;
+        let ang = vis.ang;
+        anterior = inicio;
+        return pontos.map((q, i) => {
+          const ultimo = i === pontos.length - 1;
+          if (trechos[i] > 1) ang = pertoDe(ang, rumo(anterior, q));
+          if (ultimo) ang = pertoDe(ang, 0);
+          anterior = q;
+          return { x: q.x, y: q.y, ang, esc: i === 0 ? ESCALA_VAGA : q.esc || ESCALA_VAGA, ms: Math.max(30, duracao * trechos[i] / total) };
+        });
+      }
+
+      function bater(id, passos) {
+        const vis = visuais[id];
+        const v = estado.veiculos[id];
+        if (vis.anim) return;
+        const base = centroNoPatio(v);
+        const ang = pertoDe(vis.ang, v.dir * 90);
+        const d = (passos + 0.14) * CELULA;
+        animar(vis, [
+          { x: base.x + DX[v.dir] * d, y: base.y + DY[v.dir] * d, ang, ms: 90 + passos * 45 },
+          { x: base.x, y: base.y, ang, ms: 160 + passos * 45 },
+        ]);
+      }
+
+      function tremer(id) {
+        const vis = visuais[id];
+        if (vis.anim) return;
+        const v = estado.veiculos[id];
+        const { x, y } = centroNoPatio(v);
+        const ang = pertoDe(vis.ang, v.dir * 90);
+        animar(vis, [{ x: x - 5, y, ang, ms: 50 }, { x: x + 5, y, ang, ms: 70 }, { x: x - 3, y, ang, ms: 60 }, { x, y, ang, ms: 50 }]);
+      }
+
+      function voarCaixa(slot, v) {
+        const s = ((slot + estado.giro) % POSICOES) * PASSO;
+        const de = pontoDaEsteira(s);
+        const para = lugarNaVaga(v);
+        const g = criarCaixa($('camadaVoando'));
+        pintarCaixa(g, v.cor);
+        const minha = geracao;
+        const inicio = performance.now();
+        const ms = 200;
+        (function voar(agora) {
+          if (minha !== geracao) return g.remove();
+          const t = Math.min(1, (agora - inicio) / ms);
+          const k = suave(t);
+          const x = de.x + (para.x - de.x) * k, y = de.y + (para.y - de.y) * k;
+          g.setAttribute('transform', `translate(${x} ${y}) scale(${1 - 0.5 * k})`);
+          if (t < 1) requestAnimationFrame(voar);
+          else {
+            g.remove();
+            atualizarCarga(estado.veiculos[v.id]);
+          }
+        })(inicio);
+      }
+
+      // ----------------------------------------------------- Eventos do jogo
+      function tratar(eventos) {
+        const novas = [];
+        for (const ev of eventos) {
+          const v = estado.veiculos[ev.id];
+          const vis = visuais[ev.id];
+          if (ev.tipo === 'sai') {
+            vis.giratoria?.remove();
+            vis.giratoria = null;
+            animar(vis, rotaAteAVaga(v, ev.dir, vis));
+          } else if (ev.tipo === 'vira') {
+            // Parte de onde a animação anterior ia terminar, para dois giros seguidos somarem certo
+            const base = vis.anim ? vis.anim.pontos[vis.anim.pontos.length - 1].ang : vis.ang;
+            animar(vis, [{ ...centroNoPatio(v), ang: base + ev.graus, esc: CELULA, op: 1, ms: 260 }]);
+          } else if (ev.tipo === 'pega') {
+            voarCaixa(ev.slot, v);
+          } else if (ev.tipo === 'parte') {
+            const minha = geracao;
+            setTimeout(() => {
+              if (minha !== geracao) return;
+              animar(vis, [
+                { y: E_CIMA, ang: 180, ms: 180 },
+                { x: 640, y: E_CIMA, ang: 90, op: 0, ms: 420 },
+              ], () => vis.g.remove());
+            }, 220);
+          } else if (ev.tipo === 'entra') {
+            novas.push(ev.slot);
+          }
+        }
+        atualizarEsteira(novas);
+        if (eventos.some(ev => ev.tipo === 'entra')) atualizarFilas();
+      }
+
+      // ------------------------------------------------------------ Partida
+      function redesenhar() {
+        geracao++;
+        $('camadaVoando').replaceChildren();
+        $('camadaVeiculos').replaceChildren();
+        $('camadaGiratorias').replaceChildren();
+        visuais.length = 0;
+        for (const v of estado.veiculos) {
+          const vis = criarVeiculo(v);
+          visuais[v.id] = vis;
+          if (v.local === 'saiu') continue;
+          if (v.local === 'patio' && v.tipo === 'gira') vis.giratoria = criarGiratoria(v);
+          $('camadaVeiculos').appendChild(vis.g);
+          porNoLugar(v, vis);
+          atualizarCarga(v);
+        }
+        for (let j = 0; j < POSICOES; j++) corNaTela[j] = null;
+        atualizarEsteira();
+        atualizarFilas();
+        acumulado = 0;
+        atualizarPlacar();
+      }
+
+      function atualizarPlacar() {
+        $('jogadas').textContent = estado.jogadas;
+        $('desfazer').disabled = !historico.length;
+      }
+
+      function avisar(texto, acao, aoAgir) {
+        $('mensagem').textContent = texto;
+        $('acao').hidden = !acao;
+        if (acao) {
+          $('acao').textContent = acao;
+          $('acao').onclick = aoAgir;
+        }
+      }
+
+      let relogioAviso = null;
+      function avisarRapido(texto) {
+        if (estado.fim) return;
+        avisar(texto);
+        clearTimeout(relogioAviso);
+        relogioAviso = setTimeout(() => { if (!estado.fim) avisar(''); }, 1800);
+      }
+
+      function montarSeletor() {
+        const seletor = $('fase');
+        seletor.replaceChildren();
+        for (let n = 1; n <= faseMaxima; n++) {
+          const opcao = document.createElement('option');
+          opcao.value = n;
+          opcao.textContent = `Fase ${n}`;
+          seletor.appendChild(opcao);
+        }
+        seletor.value = numeroFase;
+      }
+
+      function comecar(n) {
+        numeroFase = n;
+        salvar('fase', n);
+        fase = gerarFase(n);
+        estado = estadoInicial(fase);
+        historico = [];
+        desenharCenario();
+        criarCaixasDaEsteira();
+        criarFilas();
+        redesenhar();
+        montarSeletor();
+        const novidade = configFase(n).novidade;
+        avisar(novidade ? novidade.texto : '');
+      }
+
+      function tocar(id) {
+        if (estado.fim) return;
+        const antes = clonar(estado);
+        const eventos = [];
+        const resultado = jogar(estado, id, eventos);
+        if (resultado.ok) {
+          historico.push(antes);
+          tratar(eventos);
+          atualizarPlacar();
+          if (!estado.fim) avisar('');
+        } else if (resultado.motivo === 'bloqueado') {
+          bater(id, resultado.passos);
+        } else if (resultado.motivo === 'vagas') {
+          tremer(id);
+          avisarRapido('Todas as vagas estão ocupadas.');
+        }
+      }
+
+      function fimDeJogo() {
+        if (estado.fim === 'venceu') {
+          const proxima = numeroFase + 1;
+          if (proxima > faseMaxima) {
+            faseMaxima = proxima;
+            salvar('faseMaxima', faseMaxima);
+          }
+          avisar(`Fase ${numeroFase} entregue em ${estado.jogadas} jogadas!`, 'Próxima fase', () => comecar(proxima));
+        } else {
+          avisar('Travou: nenhuma caixa da esteira serve nas vagas.', 'Desfazer', desfazer);
+        }
+        atualizarPlacar();
+      }
+
+      function desfazer() {
+        if (!historico.length) return;
+        estado = historico.pop();
+        redesenhar();
+        avisar('');
+      }
+
+      // --------------------------------------------------------------- Laço
+      let ultimo = null;
+      function quadro(agora) {
+        requestAnimationFrame(quadro);
+        const dt = ultimo === null ? 0 : Math.min(agora - ultimo, 100);
+        ultimo = agora;
+        if (!estado.fim && !$('dialogoRegras').open) {
+          acumulado += dt;
+          let ticks = 0;
+          while (acumulado >= TICK_MS && ticks++ < 3) {
+            acumulado -= TICK_MS;
+            const eventos = [];
+            passo(estado, eventos);
+            tratar(eventos);
+            if (estado.fim) {
+              acumulado = 0;
+              fimDeJogo();
+              break;
+            }
+          }
+        }
+        const fracao = estado.fim ? 0 : acumulado / TICK_MS;
+        for (let j = 0; j < POSICOES; j++) {
+          if (estado.esteira[j] < 0) continue;
+          const p = pontoDaEsteira((j + estado.giro + fracao) * PASSO);
+          caixasSvg[j].setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.ang.toFixed(1)})`);
+        }
+        $('listras').style.strokeDashoffset = -(estado.giro + fracao);
+        quadroDosVeiculos(agora);
+      }
+
+      // ------------------------------------------------------------- Botões
+      $('regras').addEventListener('click', () => $('dialogoRegras').showModal());
+      $('desfazer').addEventListener('click', desfazer);
+      $('reiniciar').addEventListener('click', () => {
+        estado = estadoInicial(fase);
+        historico = [];
+        redesenhar();
+        avisar('');
+      });
+      $('fase').addEventListener('change', evento => comecar(parseInt(evento.target.value, 10)));
+      document.addEventListener('keydown', evento => {
+        if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
+          evento.preventDefault();
+          desfazer();
+        }
+      });
+
+      // Tela cheia: o botão só aparece onde o navegador permite
+      function atualizarTelaCheia() {
+        const cheia = document.fullscreenElement !== null;
+        const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+        $('telaCheia').title = texto;
+        $('telaCheia').setAttribute('aria-label', texto);
+        $('iconeTela').setAttribute('d', cheia
+          ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+          : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+      }
+
+      if (document.fullscreenEnabled) {
+        atualizarTelaCheia();
+        $('telaCheia').hidden = false;
+        $('telaCheia').addEventListener('click', async () => {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+          } catch (e) { }
+        });
+        document.addEventListener('fullscreenchange', atualizarTelaCheia);
+      }
+
+      const salva = parseInt(ler('fase'), 10);
+      comecar(salva >= 1 && salva <= faseMaxima ? salva : faseMaxima);
+      requestAnimationFrame(quadro);
+    }
+  </script>
+</body>
+
+</html>

@@ -53,6 +53,10 @@ A sinuca de bar no modo par ou ímpar: um fica com as ímpares, o outro com as p
 Cinco botões e um goleiro para cada lado, num campo cercado por uma mureta. Puxe um botão como um estilingue, ou marque-o com um toque e puxe em qualquer parte da tela: o elástico cresce e passa do verde ao vermelho, e a linha pontilhada mostra até onde ele vai e em quem bate. Se o botão tocar na bola, você joga de novo, até 3 toques; bater primeiro no adversário é falta. O celular mostra só um pedaço do campo, do tamanho de uma jogada: arraste e aproxime com dois dedos para ver o resto. Durante a jogada, a vista acompanha a bola. A física é a da sinuca, adaptada para botões que deslizam e uma bola que rola, e dá sempre o mesmo resultado para a mesma jogada. Jogue a dois no mesmo aparelho, em dois celulares (cada um vê o próprio gol embaixo) ou contra o computador, nos níveis fácil, médio e difícil, até 3, 5 ou 10 gols. Quer saber como funciona? Está tudo [explicado aqui](futebolBotao/README.md).\
 ![Futebol de Botão](futebolBotao/futebolBotao.png)
 
+## CORreria Express - [correriaExpress.html](https://diogorbg.github.io/Projetos-Html/correriaExpress/correriaExpress.html)
+Hora do rush no galpão! As caixas coloridas rodam numa esteira de 29 lugares, que nunca para, e os veículos de entrega esperam num pátio apertado. Toque num veículo para ele sair na direção da seta e parar numa vaga ao lado da esteira, onde ele pega as caixas da sua cor e vai embora quando enche. Só que as vagas são poucas: encha todas com cores que não estão passando e a esteira trava. Com as fases, aparecem a van que inverte a seta a cada jogada, o carro na plataforma que gira e o expresso, que sai sozinho quando o caminho fica livre. Todas as fases têm solução, e dá para desfazer sem limite. Quer saber como funciona? Está tudo [explicado aqui](correriaExpress/README.md).\
+![CORreria Express](correriaExpress/correriaExpress.png)
+
 ## Por dentro
 
 Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além deles:
