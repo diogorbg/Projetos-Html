@@ -580,7 +580,7 @@
   <div id="palco">
     <svg id="jogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 990">
       <g id="camadaCenario"></g>
-      <path id="listras" pathLength="29" />
+      <path id="listras" />
       <g id="camadaFilas"></g>
       <g id="camadaCaixas"></g>
       <g id="camadaGaragens"></g>
@@ -618,7 +618,7 @@
 
     <h3>O pátio</h3>
     <p>Toque num veículo e ele sai na direção da seta, até a beira do pátio, e vai para uma <b>vaga</b> livre ao lado da esteira. Se tiver outro veículo no caminho, ele bate e volta para o lugar, sem custar nada.</p>
-    <p>O carro leva 4 caixas, a van leva 6 e o caminhão leva 10.</p>
+    <p>O carro leva 8 caixas, a van leva 12 e o caminhão leva 20.</p>
 
     <h3>As vagas</h3>
     <p>Quando passa na frente da vaga uma caixa da cor do veículo, ela entra nele. Cheio, ele vai embora e a vaga fica livre. Vence quem esvaziar o pátio.</p>
@@ -655,19 +655,32 @@
     // O carro na diagonal (diag) fica virado 45° depois da direção: 0 = cima e direita, 1 = baixo
     // e direita, 2 = baixo e esquerda, 3 = cima e esquerda
     const DDX = [1, 1, -1, -1], DDY = [-1, 1, 1, -1];
-    const CAPACIDADE = { 1: 4, 2: 6, 3: 10 };       // carro, van, caminhão
+    const CAPACIDADE = { 1: 8, 2: 12, 3: 20 };       // carro, van, caminhão
     const NOME_TAMANHO = { 1: 'carro', 2: 'van', 3: 'caminhão' };
 
-    // Geometria da esteira: um estádio (duas retas e duas meias-voltas), com 40 unidades por
-    // lugar. Anda no sentido do relógio, começando no canto de cima à esquerda.
-    const PASSO = 40;
+    // Geometria da esteira: um estádio (duas retas e duas meias-voltas), sempre do mesmo tamanho.
+    // Quanto menos lugares, mais espaço entre eles. Anda no sentido do relógio, começando no
+    // canto de cima à esquerda.
     const RAIO = 60;
-    const COMPRIMENTO = POSICOES * PASSO;
+    const COMPRIMENTO = 1160;
+    const PASSO = COMPRIMENTO / POSICOES;
     const RETA = (COMPRIMENTO - 2 * Math.PI * RAIO) / 2;   // cada reta
     const CX = 300, CY = 200;
     const ESQ = CX - RETA / 2, DIR = CX + RETA / 2;
     const INICIO_DE_BAIXO = RETA + Math.PI * RAIO;          // onde começa a reta de baixo
-    const ENTRADAS = [2, 7];                                 // lugares das rampas, na reta de cima
+    // Os lugares que caem numa reta, da primeira à última
+    function lugaresDaReta(inicio) {
+      const lista = [];
+      for (let p = Math.ceil(inicio / PASSO - 1e-9); p * PASSO <= inicio + RETA + 1e-9; p++) lista.push(p);
+      return lista;
+    }
+    const RETA_DE_CIMA = lugaresDaReta(0), RETA_DE_BAIXO = lugaresDaReta(INICIO_DE_BAIXO);
+    // As rampas ficam na reta de cima, dois lugares para dentro de cada ponta (um, se a reta for curta)
+    const RECUO = Math.min(2, Math.floor((RETA_DE_CIMA.length - 1) / 4));
+    const ENTRADAS = [RETA_DE_CIMA[RECUO], RETA_DE_CIMA[RETA_DE_CIMA.length - 1 - RECUO]];
+    // Lugares entre uma vaga e a próxima, para as docas (58 unidades) não se encostarem
+    const ESPACO_VAGAS = Math.ceil(70 / PASSO);
+    const MAX_VAGAS = Math.floor((RETA_DE_BAIXO.length - 1) / ESPACO_VAGAS) + 1;
 
     function pontoDaEsteira(s) {
       s = ((s % COMPRIMENTO) + COMPRIMENTO) % COMPRIMENTO;
@@ -684,11 +697,12 @@
       return { x: ESQ - RAIO * Math.sin(t), y: CY + RAIO * Math.cos(t), ang: 180 + t * 180 / Math.PI };
     }
 
-    // As vagas ficam na reta de baixo, uma a cada dois lugares da esteira, a da esquerda primeiro
+    // As vagas ficam no meio da reta de baixo, a da esquerda primeiro (na reta de baixo, a
+    // esteira anda para a esquerda, então a da esquerda é o lugar de número maior)
     function pontosDasVagas(quantas) {
-      const meio = 19;
-      const primeiro = meio + (quantas - 1);
-      return Array.from({ length: quantas }, (_, k) => primeiro - 2 * k);
+      const ocupa = (quantas - 1) * ESPACO_VAGAS;
+      const inicio = RETA_DE_BAIXO[0] + Math.floor((RETA_DE_BAIXO.length - 1 - ocupa) / 2);
+      return Array.from({ length: quantas }, (_, k) => inicio + ocupa - k * ESPACO_VAGAS);
     }
 
     const chave = (x, y) => x + y * COLUNAS;
@@ -900,55 +914,52 @@
       };
     }
 
+    // Cada fase traz uma cor nova ou um especial novo, e o aviso dela conta o que mudou.
+    // Só os especiais têm tipo: na fase que apresenta um, ele aparece pelo menos uma vez.
     const NOVIDADES = {
+      2: { texto: 'Nova cor: amarelo.' },
       3: { tipo: 'inverte', texto: 'Novo: o veículo com o selo branco inverte a seta a cada jogada.' },
+      4: { texto: 'Nova cor: roxo.' },
       5: { tipo: 'gira', texto: 'Novo: o carro na plataforma amarela gira um quarto de volta a cada jogada.' },
+      6: { texto: 'Nova cor: laranja.' },
       7: { tipo: 'expresso', texto: 'Novo: o expresso (selo com raio) sai sozinho quando o caminho fica livre.' },
+      8: { texto: 'Nova cor: ciano.' },
       9: { tipo: 'diagonal', texto: 'Novo: o carro na diagonal sai pela quina e raspa nas casas do lado.' },
+      10: { texto: 'Nova cor: rosa.' },
       11: { tipo: 'garagem', texto: 'Novo: a garagem solta um carro sempre que a frente dela fica livre. Os quadradinhos são as cores lá dentro.' },
-      13: { tipo: 'misterio', texto: 'Novo: o veículo cinza com "?" só mostra a cor quando o caminho dele fica livre.' },
-      15: { tipo: 'chave', texto: 'Novo: o veículo com cadeado só sai depois do veículo com a chave da mesma cor.' },
+      12: { tipo: 'misterio', texto: 'Novo: o veículo cinza com "?" só mostra a cor quando o caminho dele fica livre.' },
+      13: { tipo: 'chave', texto: 'Novo: o veículo com cadeado só sai depois do veículo com a chave da mesma cor.' },
     };
 
-    // Uma linha por fase, cada uma mais difícil que a anterior. Cada partida da fase é sorteada
-    // de novo, mas com esses números.
+    // Uma linha por fase. Cada fase acrescenta uma cor ou um especial à anterior, e nada mais:
+    // vagas, mistura e chance de cada especial ficam iguais. Os veículos aumentam junto com as
+    // cores, para cada cor ter uns dois. Cada partida da fase é sorteada de novo, com esses números.
     // inverte, gira, expresso e diagonal: chance de cada veículo ser desse tipo (gira e diagonal
     // só entre os carros).
     // garagens: quantas garagens o pátio tem (cada uma com 2 a 4 carros, que contam em veic).
-    // misterio: chance de cada veículo que começa bloqueado esconder a cor até o caminho ficar livre. Não muda a meta, que é
-    // medida por quem joga ao acaso, mas deixa a fase mais difícil para quem olha as cores.
+    // misterio: chance de cada veículo que começa bloqueado esconder a cor até o caminho ficar livre.
     // chaves: quantos pares de cadeado e chave (o trancado só sai depois de quem leva a chave).
-    // mistura: quanto as caixas chegam fora da ordem de saída.
+    // mistura: quantos lugares, na fila de caixas, cada caixa pode chegar fora da ordem de saída.
+    // Com 30, cada veículo na vaga fica em média 40% cheio, e quase sempre há 2 ou 3 vagas
+    // enchendo ao mesmo tempo.
     // meta: quantas vezes, em 100, quem toca nos veículos ao acaso venceria. O sorteio mede
     // algumas partidas candidatas e fica com a que chegar mais perto, para a dificuldade não
-    // variar muito de uma partida para outra.
+    // variar muito de uma partida para outra e para cada fase ficar um pouco mais difícil.
     const FASES = [
       //cores veic vagas inverte gira expresso diagonal garagens misterio chaves mistura meta
-      [3,  7, 5, 0,    0,    0,    0,    0, 0,    0, 3, 100],
-      [3,  8, 5, 0,    0,    0,    0,    0, 0,    0, 3, 100],
-      [4,  9, 4, 0.15, 0,    0,    0,    0, 0,    0, 3, 100],
-      [4, 10, 4, 0.15, 0,    0,    0,    0, 0,    0, 3,  96],
-      [5, 11, 4, 0.15, 0.3,  0,    0,    0, 0,    0, 3,  93],
-      [5, 12, 3, 0.15, 0.3,  0,    0,    0, 0,    0, 3,  90],
-      [5, 12, 3, 0.15, 0.3,  0.1,  0,    0, 0,    0, 3,  87],
-      [6, 13, 3, 0.15, 0.3,  0.1,  0,    0, 0,    0, 3,  84],
-      [6, 13, 3, 0.1,  0.2,  0.1,  0.35, 0, 0,    0, 3,  81],
-      [6, 14, 3, 0.15, 0.3,  0.1,  0.35, 0, 0,    0, 3,  78],
-      [6, 14, 3, 0.1,  0.2,  0.1,  0.3,  1, 0,    0, 3,  75],
-      [6, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 0,    0, 4,  73],
-      [6, 15, 3, 0.1,  0.2,  0.1,  0.3,  1, 0.25, 0, 4,  71],
-      [7, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 0, 4,  68],
-      [7, 15, 3, 0.1,  0.2,  0.1,  0.3,  1, 0.1,  1, 4,  66],
-      [7, 16, 3, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 1, 4,  64],
-      [7, 17, 3, 0.2,  0.3,  0.1,  0.4,  1, 0.2,  1, 4,  60],
-      [7, 18, 3, 0.2,  0.3,  0.15, 0.4,  2, 0.2,  1, 5,  56],
-      [6, 14, 2, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 1, 3,  52],
-      [6, 15, 2, 0.2,  0.3,  0.1,  0.4,  1, 0.2,  1, 3,  48],
-      [7, 15, 2, 0.2,  0.3,  0.1,  0.45, 1, 0.2,  1, 4,  44],
-      [7, 16, 2, 0.2,  0.3,  0.15, 0.45, 2, 0.2,  2, 4,  40],
-      [7, 17, 2, 0.25, 0.35, 0.15, 0.45, 2, 0.25, 2, 5,  36],
-      [8, 17, 2, 0.25, 0.35, 0.15, 0.5,  2, 0.25, 2, 5,  32],
-      [8, 18, 2, 0.25, 0.35, 0.15, 0.5,  2, 0.3,  2, 5,  28],
+      [3,  8, 4, 0,    0,   0,   0,    0, 0,   0, 30, 100],
+      [4,  9, 4, 0,    0,   0,   0,    0, 0,   0, 30,  96],
+      [4,  9, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  92],
+      [5, 10, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  88],
+      [5, 10, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  80],
+      [6, 12, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  76],
+      [6, 12, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  70],
+      [7, 13, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  62],
+      [7, 13, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  60],
+      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  50],
+      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 1, 0,   0, 30,  48],
+      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 0, 30,  46],
+      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 1, 30,  40],
     ];
     const TOTAL_FASES = FASES.length;
     const CANDIDATAS = 12;        // partidas sorteadas, no máximo, até uma chegar perto da meta
@@ -957,7 +968,7 @@
 
     function configFase(n) {
       const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta] = FASES[n - 1];
-      return { n, cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
+      return { n, cores, veiculos, vagas: Math.min(vagas, MAX_VAGAS), inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
     }
 
     // Monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o
@@ -1264,6 +1275,10 @@
       const FRENTE_VAGA = 291;
 
       const xDoPonto = ponto => pontoDaEsteira(ponto * PASSO).x;
+      // Na esteira, a caixa cresce um pouco quando os lugares são largos (cabem 34 unidades na lona)
+      const ESCALA_CAIXA = Math.min(1.3, Math.max(1, PASSO / 52));
+      // Listras da lona a cada 40 unidades, mais ou menos, para ela parecer andar
+      const LISTRAS = Math.max(1, Math.round(PASSO / 40));
 
       // ------------------------------------------------------------- Estado
       let numeroFase, fase, estado, historico;
@@ -1317,6 +1332,7 @@
         el('path', { d, class: 'esteiraBorda' }, c);
         el('path', { d, class: 'esteiraLona' }, c);
         $('listras').setAttribute('d', d);
+        $('listras').setAttribute('pathLength', POSICOES * LISTRAS);
 
         // O nome no meio da esteira, com o COR colorido
         const logo = el('text', { x: CX, y: CY + 12, 'text-anchor': 'middle', class: 'logo' }, c);
@@ -1414,13 +1430,16 @@
 
         const bauTopo = -L / 2 + cabine, bauBase = L / 2 - 0.06;
         el('rect', { x: -W / 2 + 0.06, y: bauTopo, width: W - 0.12, height: bauBase - bauTopo, rx: 0.05, class: 'bau' }, g);
-        const linhas = v.cap / 2;
+        // No carro, o baú é curto: as caixas vão em 4 colunas; nos outros, em 2
+        const colunas = v.tam === 1 ? 4 : 2;
+        const largura = (W - 0.12) / colunas;
+        const linhas = v.cap / colunas;
         const altura = (bauBase - bauTopo) / linhas;
-        const lado = Math.min(0.25, altura - 0.04);
+        const lado = Math.min(0.25, altura - 0.04, largura - 0.03);
         const cargas = [];
         for (let i = 0; i < v.cap; i++) {
-          const cx = (i % 2 ? 1 : -1) * 0.15;
-          const cy = bauBase - (Math.floor(i / 2) + 0.5) * altura;
+          const cx = colunas === 2 ? (i % 2 ? 1 : -1) * 0.15 : (i % colunas - (colunas - 1) / 2) * largura;
+          const cy = bauBase - (Math.floor(i / colunas) + 0.5) * altura;
           cargas.push(el('rect', { x: cx - lado / 2, y: cy - lado / 2, width: lado, height: lado, rx: 0.03, class: 'carga' }, g));
         }
 
@@ -1670,7 +1689,7 @@
           const t = Math.min(1, (agora - inicio) / ms);
           const k = suave(t);
           const x = de.x + (para.x - de.x) * k, y = de.y + (para.y - de.y) * k;
-          g.setAttribute('transform', `translate(${x} ${y}) scale(${1 - 0.5 * k})`);
+          g.setAttribute('transform', `translate(${x} ${y}) scale(${ESCALA_CAIXA - (ESCALA_CAIXA - 0.5) * k})`);
           if (t < 1) requestAnimationFrame(voar);
           else {
             g.remove();
@@ -1900,9 +1919,9 @@
         for (let j = 0; j < POSICOES; j++) {
           if (estado.esteira[j] < 0) continue;
           const p = pontoDaEsteira((j + estado.giro + fracao) * PASSO);
-          caixasSvg[j].setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.ang.toFixed(1)})`);
+          caixasSvg[j].setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.ang.toFixed(1)}) scale(${ESCALA_CAIXA})`);
         }
-        $('listras').style.strokeDashoffset = -(estado.giro + fracao);
+        $('listras').style.strokeDashoffset = -(estado.giro + fracao) * LISTRAS;
         quadroDosVeiculos(agora);
       }
 

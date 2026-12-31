@@ -14,11 +14,13 @@ Toque num veículo do pátio e ele sai na direção da seta, até a beira, e vai
 
 | Veículo | Tamanho | Caixas |
 | --- | --- | --- |
-| Carro | 1 casa | 4 |
-| Van | 2 casas | 6 |
-| Caminhão | 3 casas | 10 |
+| Carro | 1 casa | 8 |
+| Van | 2 casas | 12 |
+| Caminhão | 3 casas | 20 |
 
-Quando passa na frente da vaga uma caixa da cor do veículo, ela entra nele. Cheio, ele vai embora e libera a vaga. Vence quem esvaziar o pátio.
+Há sempre **4 vagas**. Quando passa na frente da vaga uma caixa da cor do veículo, ela entra nele. Cheio, ele vai embora e libera a vaga. Vence quem esvaziar o pátio.
+
+As caixas chegam bem misturadas: é normal um veículo esperar na vaga com só um terço ou metade da carga, enquanto as outras vagas também vão enchendo. O jogo é cuidar de várias vagas ao mesmo tempo.
 
 **Travou** quando todas as vagas estão ocupadas por cores que não estão na esteira e a esteira está cheia de outras cores: as rampas não têm onde pôr caixas, e nada mais muda. O jogo percebe isso depois de uma volta inteira da esteira sem nenhuma novidade e oferece desfazer.
 
@@ -42,20 +44,27 @@ Só conta como jogada o veículo que você toca e que sai do pátio. Bater não 
 
 Cada fase é um nível de dificuldade, como os tamanhos do Block Puzzle ou as cores do Ball Sort, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 25 fases. Cada uma junta mais mecânicas ou aperta algum número: mais cores, mais veículos, menos vagas, mais especiais ou caixas mais misturadas.
+São 13 fases. Cada uma acrescenta **uma cor nova ou um especial novo** à anterior, e nada mais muda: as 4 vagas, a esteira de 29 lugares e a mistura das caixas são as mesmas em todas. Os veículos aumentam junto com as cores, para cada cor ter uns dois.
 
-| Fases | Vagas | Cores | Veículos | Novidade |
-| --- | --- | --- | --- | --- |
-| 1 e 2 | 5 | 3 | 7 e 8 | |
-| 3 a 5 | 4 | 4 e 5 | 9 a 11 | Inverte (fase 3), gira (fase 5) |
-| 6 a 18 | 3 | 5 a 7 | 12 a 18 | Expresso (fase 7), na diagonal (fase 9), garagem (fase 11), misterioso (fase 13), cadeado e chave (fase 15) |
-| 19 a 25 | 2 | 6 a 8 | 14 a 18 | |
+| Fase | Novidade | Cores | Veículos |
+| --- | --- | --- | --- |
+| 1 | | 3 | 8 |
+| 2 | Amarelo | 4 | 9 |
+| 3 | Inverte | 4 | 9 |
+| 4 | Roxo | 5 | 10 |
+| 5 | Gira | 5 | 10 |
+| 6 | Laranja | 6 | 12 |
+| 7 | Expresso | 6 | 12 |
+| 8 | Ciano | 7 | 13 |
+| 9 | Na diagonal | 7 | 13 |
+| 10 | Rosa | 8 | 14 |
+| 11 | Garagem | 8 | 14 |
+| 12 | Misterioso | 8 | 14 |
+| 13 | Cadeado e chave | 8 | 14 |
 
-Da fase 11 em diante há uma garagem, e nas fases 18 e 22 a 25, duas. Os carros das garagens contam no total de veículos e nunca são misteriosos, porque a garagem já mostra as cores de dentro.
+Depois que aparece, cada especial continua nas fases seguintes, com a mesma chance. A garagem é uma só, e o par de cadeado e chave também. Os carros das garagens contam no total de veículos e nunca são misteriosos, porque a garagem já mostra as cores de dentro. Os carros da garagem, os expressos e os misteriosos nunca entram num par de cadeado e chave.
 
-Da fase 15 em diante há um par de cadeado e chave, e da 22 em diante, dois. Os carros da garagem, os expressos e os misteriosos nunca entram num par.
-
-Na fase que apresenta um especial, ele aparece em toda partida, e o aviso acima dos botões explica o que ele faz.
+Na fase que apresenta um especial, ele aparece em toda partida. O aviso acima dos botões conta a novidade da fase: a cor nova ou o que o especial faz.
 
 - **Desfazer:** volta para antes da última jogada, sem limite. No teclado, Ctrl+Z.
 - **Reiniciar:** começa a mesma partida de novo.
@@ -68,14 +77,14 @@ Tudo está em um único arquivo, [correriaExpress.html](correriaExpress.html), s
 
 As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É o mesmo código que o gerador usa para testar as fases.
 
-- **Esteira:** um array de 29 lugares (`esteira`), com a cor da caixa ou -1. A esteira não move as caixas no array: `giro` diz quanto ela já andou, e o lugar que está na frente de uma vaga ou rampa é `slotEm(estado, ponto)`.
+- **Esteira:** um array de `POSICOES` lugares (`esteira`, hoje 29), com a cor da caixa ou -1. A esteira não move as caixas no array: `giro` diz quanto ela já andou, e o lugar que está na frente de uma vaga ou rampa é `slotEm(estado, ponto)`.
 - **Tick:** `passo` anda a esteira um lugar (a cada 260 ms), faz os veículos chegarem e partirem, deixa cada vaga pegar uma caixa da sua cor e as rampas porem caixas nos lugares vazios. As rampas se revezam: com as duas filas cheias, as caixas entram na ordem em que foram sorteadas.
 - **Caminho:** `caminho` anda casa por casa da frente do veículo até a beira do pátio. O carro na diagonal anda uma casa para o lado e uma para cima ou para baixo de cada vez, e antes de cada passo confere também as duas casas que dividem a quina com ele.
 - **Garagem:** fica em `garagens`, com a fila dos carros que ainda estão dentro, e a casa dela entra em `ocupadas` como se fosse um veículo. Os carros guardados têm `local: 'garagem'`. `soltarGaragens` roda depois de cada saída do pátio e põe o próximo carro na frente da porta, se ela estiver livre.
 - **Misterioso:** `revelarMisteriosos` roda no fim de `expressos`, que vem depois de toda saída do pátio e de todo giro, e marca `revelado` em quem ficou com o caminho livre. Assim a cor sempre aparece antes de dar para tocar nele.
 - **Cadeado e chave:** cada veículo tem `cadeado` e `chave`, com o número do par ou -1, e o estado guarda `trancado`. `sair` abre o cadeado do par quando quem leva a chave deixa o pátio, e `jogar` recusa o trancado antes mesmo de conferir o caminho.
 - **Jogada:** `jogar` confere o caminho até a beira do pátio e se há vaga, manda o veículo e depois vira os especiais e solta os expressos que ficaram livres.
-- **Trava:** depois de 29 ticks sem nada acontecer, nenhum veículo a caminho e nenhuma jogada possível, nada mais vai mudar.
+- **Trava:** depois de uma volta da esteira (`POSICOES` ticks) sem nada acontecer, nenhum veículo a caminho e nenhuma jogada possível, nada mais vai mudar.
 
 ### Geração das fases
 
@@ -85,28 +94,30 @@ Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida, e N
 
 As garagens entram antes de tudo, porque ficam no pátio a partida inteira, e a casa na frente da porta fica reservada. De trás para a frente, o último carro da garagem é posto na frente da porta, e cada carro anterior toma o lugar dele mais tarde na montagem, se o caminho para fora estiver livre naquela hora. Na partida, isso é o mesmo que a garagem soltar um carro assim que o anterior sai.
 
-`vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. Para cada cadeado, `vestir` escolhe um trancado, de preferência um que comece com o caminho livre (assim é só o cadeado que o segura), e dá a chave a alguém que sai antes dele nessa ordem. As caixas são sorteadas mais ou menos na ordem de saída, com um pouco de mistura, e as 29 primeiras já começam na esteira.
+`vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. Para cada cadeado, `vestir` escolhe um trancado, de preferência um que comece com o caminho livre (assim é só o cadeado que o segura), e dá a chave a alguém que sai antes dele nessa ordem. As caixas são sorteadas mais ou menos na ordem de saída: cada uma pode andar até `mistura` lugares na fila, e as 29 primeiras já começam na esteira.
 
 `temSolucao` joga a fase nessa ordem, tocando no próximo veículo assim que há vaga, com as mesmas regras e ticks do jogo. Se não terminar, o gerador sorteia de novo.
 
 ### Dificuldade
 
-A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase todas as cores. Por isso a dificuldade vem de poucas vagas, muitas cores e muitas caixas (são 10 por caminhão), para que a esteira guarde só uma parte delas. A tabela `FASES` aumenta essas coisas aos poucos, junto com a chance de aparecerem especiais e a mistura das caixas.
+A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase todas as cores. As fases não mexem nas vagas nem na esteira: a dificuldade vem das cores e dos especiais que cada fase acrescenta.
 
-Mesmo com os números iguais, uma partida pode sair bem mais fácil que outra. Por isso cada fase tem uma `meta`: quantas vezes, em 100, venceria um robô que toca em veículos ao acaso (`medir`). `gerarFase` sorteia até 12 partidas com solução, mede cada uma com 30 jogos do robô e fica com a primeira que chegar a 8 pontos da meta, ou com a mais perto delas. A meta é 100 nas fases 1 a 3 e desce de 2 a 4 pontos por fase até 28 na fase 25.
+A carga dobrada (8, 12 e 20 caixas) e a `mistura` de 30 fazem as caixas de cada veículo chegarem espalhadas, misturadas com as de outros dois ou três. Medindo com um robô que olha as cores, um veículo na vaga fica em média uns 40% cheio, e quase sempre há 2 ou 3 vagas enchendo ao mesmo tempo. As partidas têm de 100 a 170 caixas e duram uns 30 a 50 segundos para quem joga rápido.
 
-Sorteando 15 partidas por fase, a média medida ficou a até 4 pontos da meta em todas as fases. Como cada partida é medida com só 30 jogos, uma partida sozinha pode ficar uns 10 pontos acima ou abaixo. Num computador, o sorteio leva no máximo uns 230 ms. Com o processador 4 vezes mais lento, para imitar um celular, levou de 160 a 920 ms na última fase.
+Mesmo com os números iguais, uma partida pode sair bem mais fácil que outra. Por isso cada fase tem uma `meta`: quantas vezes, em 100, venceria um robô que toca em veículos ao acaso (`medir`). `gerarFase` sorteia até 12 partidas com solução, mede cada uma com 30 jogos do robô e fica com a primeira que chegar a 8 pontos da meta, ou com a mais perto delas. A meta começa em 100 e desce até 40 na fase 13. Ela não depende só da novidade da fase: o sorteio escolhe, entre as partidas candidatas, a mais perto da meta, e assim cada fase fica um pouco mais difícil que a anterior.
 
-Escolher veículos com cores que estão na esteira ajuda bastante. O misterioso não muda a meta, porque o robô joga sem olhar as cores, mas atrapalha quem olha. Por isso a fase 13, que o apresenta, tem os outros números mais leves.
+Sorteando 12 partidas por fase (e medindo cada uma de novo com 60 jogos), a média ficou a até 8 pontos da meta. Como cada partida é medida com só 30 jogos no sorteio, uma partida sozinha pode ficar uns 10 pontos acima ou abaixo. No Node, num computador, o sorteio levou no máximo uns 170 ms (fase 13).
+
+Escolher veículos com cores que estão na esteira ajuda bastante: o robô que olha as cores vence de 80 a 100% das partidas em todas as fases. O misterioso não muda a meta, porque o robô ao acaso joga sem olhar as cores, mas atrapalha quem olha.
 
 ### O que dá para ajustar
 
 | Onde | O que muda |
 | --- | --- |
-| `POSICOES` | Lugares da esteira (a esteira se ajusta ao tamanho) |
+| `POSICOES` | Lugares da esteira. O desenho fica do mesmo tamanho e os lugares se espaçam; rampas e vagas se ajustam, e cabem no máximo `MAX_VAGAS` vagas na reta de baixo (5 com 29 lugares) |
 | `TICK_MS` | Velocidade da esteira |
 | `VIAGEM`, `PARTIDA` | Ticks para chegar à vaga e para liberar a vaga |
 | `CAPACIDADE` | Caixas de cada tamanho de veículo |
 | `FASES` | Uma linha por fase: cores, veículos, vagas, chance de cada especial, número de garagens, chance de misterioso, pares de cadeado e chave, mistura e meta |
 | `CANDIDATAS`, `TOLERANCIA`, `PARTIDAS_MEDIDAS` | Quanto o sorteio se esforça para chegar perto da meta (mais esforço, sorteio mais lento) |
-| `NOVIDADES` | Em que fase cada especial aparece e o aviso dele |
+| `NOVIDADES` | O aviso de cada fase e, nas que apresentam um especial, qual é (para garantir que ele apareça) |
