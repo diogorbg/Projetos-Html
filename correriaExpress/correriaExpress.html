@@ -264,6 +264,29 @@
       display: inline;
     }
 
+    /* Cadeado e chave: um emblema escuro com o desenho na cor do par */
+    .emblema circle {
+      fill: #263238;
+      stroke: var(--par);
+      stroke-width: 0.035;
+    }
+
+    .emblema path {
+      fill: none;
+      stroke: var(--par);
+      stroke-width: 0.035;
+      stroke-linecap: round;
+    }
+
+    .emblema rect {
+      fill: var(--par);
+    }
+
+    .emblema.abrindo {
+      transition: opacity 0.3s;
+      opacity: 0;
+    }
+
     .selo circle {
       stroke: rgba(0, 0, 0, 0.5);
       stroke-width: 0.025;
@@ -608,6 +631,7 @@
       <li><b>Expresso</b> (selo amarelo com raio): ninguém precisa tocar nele. Assim que o caminho dele fica livre e há uma vaga, ele sai sozinho, e isso não conta como jogada.</li>
       <li><b>Garagem</b> (prédio cinza com porta amarela): guarda alguns carros. Sempre que a casa na frente da porta fica livre, sai o próximo, virado para fora. Os quadradinhos em cima mostram as cores que ainda estão lá dentro, a do próximo primeiro. A garagem não sai do lugar.</li>
       <li><b>Misterioso</b> (cinza, com "?"): esconde a cor enquanto está bloqueado. A cor aparece assim que o caminho dele fica livre, e não some mais.</li>
+      <li><b>Trancado</b> (cadeado): só sai depois que deixar o pátio o veículo com a chave da mesma cor. Aí a chave voa até o cadeado e ele abre. Tocar nele trancado não custa nada.</li>
       <li><b>Na diagonal</b> (carro virado de lado): sai na diagonal, passando pelas quinas das casas. Ao passar por uma quina, ele raspa nas duas casas do lado, então um veículo em qualquer uma delas também o bloqueia.</li>
     </ul>
     <p>Só conta como jogada o veículo que você toca e que sai do pátio. Bater não conta.</p>
@@ -727,12 +751,19 @@
 
     const slotEm = (e, ponto) => ((ponto - e.giro) % POSICOES + POSICOES) % POSICOES;
 
+    // Quem leva a chave abre o cadeado do par dela assim que deixa o pátio
     function sair(e, v, vaga, eventos) {
       eventos.push({ tipo: 'sai', id: v.id, vaga, dir: v.dir });
       v.local = 'caminho';
       v.vaga = vaga;
       v.ticks = VIAGEM;
       e.vagas[vaga] = v.id;
+      if (v.chave < 0) return;
+      for (const o of e.veiculos) {
+        if (!o.trancado || o.cadeado !== v.chave) continue;
+        o.trancado = false;
+        eventos.push({ tipo: 'abre', id: o.id, de: v.id });
+      }
     }
 
     // O expresso sai sozinho assim que tem caminho e vaga (e não conta jogada)
@@ -770,6 +801,7 @@
     function jogar(e, id, eventos) {
       const v = e.veiculos[id];
       if (e.fim || v.local !== 'patio') return { ok: false, motivo: 'nada' };
+      if (v.trancado) return { ok: false, motivo: 'trancado' };
       const rota = caminho(ocupadas(e, id), v);
       if (!rota.livre) return { ok: false, motivo: 'bloqueado', passos: rota.passos };
       const vaga = e.vagas.indexOf(-1);
@@ -794,7 +826,7 @@
 
     function temJogada(e) {
       if (!e.vagas.includes(-1)) return false;
-      return e.veiculos.some(v => v.local === 'patio' && caminho(ocupadas(e, v.id), v).livre);
+      return e.veiculos.some(v => v.local === 'patio' && !v.trancado && caminho(ocupadas(e, v.id), v).livre);
     }
 
     // Um tick: a esteira anda um lugar, os veículos chegam e partem, as vagas pegam as caixas
@@ -875,6 +907,7 @@
       9: { tipo: 'diagonal', texto: 'Novo: o carro na diagonal sai pela quina e raspa nas casas do lado.' },
       11: { tipo: 'garagem', texto: 'Novo: a garagem solta um carro sempre que a frente dela fica livre. Os quadradinhos são as cores lá dentro.' },
       13: { tipo: 'misterio', texto: 'Novo: o veículo cinza com "?" só mostra a cor quando o caminho dele fica livre.' },
+      15: { tipo: 'chave', texto: 'Novo: o veículo com cadeado só sai depois do veículo com a chave da mesma cor.' },
     };
 
     // Uma linha por fase, cada uma mais difícil que a anterior. Cada partida da fase é sorteada
@@ -884,36 +917,38 @@
     // garagens: quantas garagens o pátio tem (cada uma com 2 a 4 carros, que contam em veic).
     // misterio: chance de cada veículo que começa bloqueado esconder a cor até o caminho ficar livre. Não muda a meta, que é
     // medida por quem joga ao acaso, mas deixa a fase mais difícil para quem olha as cores.
+    // chaves: quantos pares de cadeado e chave (o trancado só sai depois de quem leva a chave).
     // mistura: quanto as caixas chegam fora da ordem de saída.
     // meta: quantas vezes, em 100, quem toca nos veículos ao acaso venceria. O sorteio mede
     // algumas partidas candidatas e fica com a que chegar mais perto, para a dificuldade não
     // variar muito de uma partida para outra.
     const FASES = [
-      //cores veic vagas inverte gira expresso diagonal garagens misterio mistura meta
-      [3,  7, 5, 0,    0,    0,    0,    0, 0,    3, 100],
-      [3,  8, 5, 0,    0,    0,    0,    0, 0,    3, 100],
-      [4,  9, 4, 0.15, 0,    0,    0,    0, 0,    3, 100],
-      [4, 10, 4, 0.15, 0,    0,    0,    0, 0,    3,  96],
-      [5, 11, 4, 0.15, 0.3,  0,    0,    0, 0,    3,  93],
-      [5, 12, 3, 0.15, 0.3,  0,    0,    0, 0,    3,  90],
-      [5, 12, 3, 0.15, 0.3,  0.1,  0,    0, 0,    3,  87],
-      [6, 13, 3, 0.15, 0.3,  0.1,  0,    0, 0,    3,  84],
-      [6, 13, 3, 0.1,  0.2,  0.1,  0.35, 0, 0,    3,  81],
-      [6, 14, 3, 0.15, 0.3,  0.1,  0.35, 0, 0,    3,  78],
-      [6, 14, 3, 0.1,  0.2,  0.1,  0.3,  1, 0,    3,  75],
-      [6, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 0,    4,  73],
-      [6, 15, 3, 0.1,  0.2,  0.1,  0.3,  1, 0.25, 4,  71],
-      [7, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 4,  68],
-      [7, 16, 3, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 4,  64],
-      [7, 17, 3, 0.2,  0.3,  0.1,  0.4,  1, 0.2,  4,  60],
-      [7, 18, 3, 0.2,  0.3,  0.15, 0.4,  2, 0.2,  5,  56],
-      [6, 14, 2, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 3,  52],
-      [6, 15, 2, 0.2,  0.3,  0.1,  0.4,  1, 0.2,  3,  48],
-      [7, 15, 2, 0.2,  0.3,  0.1,  0.45, 1, 0.2,  4,  44],
-      [7, 16, 2, 0.2,  0.3,  0.15, 0.45, 2, 0.2,  4,  40],
-      [7, 17, 2, 0.25, 0.35, 0.15, 0.45, 2, 0.25, 5,  36],
-      [8, 17, 2, 0.25, 0.35, 0.15, 0.5,  2, 0.25, 5,  32],
-      [8, 18, 2, 0.25, 0.35, 0.15, 0.5,  2, 0.3,  5,  28],
+      //cores veic vagas inverte gira expresso diagonal garagens misterio chaves mistura meta
+      [3,  7, 5, 0,    0,    0,    0,    0, 0,    0, 3, 100],
+      [3,  8, 5, 0,    0,    0,    0,    0, 0,    0, 3, 100],
+      [4,  9, 4, 0.15, 0,    0,    0,    0, 0,    0, 3, 100],
+      [4, 10, 4, 0.15, 0,    0,    0,    0, 0,    0, 3,  96],
+      [5, 11, 4, 0.15, 0.3,  0,    0,    0, 0,    0, 3,  93],
+      [5, 12, 3, 0.15, 0.3,  0,    0,    0, 0,    0, 3,  90],
+      [5, 12, 3, 0.15, 0.3,  0.1,  0,    0, 0,    0, 3,  87],
+      [6, 13, 3, 0.15, 0.3,  0.1,  0,    0, 0,    0, 3,  84],
+      [6, 13, 3, 0.1,  0.2,  0.1,  0.35, 0, 0,    0, 3,  81],
+      [6, 14, 3, 0.15, 0.3,  0.1,  0.35, 0, 0,    0, 3,  78],
+      [6, 14, 3, 0.1,  0.2,  0.1,  0.3,  1, 0,    0, 3,  75],
+      [6, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 0,    0, 4,  73],
+      [6, 15, 3, 0.1,  0.2,  0.1,  0.3,  1, 0.25, 0, 4,  71],
+      [7, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 0, 4,  68],
+      [7, 15, 3, 0.1,  0.2,  0.1,  0.3,  1, 0.1,  1, 4,  66],
+      [7, 16, 3, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 1, 4,  64],
+      [7, 17, 3, 0.2,  0.3,  0.1,  0.4,  1, 0.2,  1, 4,  60],
+      [7, 18, 3, 0.2,  0.3,  0.15, 0.4,  2, 0.2,  1, 5,  56],
+      [6, 14, 2, 0.15, 0.3,  0.1,  0.4,  1, 0.15, 1, 3,  52],
+      [6, 15, 2, 0.2,  0.3,  0.1,  0.4,  1, 0.2,  1, 3,  48],
+      [7, 15, 2, 0.2,  0.3,  0.1,  0.45, 1, 0.2,  1, 4,  44],
+      [7, 16, 2, 0.2,  0.3,  0.15, 0.45, 2, 0.2,  2, 4,  40],
+      [7, 17, 2, 0.25, 0.35, 0.15, 0.45, 2, 0.25, 2, 5,  36],
+      [8, 17, 2, 0.25, 0.35, 0.15, 0.5,  2, 0.25, 2, 5,  32],
+      [8, 18, 2, 0.25, 0.35, 0.15, 0.5,  2, 0.3,  2, 5,  28],
     ];
     const TOTAL_FASES = FASES.length;
     const CANDIDATAS = 12;        // partidas sorteadas, no máximo, até uma chegar perto da meta
@@ -921,8 +956,8 @@
     const PARTIDAS_MEDIDAS = 30;  // partidas ao acaso para medir cada candidata
 
     function configFase(n) {
-      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, mistura, meta] = FASES[n - 1];
-      return { n, cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
+      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta] = FASES[n - 1];
+      return { n, cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
     }
 
     // Monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o
@@ -1058,6 +1093,22 @@
         podeEsconder[Math.floor(sorte() * podeEsconder.length)].misterio = true;
       }
 
+      // Cadeados: quem leva a chave tem que sair antes do trancado. De preferência, o trancado
+      // começa com o caminho livre, para ser só o cadeado que o segura. Fora dos pares ficam os
+      // carros da garagem, os expressos (que sairiam sozinhos) e os misteriosos (o "?" fica
+      // onde vai o cadeado ou a chave).
+      const semPar = v => v.garagem === undefined && !v.misterio && v.cadeado === undefined && v.chave === undefined;
+      for (let par = 0; par < cfg.chaves; par++) {
+        const podeTrancar = plano.filter((v, i) => i > 0 && semPar(v) && v.tipo !== 'expresso' && plano.slice(0, i).some(semPar));
+        if (!podeTrancar.length) break;
+        const livres = podeTrancar.filter(v => caminho(semMim(v), v).livre);
+        const lista = livres.length ? livres : podeTrancar;
+        const trancado = lista[Math.floor(sorte() * lista.length)];
+        const donos = plano.slice(0, plano.indexOf(trancado)).filter(semPar);
+        trancado.cadeado = par;
+        donos[Math.floor(sorte() * donos.length)].chave = par;
+      }
+
       // Cores: todas aparecem
       for (const v of plano) v.cor = Math.floor(sorte() * cfg.cores);
       for (let cor = 0; cor < Math.min(cfg.cores, n); cor++) {
@@ -1095,6 +1146,7 @@
         veiculos: plano.map((v, id) => ({
           id, tam: v.tam, horiz: v.horiz, diag: v.diag, x: v.x, y: v.y, dir: v.dir, tipo: v.tipo, cor: v.cor,
           cap: CAPACIDADE[v.tam], garagem: v.garagem ?? -1, misterio: !!v.misterio,
+          cadeado: v.cadeado ?? -1, chave: v.chave ?? -1,
         })),
         // A fila de cada garagem, na ordem em que os carros saem
         garagens: garagens.map((g, gi) => ({ ...g, fila: plano.flatMap((v, id) => v.garagem === gi ? [id] : []) })),
@@ -1112,7 +1164,7 @@
         // O primeiro carro de cada garagem já começa na frente da porta
         veiculos: fase.veiculos.map(v => ({
           ...v, local: v.garagem >= 0 && fase.garagens[v.garagem].fila[0] !== v.id ? 'garagem' : 'patio',
-          vaga: -1, carga: 0, ticks: 0,
+          vaga: -1, carga: 0, ticks: 0, trancado: v.cadeado >= 0,
         })),
         garagens: fase.garagens.map(g => ({ ...g, fila: g.fila.slice(1) })),
         jogadas: 0,
@@ -1164,6 +1216,7 @@
       const sorte = aleatorio(semente);
       const novo = cfg.novidade?.tipo;
       const temNovo = fase => !novo || (novo === 'garagem' ? fase.garagens.length > 0 :
+        novo === 'chave' ? fase.veiculos.some(v => v.cadeado >= 0) :
         fase.veiculos.some(v => novo === 'diagonal' ? v.diag : novo === 'misterio' ? v.misterio : v.tipo === novo));
       let melhor = null, medidas = 0, fase;
       for (let tentativa = 0; tentativa < 200 && medidas < CANDIDATAS; tentativa++) {
@@ -1195,6 +1248,10 @@
 
       const CORES = ['#f42541', '#2e95fa', '#21af2e', '#fff30f', '#8c36ee', '#ff9911', '#2bcfd2', '#fc89da'];
       const COR_MISTERIO = '#8d939c';
+      // Cores dos pares de cadeado e chave
+      const ESCALA_EMBLEMA = 1.3;
+      const PARES = ['#ffc83d', '#dfe6ee', '#e8894a'];
+      const NOMES_PARES = ['dourada', 'prateada', 'cor de cobre'];
       const NOMES_CORES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja', 'ciano', 'rosa'];
 
       // Pátio e vagas, em unidades do SVG
@@ -1371,6 +1428,21 @@
         const interroga = el('text', { x: 0, y: (bauTopo + bauBase) / 2, 'font-size': v.tam === 1 ? 0.42 : 0.6, class: 'interroga' }, g);
         interroga.textContent = '?';
 
+        // Cadeado ou chave, no mesmo lugar do "?" (um veículo nunca tem os dois)
+        const emPe = [interroga];
+        const centroBau = (bauTopo + bauBase) / 2;
+        let cadeado = null, chaveSvg = null;
+        const emblema = (par, desenho) => {
+          const e = el('g', { class: 'emblema', 'data-y': centroBau }, g);
+          e.style.setProperty('--par', PARES[par]);
+          el('circle', { r: 0.19 }, e);
+          desenho(e);
+          emPe.push(e);
+          return e;
+        };
+        if (v.trancado) cadeado = emblema(v.cadeado, desenharCadeado);
+        if (v.chave >= 0 && v.local === 'patio') chaveSvg = emblema(v.chave, desenharChave);
+
         if (v.tipo === 'inverte' || v.tipo === 'expresso') {
           const selo = el('g', { class: 'selo ' + v.tipo, transform: `translate(0 ${L / 2 - 0.02})` }, g);
           el('circle', { r: 0.17 }, selo);
@@ -1379,7 +1451,9 @@
         }
 
         const nome = v.tipo === 'normal' ? NOME_TAMANHO[v.tam] : `${NOME_TAMANHO[v.tam]} (${v.tipo})`;
-        const rotulo = cor => `${nome} ${cor}${v.diag ? ', na diagonal' : ''}`;
+        const extra = (v.trancado ? `, trancado, abre com a chave ${NOMES_PARES[v.cadeado]}` : '') +
+          (chaveSvg ? `, com a chave ${NOMES_PARES[v.chave]}` : '');
+        const rotulo = cor => `${nome} ${cor}${v.diag ? ', na diagonal' : ''}${extra}`;
         g.setAttribute('aria-label', rotulo(NOMES_CORES[v.cor]));
         // A cor fica escondida enquanto o misterioso está no pátio
         const revelar = () => {
@@ -1399,7 +1473,18 @@
             tocar(v.id);
           }
         });
-        return { g, cargas, revelar, interroga, x: 0, y: 0, ang: 0, esc: 1, op: 1, anim: null, giratoria: null };
+        return { g, cargas, revelar, interroga, emPe, cadeado, chaveSvg, x: 0, y: 0, ang: 0, esc: 1, op: 1, anim: null, giratoria: null };
+      }
+
+      // Desenhos dentro do emblema, em unidades de casa
+      function desenharCadeado(pai) {
+        el('path', { d: 'M-0.055 -0.02V-0.06A0.055 0.055 0 0 1 0.055 -0.06V-0.02' }, pai);
+        el('rect', { x: -0.085, y: -0.025, width: 0.17, height: 0.13, rx: 0.02 }, pai);
+      }
+
+      function desenharChave(pai) {
+        el('circle', { cx: -0.065, cy: 0, r: 0.045, class: 'argola' }, pai);
+        el('path', { d: 'M-0.02 0H0.12M0.075 0V0.05M0.105 0V0.04' }, pai);
       }
 
       const anguloNoPatio = v => v.dir * 90 + (v.diag ? 45 : 0);
@@ -1417,9 +1502,11 @@
 
       function aplicarVisual(vis) {
         vis.g.setAttribute('transform', `translate(${vis.x.toFixed(1)} ${vis.y.toFixed(1)}) rotate(${vis.ang.toFixed(1)}) scale(${vis.esc.toFixed(2)})`);
-        // O "?" gira ao contrário do veículo, para ficar sempre em pé
-        if (vis.g.classList.contains('misterio')) {
-          vis.interroga.setAttribute('transform', `rotate(${(-vis.ang).toFixed(1)} 0 ${vis.interroga.getAttribute('y')})`);
+        // O "?", o cadeado e a chave giram ao contrário do veículo, para ficar sempre em pé
+        const ang = (-vis.ang).toFixed(1);
+        for (const e of vis.emPe) {
+          if (e === vis.interroga) e.setAttribute('transform', `rotate(${ang} 0 ${e.getAttribute('y')})`);
+          else e.setAttribute('transform', `translate(0 ${e.dataset.y}) rotate(${ang}) scale(${ESCALA_EMBLEMA})`);
         }
         vis.g.style.opacity = vis.op;
       }
@@ -1592,6 +1679,37 @@
         })(inicio);
       }
 
+      // A chave sai do veículo que deixa o pátio e voa até o cadeado, que some
+      function voarChave(deId, paraId) {
+        const de = visuais[deId], para = visuais[paraId];
+        const dono = estado.veiculos[deId];
+        de.chaveSvg?.remove();
+        de.emPe = de.emPe.filter(e => e !== de.chaveSvg);
+        de.chaveSvg = null;
+        const inicio = { x: de.x, y: de.y };
+        const fim = centroNoPatio(estado.veiculos[paraId]);
+        const g = el('g', { class: 'emblema' }, $('camadaVoando'));
+        g.style.setProperty('--par', PARES[dono.chave]);
+        el('circle', { r: 0.19 }, g);
+        desenharChave(g);
+        const minha = geracao;
+        const t0 = performance.now(), ms = 420;
+        (function voar(agora) {
+          if (minha !== geracao) return g.remove();
+          const t = Math.min(1, (agora - t0) / ms);
+          const k = suave(t);
+          const x = inicio.x + (fim.x - inicio.x) * k, y = inicio.y + (fim.y - inicio.y) * k - Math.sin(t * Math.PI) * 40;
+          g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${CELULA * ESCALA_EMBLEMA})`);
+          if (t < 1) return requestAnimationFrame(voar);
+          g.remove();
+          para.cadeado?.classList.add('abrindo');
+          const cadeado = para.cadeado;
+          setTimeout(() => cadeado?.remove(), 320);
+          para.emPe = para.emPe.filter(e => e !== cadeado);
+          para.cadeado = null;
+        })(t0);
+      }
+
       // ----------------------------------------------------- Eventos do jogo
       function tratar(eventos) {
         const novas = [];
@@ -1600,6 +1718,8 @@
           const vis = visuais[ev.id];
           if (ev.tipo === 'revela') {
             vis.revelar();
+          } else if (ev.tipo === 'abre') {
+            voarChave(ev.de, ev.id);
           } else if (ev.tipo === 'sai') {
             vis.giratoria?.remove();
             vis.giratoria = null;
@@ -1720,6 +1840,9 @@
           if (!estado.fim) avisar('');
         } else if (resultado.motivo === 'bloqueado') {
           bater(id, resultado.passos);
+        } else if (resultado.motivo === 'trancado') {
+          tremer(id);
+          avisarRapido(`Trancado: antes, tire do pátio o veículo com a chave ${NOMES_PARES[estado.veiculos[id].cadeado]}.`);
         } else if (resultado.motivo === 'vagas') {
           tremer(id);
           avisarRapido('Todas as vagas estão ocupadas.');
