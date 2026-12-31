@@ -57,6 +57,10 @@ Cinco botões e um goleiro para cada lado, num campo cercado por uma mureta. Pux
 Hora do rush no galpão! As caixas coloridas rodam numa esteira de 29 lugares, que nunca para, e os veículos de entrega esperam num pátio apertado. Toque num veículo para ele sair na direção da seta e parar numa vaga ao lado da esteira, onde ele pega as caixas da sua cor e vai embora quando enche. Só que as vagas são poucas: encha todas com cores que não estão passando e a esteira trava. Com as fases, aparecem a van que inverte a seta a cada jogada, o carro na plataforma que gira, o expresso, que sai sozinho quando o caminho fica livre, o carro na diagonal, que raspa nas quinas, a garagem, que solta um carro novo cada vez que a porta fica livre, o misterioso, que só mostra a cor quando o caminho dele fica livre, e o trancado, que só sai depois do veículo com a chave da mesma cor. Todas as fases têm solução, e dá para desfazer sem limite. Quer saber como funciona? Está tudo [explicado aqui](correriaExpress/README.md).\
 ![CORreria Express](correriaExpress/correriaExpress.png)
 
+## 2048 - [jogo2048.html](https://diogorbg.github.io/Projetos-Html/jogo2048/jogo2048.html)
+Aquele vício de deslizar números: todas as peças escorregam para o lado que você escolher, e duas iguais que se encontram viram uma só, com o dobro do valor. A cada jogada nasce um 2 (ou um 4) numa casa vazia, e a partida acaba quando o tabuleiro trava. Além do clássico 4×4 até 2048, tem o 3×3 apertado até 256 e os tabuleiros 5×5 e 6×6 para quem quer ir longe. Deslize o dedo ou use as setas. Dá para desfazer, mas aí a partida não vale recorde, e o jogo guarda tudo para você continuar depois. Quer saber como funciona? Está tudo [explicado aqui](jogo2048/README.md).\
+![2048](jogo2048/jogo2048.png)
+
 ## Por dentro
 
 Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além deles:

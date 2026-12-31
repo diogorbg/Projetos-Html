@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-31.2';
+const VERSAO = '2026-12-31.3';
 
 const JOGOS = [
   {
@@ -90,6 +90,12 @@ const JOGOS = [
     nome: 'CORreria Express',
     pagina: 'correriaExpress/correriaExpress.html',
     descricao: 'Tire os veículos do pátio e carregue cada um com as caixas da sua cor, que rodam na esteira.',
+    arquivos: [],
+  },
+  {
+    nome: '2048',
+    pagina: 'jogo2048/jogo2048.html',
+    descricao: 'Deslize e junte os números iguais até chegar a 2048. De 3×3 a 6×6.',
     arquivos: [],
   },
 ];

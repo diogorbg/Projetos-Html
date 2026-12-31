@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>2048</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da
+       janela e só corrige ao entrar e sair da tela cheia */
+    body {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6em;
+    }
+
+    /* O título é o seletor de tamanho */
+    #modo {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      /* Sem a aparência nativa, porque o Safari ignora as cores; a seta é a imagem de fundo */
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #modo option {
+      color: white;
+      background-color: #282828;
+    }
+
+    #placar b {
+      color: white;
+    }
+
+    /* O "+N" que sobe ao lado dos pontos a cada junção */
+    #ganho {
+      position: absolute;
+      margin-left: 4px;
+      font-weight: bold;
+      color: #ffc107;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    /* O palco fica com todo o espaço que sobra; o tabuleiro é o maior quadrado que cabe
+       nele. Deslizar vale no palco inteiro, não só no tabuleiro, e sem rolar a página */
+    #palco {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #tabuleiro {
+      position: relative;
+      border-radius: 8px;
+      background-color: #282828;
+      outline: none;
+    }
+
+    #tabuleiro:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 3px;
+    }
+
+    .casa,
+    .peca {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    .casa {
+      background-color: #424242;
+    }
+
+    /* A peça anda só com transform, sem redesenhar o resto */
+    .peca {
+      transition: transform 100ms ease-in-out;
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .face {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+      border-radius: inherit;
+    }
+
+    .peca.nova .face {
+      animation: aparecer 160ms ease-out;
+    }
+
+    .peca.juntou .face {
+      animation: pulsar 180ms ease-in-out;
+    }
+
+    @keyframes aparecer {
+      from {
+        transform: scale(0);
+      }
+    }
+
+    @keyframes pulsar {
+      50% {
+        transform: scale(1.18);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .peca {
+        transition: none;
+      }
+
+      .peca.nova .face,
+      .peca.juntou .face {
+        animation: none;
+      }
+    }
+
+    /* Altura fixa, para o tabuleiro não mudar de tamanho quando o texto muda */
+    #aviso {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Botões só com ícone: o nome fica no title (aparece ao parar o mouse) e no aria-label */
+    #botoes .icone {
+      width: 56px;
+      padding: 0;
+    }
+
+    .icone svg {
+      display: block;
+      margin: auto;
+    }
+
+    #botoes button,
+    #acao {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #modo:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+    }
+
+    /* Celular em pé: os botões ocupam a largura toda */
+    @media (max-width: 640px) {
+      #botoes .icone {
+        flex: 1 1 44px;
+      }
+
+      #botoes #novo {
+        flex: 1 1 auto;
+        padding: 0 12px;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #acao {
+        max-width: 50%;
+        padding: 0 12px;
+      }
+    }
+
+    /* Celular deitado: tabuleiro à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      header {
+        column-gap: 12px;
+      }
+
+      #telaCheia {
+        height: 36px;
+        margin: -4px 0;
+        background: none;
+      }
+
+      #aviso {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      #botoes .icone {
+        flex: 1 1 44px;
+      }
+
+      #botoes #novo {
+        flex: 1 1 auto;
+        padding: 0 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1><select id="modo" aria-label="Tamanho do tabuleiro"></select></h1>
+    <div id="placar">Pontos: <b id="pontos"></b><span id="ganho" aria-hidden="true"></span> &nbsp; Recorde: <b id="recorde"></b></div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="palco">
+    <div id="tabuleiro" role="img" tabindex="0">
+      <div id="casas"></div>
+      <div id="pecas"></div>
+    </div>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="desfazer" class="icone" title="Desfazer" aria-label="Desfazer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+    </button>
+    <button id="novo">Novo jogo</button>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------ Regras
+    // O tabuleiro é uma grade n×n; cada casa tem uma peça ou null. Uma peça é { id, v }: o
+    // id acompanha a peça enquanto ela anda, para a animação saber qual elemento mover.
+    // Numa jogada, todas as peças escorregam para um lado. Duas peças iguais que se
+    // encontram viram uma só, com o dobro do valor, e esse valor entra nos pontos. Cada
+    // peça só se junta uma vez por jogada, e quem está mais perto da parede junta primeiro
+    // (2 2 2 para a direita dá _ 2 4). Depois de cada jogada que mexeu em algo, nasce uma
+    // peça numa casa vazia: 2 em 90% das vezes, 4 nas outras. Acaba quando não há casa
+    // vazia nem duas peças iguais lado a lado.
+    const MODOS = [
+      { id: '3', n: 3, meta: 256 },
+      { id: '4', n: 4, meta: 2048 },
+      { id: '5', n: 5, meta: 4096 },
+      { id: '6', n: 6, meta: 8192 },
+    ];
+    const MODO_INICIAL = '4';
+    const nomeDoModo = m => `${m.n}×${m.n}: até ${m.meta}`;
+
+    const DIRECOES = {
+      cima: [-1, 0],
+      baixo: [1, 0],
+      esquerda: [0, -1],
+      direita: [0, 1],
+    };
+
+    let proximoId = 1;
+    const novaPeca = v => ({ id: proximoId++, v });
+    const gradeVazia = n => Array.from({ length: n }, () => Array(n).fill(null));
+
+    // Escorrega tudo para um lado. Devolve a grade nova (com peças novas para as que se
+    // juntaram, cada uma lembrando de quais veio, em "de"), os pontos e se algo mexeu.
+    function mover(grade, [dl, dc]) {
+      const n = grade.length;
+      const nova = gradeVazia(n);
+      let ganho = 0;
+      let mexeu = false;
+      for (let linha = 0; linha < n; linha++) {
+        // As casas desta fila, da parede de destino para trás
+        const casas = [];
+        for (let k = 0; k < n; k++) {
+          const l = dl === 0 ? linha : dl > 0 ? n - 1 - k : k;
+          const c = dc === 0 ? linha : dc > 0 ? n - 1 - k : k;
+          casas.push([l, c]);
+        }
+        let livre = 0;        // próxima casa a ocupar
+        let aberta = null;    // a última peça posta, enquanto ainda pode se juntar
+        for (const [l, c] of casas) {
+          const peca = grade[l][c];
+          if (!peca) continue;
+          if (aberta && aberta.v === peca.v) {
+            const [al, ac] = casas[livre - 1];
+            const junta = novaPeca(peca.v * 2);
+            junta.de = [aberta.id, peca.id];
+            nova[al][ac] = junta;
+            ganho += junta.v;
+            aberta = null;
+            mexeu = true;
+          } else {
+            const [al, ac] = casas[livre++];
+            aberta = { id: peca.id, v: peca.v };
+            nova[al][ac] = aberta;
+            if (al !== l || ac !== c) mexeu = true;
+          }
+        }
+      }
+      return { grade: nova, ganho, mexeu };
+    }
+
+    function casasVazias(grade) {
+      const vazias = [];
+      grade.forEach((linha, l) => linha.forEach((peca, c) => { if (!peca) vazias.push([l, c]); }));
+      return vazias;
+    }
+
+    function nascerPeca(grade) {
+      const vazias = casasVazias(grade);
+      if (!vazias.length) return;
+      const [l, c] = vazias[Math.floor(Math.random() * vazias.length)];
+      const peca = novaPeca(Math.random() < 0.9 ? 2 : 4);
+      peca.nasceu = true;
+      grade[l][c] = peca;
+    }
+
+    function temJogada(grade) {
+      const n = grade.length;
+      for (let l = 0; l < n; l++) for (let c = 0; c < n; c++) {
+        const v = grade[l][c]?.v;
+        if (!v) return true;
+        if (c + 1 < n && grade[l][c + 1]?.v === v) return true;
+        if (l + 1 < n && grade[l + 1][c]?.v === v) return true;
+      }
+      return false;
+    }
+
+    const maiorPeca = grade => Math.max(0, ...grade.flat().map(peca => peca ? peca.v : 0));
+
+    // Para guardar e desfazer basta saber os valores
+    const valoresDe = grade => grade.map(linha => linha.map(peca => peca ? peca.v : 0));
+    const gradeDe = valores => valores.map(linha => linha.map(v => v ? novaPeca(v) : null));
+
+    // ---------------------------------------------------------- Estado do jogo
+    const MAXIMO_DESFAZER = 200;
+    const $ = id => document.getElementById(id);
+
+    let modo;
+    let grade;
+    let pontos;
+    let historico;        // { valores, pontos } antes de cada jogada, para desfazer
+    let usouDesfazer;     // partida com desfazer não conta para o recorde
+    let chegou;           // já chegou à meta nesta partida (o aviso só aparece uma vez)
+    let recordeAntes;     // o recorde de quando a partida começou, para saber se bateu
+
+    // O armazenamento pode falhar em modo privado; nesse caso o jogo segue sem ele
+    function ler(nome) {
+      try {
+        return localStorage.getItem('jogo2048.' + nome);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvar(nome, valor) {
+      try {
+        localStorage.setItem('jogo2048.' + nome, valor);
+      } catch (e) { }
+    }
+
+    const lerRecorde = () => Number(ler('recorde.' + modo.id)) || 0;
+
+    // Cada tamanho guarda a sua partida, para continuar de onde parou
+    function guardarPartida() {
+      salvar('partida.' + modo.id, JSON.stringify({
+        valores: valoresDe(grade), pontos, historico: historico.slice(-MAXIMO_DESFAZER),
+        usouDesfazer, chegou, recordeAntes,
+      }));
+    }
+
+    function carregarPartida() {
+      try {
+        const p = JSON.parse(ler('partida.' + modo.id));
+        if (!p || p.valores.length !== modo.n || p.valores.some(linha => linha.length !== modo.n)) return false;
+        grade = gradeDe(p.valores);
+        pontos = p.pontos || 0;
+        historico = Array.isArray(p.historico) ? p.historico : [];
+        usouDesfazer = !!p.usouDesfazer;
+        chegou = !!p.chegou;
+        recordeAntes = p.recordeAntes || 0;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ------------------------------------------------------------- Desenho
+    // As peças são <div> numa camada por cima das casas e andam só com transform. Uma
+    // jogada animada: as peças deslizam (as que se juntam vão as duas para a mesma casa) e,
+    // quando chegam, as duplas somem, a peça somada pulsa e a nova peça aparece.
+    const DURACAO = 100;   // o mesmo tempo da transição em .peca
+
+    const CORES = {
+      2: ['#e0e0e0', '#303030'],
+      4: ['#b2dfdb', '#00413a'],
+      8: ['#4fc3f7', '#01303f'],
+      16: ['#1e88e5', '#ffffff'],
+      32: ['#7e57c2', '#ffffff'],
+      64: ['#d81b60', '#ffffff'],
+      128: ['#f4511e', '#ffffff'],
+      256: ['#fb8c00', '#ffffff'],
+      512: ['#fdd835', '#3e2f00'],
+      1024: ['#9ccc65', '#1b3a00'],
+      2048: ['#43a047', '#ffffff'],
+      4096: ['#00897b', '#ffffff'],
+      8192: ['#5e35b1', '#ffffff'],
+      16384: ['#283593', '#ffffff'],
+    };
+    const COR_ALEM = ['#1a1a1a', '#ffd54f'];
+    const TAMANHO_DA_FONTE = [0, 0.55, 0.5, 0.42, 0.34, 0.28, 0.24];
+
+    let medidas = null;              // { celula, folga }
+    const elementos = new Map();     // id da peça → <div>
+    let pendente = null;             // { relogio, fim } da jogada que ainda está animando
+
+    const posicao = (l, c) => {
+      const { celula, folga } = medidas;
+      return `translate(${folga + c * (celula + folga)}px, ${folga + l * (celula + folga)}px)`;
+    };
+
+    function pintar(el, v) {
+      const [fundo, texto] = CORES[v] || COR_ALEM;
+      const face = el.firstChild;
+      face.textContent = v;
+      face.style.backgroundColor = fundo;
+      face.style.color = texto;
+      face.style.fontSize = medidas.celula * TAMANHO_DA_FONTE[Math.min(String(v).length, 6)] + 'px';
+      // A partir da meta, a peça brilha
+      face.style.boxShadow = v >= modo.meta ? `0 0 ${medidas.celula * 0.18}px ${fundo}` : '';
+    }
+
+    function criarElemento(peca, l, c, classe) {
+      const el = document.createElement('div');
+      el.className = 'peca' + (classe ? ' ' + classe : '');
+      el.style.width = el.style.height = medidas.celula + 'px';
+      el.style.borderRadius = medidas.celula * 0.1 + 'px';
+      el.append(document.createElement('div'));
+      el.firstChild.className = 'face';
+      el.style.transform = posicao(l, c);
+      el.lugar = [l, c];
+      el.valor = peca.v;
+      pintar(el, peca.v);
+      elementos.set(peca.id, el);
+      $('pecas').append(el);
+      return el;
+    }
+
+    function calcularLayout() {
+      const { width, height } = $('palco').getBoundingClientRect();
+      if (!modo || !width || !height) return;
+      const n = modo.n;
+      const lado = Math.floor(Math.min(width, height, 640));
+      const folga = lado * 0.12 / n;
+      const celula = (lado - folga * (n + 1)) / n;
+      medidas = { celula, folga };
+
+      const tabuleiro = $('tabuleiro');
+      tabuleiro.style.width = tabuleiro.style.height = lado + 'px';
+      tabuleiro.style.borderRadius = folga * 1.5 + 'px';
+      const casas = [];
+      for (let l = 0; l < n; l++) for (let c = 0; c < n; c++) {
+        const casa = document.createElement('div');
+        casa.className = 'casa';
+        casa.style.width = casa.style.height = celula + 'px';
+        casa.style.borderRadius = celula * 0.1 + 'px';
+        casa.style.transform = posicao(l, c);
+        casas.push(casa);
+      }
+      $('casas').replaceChildren(...casas);
+      if (grade) desenharTudo();
+    }
+
+    // Sem animação: depois de desfazer, carregar ou mudar o tamanho da tela
+    function desenharTudo(classeDasNovas) {
+      terminarAnimacao();
+      if (!medidas) return;
+      elementos.clear();
+      $('pecas').replaceChildren();
+      grade.forEach((linha, l) => linha.forEach((peca, c) => {
+        if (peca) criarElemento(peca, l, c, classeDasNovas);
+      }));
+      descreverTabuleiro();
+    }
+
+    function terminarAnimacao() {
+      if (!pendente) return;
+      clearTimeout(pendente.relogio);
+      const { fim } = pendente;
+      pendente = null;
+      fim();
+    }
+
+    function animarJogada() {
+      terminarAnimacao();
+      if (!medidas) return;
+      const somem = [];
+      const surgem = [];
+      grade.forEach((linha, l) => linha.forEach((peca, c) => {
+        if (!peca) return;
+        if (peca.de) {
+          for (const id of peca.de) {
+            const el = elementos.get(id);
+            if (el) el.style.transform = posicao(l, c);
+            somem.push(id);
+          }
+          surgem.push([peca, l, c, 'juntou']);
+          delete peca.de;
+        } else if (peca.nasceu) {
+          surgem.push([peca, l, c, 'nova']);
+          delete peca.nasceu;
+        } else {
+          const el = elementos.get(peca.id);
+          if (el) {
+            el.style.transform = posicao(l, c);
+            el.lugar = [l, c];
+          }
+        }
+      }));
+      // Quando as peças chegam, as duplas dão lugar à peça somada, e a nova aparece
+      pendente = {
+        fim() {
+          for (const id of somem) {
+            elementos.get(id)?.remove();
+            elementos.delete(id);
+          }
+          for (const [peca, l, c, classe] of surgem) criarElemento(peca, l, c, classe);
+        },
+      };
+      pendente.relogio = setTimeout(terminarAnimacao, semAnimacao() ? 0 : DURACAO);
+      descreverTabuleiro();
+    }
+
+    const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Para leitores de tela: o tabuleiro lido linha por linha
+    function descreverTabuleiro() {
+      $('tabuleiro').setAttribute('aria-label', 'Tabuleiro. ' + grade.map((linha, l) =>
+        `Linha ${l + 1}: ` + linha.map(peca => peca ? peca.v : 'vazio').join(', ')).join('. ') + '.');
+    }
+
+    function mostrarGanho(ganho) {
+      const el = $('ganho');
+      el.textContent = '+' + ganho;
+      el.getAnimations().forEach(a => a.cancel());
+      if (semAnimacao()) return;
+      el.animate([
+        { opacity: 1, transform: 'translateY(0)' },
+        { opacity: 0, transform: 'translateY(-18px)' },
+      ], { duration: 600, easing: 'ease-out' });
+    }
+
+    function atualizarPlacar() {
+      $('pontos').textContent = pontos;
+      $('recorde').textContent = lerRecorde();
+      $('desfazer').disabled = !historico.length;
+    }
+
+    // ---------------------------------------------------------------- Avisos
+    function avisar(texto, textoAcao, acao) {
+      $('mensagem').textContent = texto;
+      $('acao').hidden = !acao;
+      $('acao').textContent = textoAcao || '';
+      $('acao').onclick = acao || null;
+    }
+
+    const acabou = () => !temJogada(grade);
+
+    function avisarSituacao() {
+      if (acabou()) {
+        const bateu = !usouDesfazer && pontos > recordeAntes && pontos > 0;
+        avisar(`Fim de jogo: ${pontos} pontos.` + (bateu ? ' Novo recorde!' : ''), 'Novo jogo', novoJogo);
+      } else if (!historico.length && !pontos) {
+        avisar(`Deslize para juntar os números iguais. Chegue a ${modo.meta}!`);
+      } else {
+        avisar('');
+      }
+    }
+
+    // ---------------------------------------------------------------- Jogadas
+    function jogar(direcao) {
+      if (acabou()) return;
+      const resultado = mover(grade, DIRECOES[direcao]);
+      if (!resultado.mexeu) return;
+      historico.push({ valores: valoresDe(grade), pontos });
+      if (historico.length > MAXIMO_DESFAZER) historico.shift();
+      grade = resultado.grade;
+      nascerPeca(grade);
+      if (resultado.ganho) {
+        pontos += resultado.ganho;
+        mostrarGanho(resultado.ganho);
+        if (!usouDesfazer && pontos > lerRecorde()) salvar('recorde.' + modo.id, pontos);
+      }
+      animarJogada();
+      if (!chegou && maiorPeca(grade) >= modo.meta) {
+        chegou = true;
+        avisar(`Você chegou a ${modo.meta}! Continue para ir ainda mais longe.`);
+      } else {
+        avisarSituacao();
+      }
+      atualizarPlacar();
+      guardarPartida();
+    }
+
+    // Desfazer tira a partida do recorde; na primeira vez o jogo pergunta antes
+    function pedirDesfazer() {
+      if (!historico.length) return;
+      if (usouDesfazer || pontos === 0) return desfazer();
+      avisar('Desfazendo, esta partida não conta mais para o recorde.', 'Desfazer mesmo', () => {
+        usouDesfazer = true;
+        desfazer();
+      });
+    }
+
+    function desfazer() {
+      const anterior = historico.pop();
+      if (!anterior) return;
+      grade = gradeDe(anterior.valores);
+      pontos = anterior.pontos;
+      desenharTudo();
+      avisarSituacao();
+      atualizarPlacar();
+      guardarPartida();
+    }
+
+    // No meio de uma partida, o jogo confirma antes de jogá-la fora
+    function pedirNovoJogo() {
+      if (pontos > 0 && !acabou()) avisar('Começar outra partida e abandonar esta?', 'Sim, novo jogo', novoJogo);
+      else novoJogo();
+    }
+
+    function novoJogo() {
+      grade = gradeVazia(modo.n);
+      nascerPeca(grade);
+      nascerPeca(grade);
+      for (const peca of grade.flat()) if (peca) delete peca.nasceu;
+      pontos = 0;
+      historico = [];
+      usouDesfazer = false;
+      chegou = false;
+      recordeAntes = lerRecorde();
+      desenharTudo('nova');
+      avisarSituacao();
+      atualizarPlacar();
+      guardarPartida();
+    }
+
+    function mudarModo(novo) {
+      if (grade) guardarPartida();
+      modo = novo;
+      salvar('modo', modo.id);
+      $('modo').value = modo.id;
+      grade = null;
+      calcularLayout();
+      if (carregarPartida()) {
+        desenharTudo();
+        avisarSituacao();
+        atualizarPlacar();
+      } else {
+        novoJogo();
+      }
+    }
+
+    // ------------------------------------------------------------- Controles
+    // Deslizar o dedo (ou arrastar o mouse) em qualquer parte do palco. A jogada sai assim
+    // que o gesto passa do limite, sem esperar soltar.
+    const LIMITE_DO_GESTO = 24;
+    let gesto = null;
+
+    $('palco').addEventListener('pointerdown', evento => {
+      if (!evento.isPrimary) return;
+      gesto = { x: evento.clientX, y: evento.clientY, id: evento.pointerId };
+    });
+
+    $('palco').addEventListener('pointermove', evento => {
+      if (!gesto || evento.pointerId !== gesto.id) return;
+      const dx = evento.clientX - gesto.x;
+      const dy = evento.clientY - gesto.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < LIMITE_DO_GESTO) return;
+      gesto = null;
+      jogar(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'baixo' : 'cima'));
+    });
+
+    for (const fim of ['pointerup', 'pointercancel']) {
+      $('palco').addEventListener(fim, () => { gesto = null; });
+    }
+
+    const TECLAS = {
+      arrowup: 'cima', w: 'cima',
+      arrowdown: 'baixo', s: 'baixo',
+      arrowleft: 'esquerda', a: 'esquerda',
+      arrowright: 'direita', d: 'direita',
+    };
+
+    // Setas ou WASD jogam; Ctrl+Z desfaz
+    document.addEventListener('keydown', evento => {
+      const tecla = evento.key.toLowerCase();
+      if ((evento.ctrlKey || evento.metaKey) && tecla === 'z' && !evento.shiftKey) {
+        evento.preventDefault();
+        pedirDesfazer();
+      } else if (TECLAS[tecla] && !evento.ctrlKey && !evento.metaKey && !evento.altKey &&
+        evento.target.tagName !== 'SELECT') {
+        evento.preventDefault();
+        jogar(TECLAS[tecla]);
+      }
+    });
+
+    // ------------------------------------------------------------- Tela cheia
+    // O botão só aparece onde o navegador permite (o iPhone, por exemplo, não permite).
+    // O jogador também pode sair pelo Esc, então o botão acompanha o evento, e não o clique.
+    function atualizarTelaCheia() {
+      const cheia = document.fullscreenElement !== null;
+      const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+      $('telaCheia').title = texto;
+      $('telaCheia').setAttribute('aria-label', texto);
+      $('iconeTela').setAttribute('d', cheia
+        ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+        : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+    }
+
+    async function alternarTelaCheia() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) { } // o navegador recusou; o jogo segue como está
+    }
+
+    if (document.fullscreenEnabled) {
+      atualizarTelaCheia();
+      $('telaCheia').hidden = false;
+      $('telaCheia').addEventListener('click', alternarTelaCheia);
+      document.addEventListener('fullscreenchange', atualizarTelaCheia);
+    }
+
+    // ----------------------------------------------------------------- Início
+    $('desfazer').addEventListener('click', pedirDesfazer);
+    $('novo').addEventListener('click', pedirNovoJogo);
+    $('modo').addEventListener('change', () => {
+      mudarModo(MODOS.find(m => m.id === $('modo').value));
+      // Solta o seletor, para as setas voltarem a mover as peças
+      $('modo').blur();
+    });
+
+    new ResizeObserver(calcularLayout).observe($('palco'));
+
+    for (const m of MODOS) $('modo').append(new Option(nomeDoModo(m), m.id));
+    mudarModo(MODOS.find(m => m.id === ler('modo')) || MODOS.find(m => m.id === MODO_INICIAL));
+  </script>
+</body>
+
+</html>
