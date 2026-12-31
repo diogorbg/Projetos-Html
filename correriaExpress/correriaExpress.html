@@ -650,7 +650,7 @@
     const TICK_MS = 260;        // a esteira anda um lugar a cada tick
     const VIAGEM = 4;           // ticks do pátio até a vaga
     const PARTIDA = 2;          // ticks para o veículo cheio liberar a vaga
-    const COLUNAS = 6, LINHAS = 7;
+    const COLUNAS = 7, LINHAS = 8;
     const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];   // 0 = cima, 1 = direita, 2 = baixo, 3 = esquerda
     // O carro na diagonal (diag) fica virado 45° depois da direção: 0 = cima e direita, 1 = baixo
     // e direita, 2 = baixo e esquerda, 3 = cima e esquerda
@@ -933,7 +933,8 @@
 
     // Uma linha por fase. Cada fase acrescenta uma cor ou um especial à anterior, e nada mais:
     // vagas, mistura e chance de cada especial ficam iguais. Os veículos aumentam junto com as
-    // cores, para cada cor ter uns dois. Cada partida da fase é sorteada de novo, com esses números.
+    // cores (de 2 a 3 por cor, para encher a grade de 7×8). Cada partida da fase é sorteada de
+    // novo, com esses números.
     // inverte, gira, expresso e diagonal: chance de cada veículo ser desse tipo (gira e diagonal
     // só entre os carros).
     // garagens: quantas garagens o pátio tem (cada uma com 2 a 4 carros, que contam em veic).
@@ -947,19 +948,19 @@
     // variar muito de uma partida para outra e para cada fase ficar um pouco mais difícil.
     const FASES = [
       //cores veic vagas inverte gira expresso diagonal garagens misterio chaves mistura meta
-      [3,  8, 4, 0,    0,   0,   0,    0, 0,   0, 30, 100],
-      [4,  9, 4, 0,    0,   0,   0,    0, 0,   0, 30,  96],
-      [4,  9, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  92],
-      [5, 10, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  88],
-      [5, 10, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  80],
-      [6, 12, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  76],
-      [6, 12, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  70],
-      [7, 13, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  62],
-      [7, 13, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  60],
-      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  50],
-      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 1, 0,   0, 30,  48],
-      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 0, 30,  46],
-      [8, 14, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 1, 30,  40],
+      [3, 10, 4, 0,    0,   0,   0,    0, 0,   0, 30, 100],
+      [4, 12, 4, 0,    0,   0,   0,    0, 0,   0, 30,  88],
+      [4, 12, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  78],
+      [5, 13, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  70],
+      [5, 13, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  62],
+      [6, 15, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  54],
+      [6, 15, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  46],
+      [7, 17, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  38],
+      [7, 17, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  32],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  26],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0,   0, 30,  24],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 0, 30,  22],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 1, 30,  18],
     ];
     const TOTAL_FASES = FASES.length;
     const CANDIDATAS = 12;        // partidas sorteadas, no máximo, até uma chegar perto da meta
@@ -1266,11 +1267,15 @@
       const NOMES_CORES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja', 'ciano', 'rosa'];
 
       // Pátio e vagas, em unidades do SVG
-      const CELULA = 72;
-      const PX = (600 - COLUNAS * CELULA) / 2, PY = 445;
+      // A casa tem até 72 unidades e encolhe para a grade caber na largura, com 20 de margem
+      // fora da estrada. A tela cresce para baixo o quanto o pátio precisar.
       const ESTRADA = 34;
+      const CELULA = Math.min(72, (600 - 2 * 20 - ESTRADA) / COLUNAS);
+      const ESCALA_CASA = CELULA / 72;   // para os desenhos feitos em unidades do SVG
+      const PX = (600 - COLUNAS * CELULA) / 2, PY = 445;
       const E_CIMA = PY - ESTRADA / 2, E_BAIXO = PY + LINHAS * CELULA + ESTRADA / 2;
       const E_ESQ = PX - ESTRADA / 2, E_DIR = PX + COLUNAS * CELULA + ESTRADA / 2;
+      $('jogo').setAttribute('viewBox', `0 0 600 ${Math.ceil(E_BAIXO + 24)}`);
       const ESCALA_VAGA = 38;
       const FRENTE_VAGA = 291;
 
@@ -1545,7 +1550,7 @@
       function desenharGaragens() {
         $('camadaGaragens').replaceChildren(...estado.garagens.map(gar => {
           const { x, y } = centroNoPatio({ x: gar.x, y: gar.y, tam: 1 });
-          const g = el('g', { class: 'garagem' + (gar.fila.length ? '' : ' vazia'), transform: `translate(${x} ${y}) rotate(${gar.dir * 90})` });
+          const g = el('g', { class: 'garagem' + (gar.fila.length ? '' : ' vazia'), transform: `translate(${x} ${y}) rotate(${gar.dir * 90}) scale(${ESCALA_CASA})` });
           const quantos = gar.fila.length;
           g.setAttribute('role', 'img');
           g.setAttribute('aria-label', quantos ? `Garagem com ${quantos} ${quantos > 1 ? 'carros' : 'carro'}: ` +
@@ -1565,7 +1570,7 @@
         const { x, y } = centroNoPatio(v);
         const g = el('g', { class: 'giratoria', transform: `translate(${x} ${y})` }, $('camadaGiratorias'));
         el('circle', { r: CELULA * 0.46 }, g);
-        el('path', { d: 'M24 -18A30 30 0 0 1 30 2M30 2 34 -6M30 2 22 -2' }, g);
+        el('path', { d: 'M24 -18A30 30 0 0 1 30 2M30 2 34 -6M30 2 22 -2', transform: `scale(${ESCALA_CASA})` }, g);
         return g;
       }
 

@@ -10,7 +10,7 @@ Um quebra-cabeça de entregas: tire os veículos do pátio na ordem certa e carr
 
 As caixas coloridas chegam por **duas rampas** e rodam numa esteira em volta, com **29 lugares**. A esteira já começa cheia e nunca para. Nenhuma caixa se perde: a que não for pega dá a volta e passa de novo.
 
-Toque num veículo do pátio e ele sai na direção da seta, até a beira, e vai pela estrada até uma **vaga** livre ao lado da esteira. Se tiver outro veículo no caminho, ele bate e volta para o lugar, sem custar nada.
+O pátio é uma grade de **7 colunas por 8 linhas**. Toque num veículo do pátio e ele sai na direção da seta, até a beira, e vai pela estrada até uma **vaga** livre ao lado da esteira. Se tiver outro veículo no caminho, ele bate e volta para o lugar, sem custar nada.
 
 | Veículo | Tamanho | Caixas |
 | --- | --- | --- |
@@ -44,23 +44,23 @@ Só conta como jogada o veículo que você toca e que sai do pátio. Bater não 
 
 Cada fase é um nível de dificuldade, como os tamanhos do Block Puzzle ou as cores do Ball Sort, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 13 fases. Cada uma acrescenta **uma cor nova ou um especial novo** à anterior, e nada mais muda: as 4 vagas, a esteira de 29 lugares e a mistura das caixas são as mesmas em todas. Os veículos aumentam junto com as cores, para cada cor ter uns dois.
+São 13 fases. Cada uma acrescenta **uma cor nova ou um especial novo** à anterior, e nada mais muda: as 4 vagas, a esteira de 29 lugares e a mistura das caixas são as mesmas em todas. Os veículos aumentam junto com as cores, de 2 a 3 por cor.
 
 | Fase | Novidade | Cores | Veículos |
 | --- | --- | --- | --- |
-| 1 | | 3 | 8 |
-| 2 | Amarelo | 4 | 9 |
-| 3 | Inverte | 4 | 9 |
-| 4 | Roxo | 5 | 10 |
-| 5 | Gira | 5 | 10 |
-| 6 | Laranja | 6 | 12 |
-| 7 | Expresso | 6 | 12 |
-| 8 | Ciano | 7 | 13 |
-| 9 | Na diagonal | 7 | 13 |
-| 10 | Rosa | 8 | 14 |
-| 11 | Garagem | 8 | 14 |
-| 12 | Misterioso | 8 | 14 |
-| 13 | Cadeado e chave | 8 | 14 |
+| 1 | | 3 | 10 |
+| 2 | Amarelo | 4 | 12 |
+| 3 | Inverte | 4 | 12 |
+| 4 | Roxo | 5 | 13 |
+| 5 | Gira | 5 | 13 |
+| 6 | Laranja | 6 | 15 |
+| 7 | Expresso | 6 | 15 |
+| 8 | Ciano | 7 | 17 |
+| 9 | Na diagonal | 7 | 17 |
+| 10 | Rosa | 8 | 18 |
+| 11 | Garagem | 8 | 18 |
+| 12 | Misterioso | 8 | 18 |
+| 13 | Cadeado e chave | 8 | 18 |
 
 Depois que aparece, cada especial continua nas fases seguintes, com a mesma chance. A garagem é uma só, e o par de cadeado e chave também. Os carros das garagens contam no total de veículos e nunca são misteriosos, porque a garagem já mostra as cores de dentro. Os carros da garagem, os expressos e os misteriosos nunca entram num par de cadeado e chave.
 
@@ -102,19 +102,20 @@ As garagens entram antes de tudo, porque ficam no pátio a partida inteira, e a 
 
 A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase todas as cores. As fases não mexem nas vagas nem na esteira: a dificuldade vem das cores e dos especiais que cada fase acrescenta.
 
-A carga dobrada (8, 12 e 20 caixas) e a `mistura` de 30 fazem as caixas de cada veículo chegarem espalhadas, misturadas com as de outros dois ou três. Medindo com um robô que olha as cores, um veículo na vaga fica em média uns 40% cheio, e quase sempre há 2 ou 3 vagas enchendo ao mesmo tempo. As partidas têm de 100 a 170 caixas e duram uns 30 a 50 segundos para quem joga rápido.
+A carga dobrada (8, 12 e 20 caixas) e a `mistura` de 30 fazem as caixas de cada veículo chegarem espalhadas, misturadas com as de outros dois ou três. Medindo com um robô que olha as cores, um veículo na vaga fica em média uns 40% cheio, e quase sempre há 2 ou 3 vagas enchendo ao mesmo tempo. As partidas têm de 130 a 230 caixas e duram uns 35 a 60 segundos para quem joga rápido.
 
-Mesmo com os números iguais, uma partida pode sair bem mais fácil que outra. Por isso cada fase tem uma `meta`: quantas vezes, em 100, venceria um robô que toca em veículos ao acaso (`medir`). `gerarFase` sorteia até 12 partidas com solução, mede cada uma com 30 jogos do robô e fica com a primeira que chegar a 8 pontos da meta, ou com a mais perto delas. A meta começa em 100 e desce até 40 na fase 13. Ela não depende só da novidade da fase: o sorteio escolhe, entre as partidas candidatas, a mais perto da meta, e assim cada fase fica um pouco mais difícil que a anterior.
+Mesmo com os números iguais, uma partida pode sair bem mais fácil que outra. Por isso cada fase tem uma `meta`: quantas vezes, em 100, venceria um robô que toca em veículos ao acaso (`medir`). `gerarFase` sorteia até 12 partidas com solução, mede cada uma com 30 jogos do robô e fica com a primeira que chegar a 8 pontos da meta, ou com a mais perto delas. A meta começa em 100 e desce até 18 na fase 13. Ela não depende só da novidade da fase: o sorteio escolhe, entre as partidas candidatas, a mais perto da meta, e assim cada fase fica um pouco mais difícil que a anterior.
 
-Sorteando 12 partidas por fase (e medindo cada uma de novo com 60 jogos), a média ficou a até 8 pontos da meta. Como cada partida é medida com só 30 jogos no sorteio, uma partida sozinha pode ficar uns 10 pontos acima ou abaixo. No Node, num computador, o sorteio levou no máximo uns 170 ms (fase 13).
+Sorteando 12 partidas por fase (e medindo cada uma de novo com 60 jogos), a média ficou a até 8 pontos da meta. Como cada partida é medida com só 30 jogos no sorteio, uma partida sozinha pode ficar uns 10 pontos acima ou abaixo. No Node, num computador, o sorteio levou no máximo uns 300 ms (fase 10).
 
-Escolher veículos com cores que estão na esteira ajuda bastante: o robô que olha as cores vence de 80 a 100% das partidas em todas as fases. O misterioso não muda a meta, porque o robô ao acaso joga sem olhar as cores, mas atrapalha quem olha.
+Escolher veículos com cores que estão na esteira ajuda bastante: o robô que olha as cores vence de 75 a 100% das partidas (uns 60% na fase 9, porque ele trava com o carro que gira). O misterioso não muda a meta, porque o robô ao acaso joga sem olhar as cores, mas atrapalha quem olha.
 
 ### O que dá para ajustar
 
 | Onde | O que muda |
 | --- | --- |
 | `POSICOES` | Lugares da esteira. O desenho fica do mesmo tamanho e os lugares se espaçam; rampas e vagas se ajustam, e cabem no máximo `MAX_VAGAS` vagas na reta de baixo (5 com 29 lugares) |
+| `COLUNAS`, `LINHAS` | Tamanho da grade do pátio. A casa encolhe para a grade caber na largura, e a tela cresce para baixo |
 | `TICK_MS` | Velocidade da esteira |
 | `VIAGEM`, `PARTIDA` | Ticks para chegar à vaga e para liberar a vaga |
 | `CAPACIDADE` | Caixas de cada tamanho de veículo |
