@@ -292,6 +292,36 @@
       outline: none;
     }
 
+    /* Garagem: a porta fica do lado de onde saem os carros, e os quadradinhos são as cores que
+       ainda estão lá dentro, a do próximo primeiro */
+    .garagem .predio {
+      fill: #59606b;
+      stroke: #23272d;
+      stroke-width: 2;
+    }
+
+    .garagem .telhado {
+      fill: none;
+      stroke: #6d7581;
+      stroke-width: 2;
+    }
+
+    .garagem .porta {
+      fill: #15181c;
+      stroke: #ffc107;
+      stroke-width: 2;
+    }
+
+    .garagem .dentro {
+      fill: var(--cor);
+      stroke: rgba(0, 0, 0, 0.45);
+      stroke-width: 1;
+    }
+
+    .garagem.vazia .predio {
+      fill: #464b53;
+    }
+
     .veiculo:focus-visible .alvo {
       stroke: white;
       stroke-width: 0.04;
@@ -513,6 +543,7 @@
       <path id="listras" pathLength="29" />
       <g id="camadaFilas"></g>
       <g id="camadaCaixas"></g>
+      <g id="camadaGaragens"></g>
       <g id="camadaGiratorias"></g>
       <g id="camadaVeiculos"></g>
       <g id="camadaVoando"></g>
@@ -558,6 +589,7 @@
       <li><b>Inverte</b> (selo branco com duas setas): a cada jogada, a seta dele vira para o lado contrário.</li>
       <li><b>Gira</b> (sobre a plataforma amarela): a cada jogada, ele gira um quarto de volta, no sentido do relógio.</li>
       <li><b>Expresso</b> (selo amarelo com raio): ninguém precisa tocar nele. Assim que o caminho dele fica livre e há uma vaga, ele sai sozinho, e isso não conta como jogada.</li>
+      <li><b>Garagem</b> (prédio cinza com porta amarela): guarda alguns carros. Sempre que a casa na frente da porta fica livre, sai o próximo, virado para fora. Os quadradinhos em cima mostram as cores que ainda estão lá dentro, a do próximo primeiro. A garagem não sai do lugar.</li>
       <li><b>Na diagonal</b> (carro virado de lado): sai na diagonal, passando pelas quinas das casas. Ao passar por uma quina, ele raspa nas duas casas do lado, então um veículo em qualquer uma delas também o bloqueia.</li>
     </ul>
     <p>Só conta como jogada o veículo que você toca e que sai do pátio. Bater não conta.</p>
@@ -637,7 +669,24 @@
         if (v.local !== 'patio' || v.id === exceto) continue;
         for (const [x, y] of celulas(v)) ocupado.add(chave(x, y));
       }
+      for (const g of e.garagens) ocupado.add(chave(g.x, g.y));
       return ocupado;
+    }
+
+    // A garagem fica numa casa do pátio, que ela bloqueia para sempre, e guarda uma fila de
+    // carros. O primeiro já começa parado na frente da porta; sempre que essa casa fica livre,
+    // sai o próximo, virado para fora.
+    const portaDa = g => [g.x + DX[g.dir], g.y + DY[g.dir]];
+
+    function soltarGaragens(e, eventos) {
+      for (const g of e.garagens) {
+        if (!g.fila.length) continue;
+        const [px, py] = portaDa(g);
+        if (ocupadas(e).has(chave(px, py))) continue;
+        const v = e.veiculos[g.fila.shift()];
+        v.local = 'patio';
+        eventos.push({ tipo: 'garagem', id: v.id });
+      }
     }
 
     // Anda da frente do veículo até a beira do pátio. passos = casas livres antes do obstáculo.
@@ -679,6 +728,7 @@
           if (vaga < 0) return;
           if (!caminho(ocupadas(e, v.id), v).livre) continue;
           sair(e, v, vaga, eventos);
+          soltarGaragens(e, eventos);
           e.parado = 0;
           mudou = true;
         }
@@ -706,6 +756,7 @@
           eventos.push({ tipo: 'vira', id: o.id, graus: 90 });
         }
       }
+      soltarGaragens(e, eventos);
       expressos(e, eventos);
       return { ok: true };
     }
@@ -791,40 +842,43 @@
       5: { tipo: 'gira', texto: 'Novo: o carro na plataforma amarela gira um quarto de volta a cada jogada.' },
       7: { tipo: 'expresso', texto: 'Novo: o expresso (selo com raio) sai sozinho quando o caminho fica livre.' },
       9: { tipo: 'diagonal', texto: 'Novo: o carro na diagonal sai pela quina e raspa nas casas do lado.' },
+      11: { tipo: 'garagem', texto: 'Novo: a garagem solta um carro sempre que a frente dela fica livre. Os quadradinhos são as cores lá dentro.' },
     };
 
     // Uma linha por fase, cada uma mais difícil que a anterior. Cada partida da fase é sorteada
     // de novo, mas com esses números.
     // inverte, gira, expresso e diagonal: chance de cada veículo ser desse tipo (gira e diagonal
     // só entre os carros).
+    // garagens: quantas garagens o pátio tem (cada uma com 2 a 4 carros, que contam em veic).
     // mistura: quanto as caixas chegam fora da ordem de saída.
     // meta: quantas vezes, em 100, quem toca nos veículos ao acaso venceria. O sorteio mede
     // algumas partidas candidatas e fica com a que chegar mais perto, para a dificuldade não
     // variar muito de uma partida para outra.
     const FASES = [
-      //cores veic vagas inverte gira expresso diagonal mistura meta
-      [3,  7, 5, 0,    0,    0,    0,    3, 100],
-      [3,  8, 5, 0,    0,    0,    0,    3, 100],
-      [4,  9, 4, 0.15, 0,    0,    0,    3, 100],
-      [4, 10, 4, 0.15, 0,    0,    0,    3,  96],
-      [5, 11, 4, 0.15, 0.3,  0,    0,    3,  94],
-      [5, 12, 3, 0.15, 0.3,  0,    0,    3,  90],
-      [5, 12, 3, 0.15, 0.3,  0.1,  0,    3,  87],
-      [6, 13, 3, 0.15, 0.3,  0.1,  0,    3,  83],
-      [6, 13, 3, 0.1,  0.2,  0.1,  0.35, 3,  80],
-      [6, 14, 3, 0.15, 0.3,  0.1,  0.35, 3,  76],
-      [6, 15, 3, 0.15, 0.3,  0.1,  0.4,  4,  72],
-      [7, 15, 3, 0.15, 0.3,  0.1,  0.4,  4,  68],
-      [7, 16, 3, 0.15, 0.3,  0.1,  0.4,  4,  64],
-      [7, 17, 3, 0.2,  0.3,  0.1,  0.4,  4,  60],
-      [7, 18, 3, 0.2,  0.3,  0.15, 0.4,  5,  56],
-      [6, 14, 2, 0.15, 0.3,  0.1,  0.4,  3,  52],
-      [6, 15, 2, 0.2,  0.3,  0.1,  0.4,  3,  48],
-      [7, 15, 2, 0.2,  0.3,  0.1,  0.45, 4,  44],
-      [7, 16, 2, 0.2,  0.3,  0.15, 0.45, 4,  40],
-      [7, 17, 2, 0.25, 0.35, 0.15, 0.45, 5,  36],
-      [8, 17, 2, 0.25, 0.35, 0.15, 0.5,  5,  32],
-      [8, 18, 2, 0.25, 0.35, 0.15, 0.5,  5,  28],
+      //cores veic vagas inverte gira expresso diagonal garagens mistura meta
+      [3,  7, 5, 0,    0,    0,    0,    0, 3, 100],
+      [3,  8, 5, 0,    0,    0,    0,    0, 3, 100],
+      [4,  9, 4, 0.15, 0,    0,    0,    0, 3, 100],
+      [4, 10, 4, 0.15, 0,    0,    0,    0, 3,  96],
+      [5, 11, 4, 0.15, 0.3,  0,    0,    0, 3,  93],
+      [5, 12, 3, 0.15, 0.3,  0,    0,    0, 3,  90],
+      [5, 12, 3, 0.15, 0.3,  0.1,  0,    0, 3,  87],
+      [6, 13, 3, 0.15, 0.3,  0.1,  0,    0, 3,  84],
+      [6, 13, 3, 0.1,  0.2,  0.1,  0.35, 0, 3,  81],
+      [6, 14, 3, 0.15, 0.3,  0.1,  0.35, 0, 3,  78],
+      [6, 14, 3, 0.1,  0.2,  0.1,  0.3,  1, 3,  75],
+      [6, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 4,  72],
+      [7, 15, 3, 0.15, 0.3,  0.1,  0.4,  1, 4,  68],
+      [7, 16, 3, 0.15, 0.3,  0.1,  0.4,  1, 4,  64],
+      [7, 17, 3, 0.2,  0.3,  0.1,  0.4,  1, 4,  60],
+      [7, 18, 3, 0.2,  0.3,  0.15, 0.4,  2, 5,  56],
+      [6, 14, 2, 0.15, 0.3,  0.1,  0.4,  1, 3,  52],
+      [6, 15, 2, 0.2,  0.3,  0.1,  0.4,  1, 3,  48],
+      [7, 15, 2, 0.2,  0.3,  0.1,  0.45, 1, 4,  44],
+      [7, 16, 2, 0.2,  0.3,  0.15, 0.45, 2, 4,  40],
+      [7, 17, 2, 0.25, 0.35, 0.15, 0.45, 2, 5,  36],
+      [8, 17, 2, 0.25, 0.35, 0.15, 0.5,  2, 5,  32],
+      [8, 18, 2, 0.25, 0.35, 0.15, 0.5,  2, 5,  28],
     ];
     const TOTAL_FASES = FASES.length;
     const CANDIDATAS = 12;        // partidas sorteadas, no máximo, até uma chegar perto da meta
@@ -832,19 +886,64 @@
     const PARTIDAS_MEDIDAS = 30;  // partidas ao acaso para medir cada candidata
 
     function configFase(n) {
-      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, mistura, meta] = FASES[n - 1];
-      return { n, cores, veiculos, vagas, inverte, gira, expresso, diagonal, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
+      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, mistura, meta] = FASES[n - 1];
+      return { n, cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
     }
 
     // Monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o
     // caminho dele tem que estar livre dos que já estão no pátio. Entre alguns sorteios, fica o
-    // que mais tranca os outros. Devolve os veículos na ordem de saída.
+    // que mais tranca os outros.
+    // As garagens existem o tempo todo, então entram primeiro. A frente da porta fica reservada
+    // para os carros delas: de trás para a frente, o último carro da garagem é posto ali, e cada
+    // carro anterior toma o lugar dele, contanto que o caminho para fora esteja livre naquela
+    // hora. Devolve os veículos na ordem de saída e as garagens, ou null se não deu certo.
     function montarPatio(sorte, cfg) {
       const alvo = cfg.veiculos;
       const colocados = [];
       const ocupado = new Set();
+      const reservado = new Set();
+      const garagens = [];
+      for (let k = 0, tentativas = 0; k < cfg.garagens && tentativas < 100; tentativas++) {
+        const g = { x: Math.floor(sorte() * COLUNAS), y: Math.floor(sorte() * LINHAS), dir: Math.floor(sorte() * 4) };
+        const [px, py] = portaDa(g);
+        if (fora(px, py) || ocupado.has(chave(g.x, g.y)) || reservado.has(chave(g.x, g.y)) ||
+          ocupado.has(chave(px, py)) || reservado.has(chave(px, py))) continue;
+        g.carros = 2 + Math.floor(sorte() * 3);
+        g.postos = 0;
+        garagens.push(g);
+        ocupado.add(chave(g.x, g.y));
+        reservado.add(chave(px, py));
+        k++;
+      }
+      if (garagens.length < cfg.garagens) return null;
+      const naGaragem = () => garagens.reduce((t, g) => t + g.carros - g.postos, 0);
+
+      // O próximo carro da garagem g, se o caminho dele para fora estiver livre
+      function carroDaGaragem(gi) {
+        const g = garagens[gi];
+        if (g.postos >= g.carros) return null;
+        const [px, py] = portaDa(g);
+        const v = { tam: 1, horiz: false, x: px, y: py, dir: g.dir, diag: false, garagem: gi };
+        return caminho(ocupado, v).livre ? v : null;
+      }
+
       let falhas = 0;
       while (colocados.length < alvo && falhas < 200) {
+        // Às vezes, e sempre que só faltarem os carros das garagens, a vez é de uma garagem
+        const soGaragem = alvo - colocados.length <= naGaragem();
+        if (soGaragem || sorte() < 0.3) {
+          const prontos = garagens.map((_, gi) => carroDaGaragem(gi)).filter(Boolean);
+          if (prontos.length) {
+            const v = prontos[Math.floor(sorte() * prontos.length)];
+            const g = garagens[v.garagem];
+            if (!g.postos) ocupado.add(chave(v.x, v.y));
+            g.postos++;
+            colocados.push(v);
+            continue;
+          }
+          if (soGaragem) return null;
+        }
+
         let melhor = null, melhorNota = -1;
         for (let tentativa = 0; tentativa < 14; tentativa++) {
           const r = sorte();
@@ -854,7 +953,7 @@
           const y = Math.floor(sorte() * (LINHAS - (horiz ? 1 : tam) + 1));
           const v = { tam, horiz, x, y, dir: 0, diag: tam === 1 && sorte() < cfg.diagonal };
           const minhas = celulas(v);
-          if (minhas.some(([cx, cy]) => ocupado.has(chave(cx, cy)))) continue;
+          if (minhas.some(([cx, cy]) => ocupado.has(chave(cx, cy)) || reservado.has(chave(cx, cy)))) continue;
           const direcoes = tam === 1 ? [0, 1, 2, 3] : horiz ? [1, 3] : [0, 2];
           const livres = direcoes.filter(dir => caminho(ocupado, v, dir).livre);
           if (!livres.length) continue;
@@ -873,13 +972,14 @@
         colocados.push(melhor);
         for (const [cx, cy] of celulas(melhor)) ocupado.add(chave(cx, cy));
       }
-      return colocados.reverse();
+      if (naGaragem()) return null;
+      return { plano: colocados.reverse(), garagens: garagens.map(({ x, y, dir }) => ({ x, y, dir })) };
     }
 
     // Dá tipo, cor e direção inicial aos veículos e sorteia as caixas
-    function vestir(sorte, cfg, plano) {
+    function vestir(sorte, cfg, { plano, garagens }) {
       const n = plano.length;
-      const todos = new Set();
+      const todos = new Set(garagens.map(g => chave(g.x, g.y)));
       for (const v of plano) for (const [x, y] of celulas(v)) todos.add(chave(x, y));
       const semMim = v => {
         const resto = new Set(todos);
@@ -895,6 +995,7 @@
 
       for (const v of plano) {
         v.tipo = 'normal';
+        if (v.garagem !== undefined) continue;   // os carros da garagem são comuns
         if (podeSer.gira(v) && sorte() < cfg.gira) v.tipo = 'gira';
         else if (sorte() < cfg.inverte) v.tipo = 'inverte';
         else if (podeSer.expresso(v) && sorte() < cfg.expresso) v.tipo = 'expresso';
@@ -902,7 +1003,7 @@
       // Na fase que apresenta um tipo, ele aparece pelo menos uma vez
       const novo = cfg.novidade?.tipo;
       if (podeSer[novo] && !plano.some(v => v.tipo === novo)) {
-        const candidatos = plano.filter(v => v.tipo === 'normal' && podeSer[novo](v));
+        const candidatos = plano.filter(v => v.tipo === 'normal' && v.garagem === undefined && podeSer[novo](v));
         if (candidatos.length) candidatos[Math.floor(sorte() * candidatos.length)].tipo = novo;
       }
 
@@ -950,8 +1051,10 @@
         filas,
         veiculos: plano.map((v, id) => ({
           id, tam: v.tam, horiz: v.horiz, diag: v.diag, x: v.x, y: v.y, dir: v.dir, tipo: v.tipo, cor: v.cor,
-          cap: CAPACIDADE[v.tam],
+          cap: CAPACIDADE[v.tam], garagem: v.garagem ?? -1,
         })),
+        // A fila de cada garagem, na ordem em que os carros saem
+        garagens: garagens.map((g, gi) => ({ ...g, fila: plano.flatMap((v, id) => v.garagem === gi ? [id] : []) })),
       };
     }
 
@@ -963,7 +1066,12 @@
         vez: 0,
         vagas: Array(fase.vagas).fill(-1),
         pontosVagas: pontosDasVagas(fase.vagas),
-        veiculos: fase.veiculos.map(v => ({ ...v, local: 'patio', vaga: -1, carga: 0, ticks: 0 })),
+        // O primeiro carro de cada garagem já começa na frente da porta
+        veiculos: fase.veiculos.map(v => ({
+          ...v, local: v.garagem >= 0 && fase.garagens[v.garagem].fila[0] !== v.id ? 'garagem' : 'patio',
+          vaga: -1, carga: 0, ticks: 0,
+        })),
+        garagens: fase.garagens.map(g => ({ ...g, fila: g.fila.slice(1) })),
         jogadas: 0,
         parado: 0,
         fim: null,
@@ -977,7 +1085,7 @@
       const ordem = e.veiculos.filter(v => v.tipo !== 'expresso').map(v => v.id);
       let i = 0;
       for (let t = 0; t < 20000; t++) {
-        while (i < ordem.length && e.veiculos[ordem[i]].local !== 'patio') i++;
+        while (i < ordem.length && !['patio', 'garagem'].includes(e.veiculos[ordem[i]].local)) i++;
         if (i < ordem.length && jogar(e, ordem[i], []).ok) i++;
         passo(e, []);
         if (e.fim) return e.fim === 'venceu';
@@ -1012,10 +1120,13 @@
       const cfg = configFase(n);
       const sorte = aleatorio(semente);
       const novo = cfg.novidade?.tipo;
-      const temNovo = fase => !novo || fase.veiculos.some(v => novo === 'diagonal' ? v.diag : v.tipo === novo);
+      const temNovo = fase => !novo || (novo === 'garagem' ? fase.garagens.length > 0 :
+        fase.veiculos.some(v => novo === 'diagonal' ? v.diag : v.tipo === novo));
       let melhor = null, medidas = 0, fase;
       for (let tentativa = 0; tentativa < 200 && medidas < CANDIDATAS; tentativa++) {
-        fase = vestir(sorte, cfg, montarPatio(sorte, cfg));
+        const patio = montarPatio(sorte, cfg);
+        if (!patio) continue;
+        fase = vestir(sorte, cfg, patio);
         if (!temSolucao(fase) || !temNovo(fase)) continue;
         fase.taxa = cfg.meta >= 1 ? 1 : medir(fase, sorte, PARTIDAS_MEDIDAS);
         medidas++;
@@ -1260,6 +1371,26 @@
         visuais[v.id].cargas.forEach((r, i) => r.classList.toggle('cheia', i < v.carga));
       }
 
+      // Desenhada com a porta para cima e girada para o lado da porta
+      function desenharGaragens() {
+        $('camadaGaragens').replaceChildren(...estado.garagens.map(gar => {
+          const { x, y } = centroNoPatio({ x: gar.x, y: gar.y, tam: 1 });
+          const g = el('g', { class: 'garagem' + (gar.fila.length ? '' : ' vazia'), transform: `translate(${x} ${y}) rotate(${gar.dir * 90})` });
+          const quantos = gar.fila.length;
+          g.setAttribute('role', 'img');
+          g.setAttribute('aria-label', quantos ? `Garagem com ${quantos} ${quantos > 1 ? 'carros' : 'carro'}: ` +
+            gar.fila.map(id => NOMES_CORES[estado.veiculos[id].cor]).join(', ') : 'Garagem vazia');
+          el('rect', { x: -31, y: -29, width: 62, height: 60, rx: 6, class: 'predio' }, g);
+          el('path', { d: 'M-24 22H24M-24 14H24', class: 'telhado' }, g);
+          el('rect', { x: -22, y: -34, width: 44, height: 12, rx: 3, class: 'porta' }, g);
+          gar.fila.slice(0, 4).forEach((id, i) => {
+            const q = el('rect', { x: (i % 2 ? 2 : -14), y: (i < 2 ? -16 : -2), width: 12, height: 12, rx: 2, class: 'dentro' }, g);
+            q.style.setProperty('--cor', CORES[estado.veiculos[id].cor]);
+          });
+          return g;
+        }));
+      }
+
       function criarGiratoria(v) {
         const { x, y } = centroNoPatio(v);
         const g = el('g', { class: 'giratoria', transform: `translate(${x} ${y})` }, $('camadaGiratorias'));
@@ -1411,6 +1542,14 @@
             // Parte de onde a animação anterior ia terminar, para dois giros seguidos somarem certo
             const base = vis.anim ? vis.anim.pontos[vis.anim.pontos.length - 1].ang : vis.ang;
             animar(vis, [{ ...centroNoPatio(v), ang: base + ev.graus, esc: CELULA, op: 1, ms: 260 }]);
+          } else if (ev.tipo === 'garagem') {
+            // Sai de dentro da garagem, crescendo, até a frente da porta
+            const gar = estado.garagens[v.garagem];
+            const dentro = centroNoPatio({ x: gar.x, y: gar.y, tam: 1 });
+            Object.assign(vis, dentro, { ang: anguloNoPatio(v), esc: CELULA * 0.5, op: 0 });
+            aplicarVisual(vis);
+            animar(vis, [{ ...centroNoPatio(v), ang: anguloNoPatio(v), esc: CELULA, op: 1, ms: 320 }]);
+            desenharGaragens();
           } else if (ev.tipo === 'pega') {
             voarCaixa(ev.slot, v);
           } else if (ev.tipo === 'parte') {
@@ -1440,12 +1579,13 @@
         for (const v of estado.veiculos) {
           const vis = criarVeiculo(v);
           visuais[v.id] = vis;
-          if (v.local === 'saiu') continue;
+          if (v.local === 'saiu' || v.local === 'garagem') continue;
           if (v.local === 'patio' && v.tipo === 'gira') vis.giratoria = criarGiratoria(v);
           $('camadaVeiculos').appendChild(vis.g);
           porNoLugar(v, vis);
           atualizarCarga(v);
         }
+        desenharGaragens();
         for (let j = 0; j < POSICOES; j++) corNaTela[j] = null;
         atualizarEsteira();
         atualizarFilas();
