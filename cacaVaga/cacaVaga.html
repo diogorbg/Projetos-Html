@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="DiogoRBG">
+  <title>Caça-Vaga</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    /* O corpo ocupa a janela presa às bordas, e não com 100vh/100dvh: aberto pelo app
+       instalado, o navegador às vezes calcula essas unidades com o tamanho errado da janela */
+    body {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+      color: #bdbdbd;
+      background-color: #363636;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5em;
+    }
+
+    /* O título é o seletor de fase */
+    #fase {
+      padding: 4px 40px 4px 12px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23bdbdbd' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+
+    #fase option {
+      color: white;
+      background-color: #282828;
+    }
+
+    #placar b {
+      color: white;
+    }
+
+    #telaCheia {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #282828;
+      touch-action: manipulation;
+    }
+
+    #telaCheia[hidden] {
+      display: none;
+    }
+
+    #palco {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    #jogo {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ------------------------------------------------------------ Cenário */
+    .miolo {
+      fill: #2f3a2f;
+    }
+
+    .estrada {
+      fill: none;
+      stroke: #1f1f1f;
+    }
+
+    .faixaCentral {
+      fill: none;
+      stroke: #6b6440;
+      stroke-width: 2;
+      stroke-dasharray: 10 12;
+    }
+
+    .rua {
+      fill: #242424;
+    }
+
+    .marcaVaga {
+      stroke: #4a4a4a;
+      stroke-width: 2;
+    }
+
+    .setaChao {
+      fill: #3c3c3c;
+    }
+
+    .portao {
+      fill: #1f1f1f;
+    }
+
+    .cancela {
+      stroke: #ffc107;
+      stroke-width: 4;
+      stroke-dasharray: 8 6;
+    }
+
+    .baia {
+      fill: rgba(255, 255, 255, 0.03);
+      stroke: #5a5a5a;
+      stroke-width: 2;
+      stroke-dasharray: 6 5;
+    }
+
+    .resto {
+      font-size: 18px;
+      font-weight: bold;
+      fill: #9e9e9e;
+      text-anchor: middle;
+    }
+
+    /* A bolinha na entrada de cada rua mostra a cor que ela aceita */
+    .placa {
+      stroke: rgba(0, 0, 0, 0.5);
+      stroke-width: 2;
+    }
+
+    .placa.vazia {
+      fill: #242424;
+      stroke: #8a8a8a;
+      stroke-dasharray: 3 3;
+    }
+
+    .cheia {
+      font-size: 11px;
+      font-weight: bold;
+      fill: #bdbdbd;
+      text-anchor: middle;
+    }
+
+    /* A rua brilha na cor dos carros quando se esvazia */
+    .brilho {
+      pointer-events: none;
+      animation: brilhar 0.7s ease-out forwards;
+    }
+
+    @keyframes brilhar {
+      from {
+        opacity: 0.7;
+      }
+
+      to {
+        opacity: 0;
+      }
+    }
+
+    .lotacao rect {
+      fill: #1d5fa8;
+      stroke: white;
+      stroke-width: 2.5;
+    }
+
+    .lotacao.lotada rect {
+      fill: #b3261e;
+    }
+
+    .lotacao text {
+      fill: white;
+      font-weight: bold;
+      text-anchor: middle;
+    }
+
+    .logo {
+      font: bold 26px Arial, sans-serif;
+      fill: #d0d0d0;
+      text-anchor: middle;
+    }
+
+    /* -------------------------------------------------------------- Carros */
+    .carro {
+      pointer-events: none;
+    }
+
+    .carro .sombra {
+      fill: rgba(0, 0, 0, 0.35);
+    }
+
+    .carro .lataria {
+      fill: var(--cor);
+      stroke: rgba(0, 0, 0, 0.45);
+      stroke-width: 1;
+    }
+
+    .carro .vidro {
+      fill: #1d2730;
+    }
+
+    .carro .teto {
+      fill: rgba(255, 255, 255, 0.22);
+    }
+
+    .carro .farol {
+      fill: #fff6c4;
+    }
+
+    /* Área de toque de cada fila */
+    .fila {
+      cursor: pointer;
+    }
+
+    .fila rect {
+      fill: transparent;
+    }
+
+    .fila:focus {
+      outline: none;
+    }
+
+    .fila:focus-visible rect {
+      stroke: white;
+      stroke-width: 2;
+      stroke-dasharray: 6 5;
+    }
+
+    /* ---------------------------------------------------------- Controles */
+    /* Altura fixa, para o jogo não mudar de tamanho quando o texto muda */
+    #aviso {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #botoes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #botoes .icone {
+      width: 56px;
+      padding: 0;
+    }
+
+    .icone svg {
+      display: block;
+      margin: auto;
+    }
+
+    #botoes button,
+    #acao,
+    dialog button {
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      background-color: #00564d;
+      touch-action: manipulation;
+    }
+
+    #acao {
+      flex-shrink: 0;
+      color: black;
+      background-color: #ffc107;
+    }
+
+    #acao[hidden] {
+      display: none;
+    }
+
+    #fase:focus-visible,
+    #telaCheia:focus-visible,
+    #botoes button:focus-visible,
+    #acao:focus-visible,
+    dialog button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    #botoes button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      #botoes button:not(:disabled):hover {
+        background-color: #00796b;
+      }
+
+      #telaCheia:hover {
+        color: white;
+      }
+    }
+
+    dialog {
+      max-width: min(560px, calc(100% - 24px));
+      max-height: calc(100% - 24px);
+      padding: 20px 24px;
+      color: #e0e0e0;
+      line-height: 1.45;
+      border: none;
+      border-radius: 10px;
+      background-color: #282828;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+
+    dialog h2 {
+      margin: 0 0 8px;
+      color: white;
+      outline: none;
+    }
+
+    dialog h3 {
+      margin: 16px 0 4px;
+      color: #4db6ac;
+      font-size: 1em;
+    }
+
+    dialog p,
+    dialog ul {
+      margin: 4px 0;
+    }
+
+    dialog ul {
+      padding-left: 20px;
+    }
+
+    dialog form {
+      margin-top: 16px;
+      text-align: right;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        column-gap: 12px;
+      }
+
+      #botoes .icone {
+        flex: 1 1 44px;
+      }
+
+      #botoes #regras,
+      #botoes #novo {
+        flex: 1 1 auto;
+        padding: 0 12px;
+      }
+
+      #aviso {
+        font-size: 0.9em;
+      }
+
+      #acao {
+        max-width: 50%;
+        padding: 0 12px;
+      }
+    }
+
+    /* Celular estreito: título e placar menores, para o cabeçalho caber numa linha */
+    @media (max-width: 400px) {
+      h1 {
+        font-size: 1.2em;
+      }
+
+      #fase {
+        padding-right: 34px;
+        background-position: right 10px center;
+      }
+
+      header {
+        column-gap: 8px;
+      }
+
+      #placar {
+        font-size: 0.9em;
+      }
+
+      #telaCheia {
+        width: 36px;
+      }
+    }
+
+    /* Celular deitado: jogo à esquerda, controles à direita */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 40%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px 16px;
+      }
+
+      #palco {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      header,
+      #aviso,
+      #botoes {
+        grid-column: 2;
+      }
+
+      #aviso {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1><select id="fase" aria-label="Fase"></select></h1>
+    <div id="placar">Jogadas: <b id="jogadas">0</b> &nbsp; Vitórias: <b id="vitorias">0</b></div>
+    <button id="telaCheia" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path id="iconeTela" />
+      </svg>
+    </button>
+  </header>
+
+  <div id="palco">
+    <svg id="jogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 830">
+      <g id="camadaCenario"></g>
+      <g id="camadaPlacas"></g>
+      <g id="camadaCarros"></g>
+      <g id="camadaFilas"></g>
+    </svg>
+  </div>
+
+  <div id="aviso">
+    <span id="mensagem" aria-live="polite"></span>
+    <button id="acao" hidden></button>
+  </div>
+
+  <div id="botoes">
+    <button id="regras">Regras</button>
+    <button id="desfazer" class="icone" title="Desfazer" aria-label="Desfazer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+    </button>
+    <button id="reiniciar" class="icone" title="Reiniciar" aria-label="Reiniciar">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.5" />
+        <path d="M4 4v4.5h4.5" />
+      </svg>
+    </button>
+    <button id="novo">Novo jogo</button>
+  </div>
+
+  <dialog id="dialogoRegras">
+    <h2 tabindex="-1" autofocus>Como jogar</h2>
+    <p>Os carros esperam em <b>três filas</b>, embaixo. Toque numa fila e o primeiro carro dela passa pelo portão e entra na <b>rotatória</b>, que gira sem parar no sentido do relógio.</p>
+
+    <h3>A rua da cor</h3>
+    <p>Na rotatória, cada carro procura a <b>rua da sua cor</b>: a rua em que o último carro que entrou é da mesma cor dele. Se nenhuma rua termina com a cor dele, ele entra na primeira <b>rua vazia</b> que encontrar. Se não houver nenhuma das duas, ele fica dando voltas.</p>
+    <p>A bolinha na entrada de cada rua mostra a cor que ela aceita. Tracejada, a rua está vazia.</p>
+
+    <h3>As ruas</h3>
+    <p>Cada rua tem <b>4 vagas</b>. Quem entra fica no fim da rua. Se a rua já está cheia, quem entra <b>empurra o carro da frente</b> para fora, de volta para a rotatória, que aí procura a rua da cor dele.</p>
+    <p>Quando uma rua fica com <b>4 carros da mesma cor</b>, eles estacionam de vez e a rua se esvazia. Vence quem estacionar todos os carros.</p>
+
+    <h3>Lotação</h3>
+    <p>A placa azul mostra quantos carros estão na rotatória e quantos cabem nela. Lotada, o portão não abre. Se a rotatória ficar rodando sem nenhum carro conseguir rua, e não der para mandar mais nenhum, <b>engarrafou</b>. Aí é desfazer ou reiniciar.</p>
+
+    <h3>Fases</h3>
+    <p>Cada fase é um nível de dificuldade, e todas ficam abertas no seletor do título. <b>Novo jogo</b> sorteia outra partida na mesma fase; Reiniciar e Desfazer continuam na partida que está na tela. A cada 3 vitórias numa fase, o jogo oferece a próxima.</p>
+
+    <form method="dialog"><button>Entendi</button></form>
+  </dialog>
+
+  <script>
+    // ============================================================== Regras
+    // Tudo o que decide a partida fica aqui, sem tocar na tela: é o mesmo código que o gerador
+    // usa para testar se uma partida tem solução.
+    const POSICOES = 28;        // lugares da rotatória
+    const TICK_MS = 200;        // a rotatória anda um lugar a cada tick
+    const FAIXAS = 6;           // ruas que atravessam o miolo da rotatória
+    const CAPACIDADE = 4;       // vagas de cada rua
+    const FILAS = 3;            // filas de espera, embaixo
+
+    // Geometria da rotatória: um retângulo de cantos redondos, que gira no sentido do relógio.
+    // O lado esquerdo sobe e o direito desce. Cada rua atravessa o miolo na horizontal: entra
+    // pelo lado esquerdo e sai pelo direito, na mesma altura. O espaço entre os lugares é a
+    // distância entre duas ruas, e a altura da rotatória se ajusta para as ruas caírem
+    // exatamente em lugares dos dois lados.
+    const RAIO = 40;
+    const X0 = 70, Y0 = 40, LARGURA = 460;
+    const RETA_H = LARGURA - 2 * RAIO;
+    const PASSO = (2 * RETA_H + 2 * Math.PI * RAIO) / (POSICOES - 2 * FAIXAS);
+    const RETA_V = FAIXAS * PASSO;
+    const ALTURA = RETA_V + 2 * RAIO;
+    const COMPRIMENTO = POSICOES * PASSO;
+    const QUARTO = Math.PI * RAIO / 2;
+    const INICIO_DIR = RETA_H + QUARTO;
+    const INICIO_BAIXO = INICIO_DIR + RETA_V + QUARTO;
+    const INICIO_ESQ = INICIO_BAIXO + RETA_H + QUARTO;
+
+    // Ponto da pista a s unidades do começo da reta de cima. ang: 0 = para cima, 90 = para a direita
+    function pontoDaPista(s) {
+      s = ((s % COMPRIMENTO) + COMPRIMENTO) % COMPRIMENTO;
+      const esq = X0, dir = X0 + LARGURA, cima = Y0, baixo = Y0 + ALTURA;
+      const arco = (cx, cy, a0, t) => {
+        const a = a0 + t / RAIO;
+        return { x: cx + RAIO * Math.sin(a), y: cy - RAIO * Math.cos(a), ang: a * 180 / Math.PI + 90 };
+      };
+      if (s < RETA_H) return { x: esq + RAIO + s, y: cima, ang: 90 };
+      s -= RETA_H;
+      if (s < QUARTO) return arco(dir - RAIO, cima + RAIO, 0, s);
+      s -= QUARTO;
+      if (s < RETA_V) return { x: dir, y: cima + RAIO + s, ang: 180 };
+      s -= RETA_V;
+      if (s < QUARTO) return arco(dir - RAIO, baixo - RAIO, Math.PI / 2, s);
+      s -= QUARTO;
+      if (s < RETA_H) return { x: dir - RAIO - s, y: baixo, ang: 270 };
+      s -= RETA_H;
+      if (s < QUARTO) return arco(esq + RAIO, baixo - RAIO, Math.PI, s);
+      s -= QUARTO;
+      if (s < RETA_V) return { x: esq, y: baixo - RAIO - s, ang: 360 };
+      s -= RETA_V;
+      return arco(esq + RAIO, cima + RAIO, 3 * Math.PI / 2, s);
+    }
+
+    // O lugar p fica a FASE + p * PASSO do começo da pista
+    const FASE = (INICIO_ESQ + PASSO / 2) % PASSO;
+    const lugarDe = s => ((Math.round((s - FASE) / PASSO) % POSICOES) + POSICOES) % POSICOES;
+    // Rua k (0 = a de cima): altura, lugar da entrada (lado esquerdo) e da saída (lado direito)
+    const Y_RUA = Array.from({ length: FAIXAS }, (_, k) => Y0 + RAIO + PASSO / 2 + k * PASSO);
+    const ENTRADAS = Y_RUA.map((_, k) => lugarDe(INICIO_ESQ + PASSO / 2 + (FAIXAS - 1 - k) * PASSO));
+    const SAIDAS = Y_RUA.map((_, k) => lugarDe(INICIO_DIR + PASSO / 2 + k * PASSO));
+    const PORTAO = lugarDe(INICIO_BAIXO + RETA_H / 2);
+
+    // A rotatória não move os carros no array: giro diz quanto ela já andou, e o carro do
+    // lugar j está no ponto (j + giro) da pista
+    const slotEm = (e, ponto) => ((ponto - e.giro) % POSICOES + POSICOES) % POSICOES;
+    const naPista = e => e.pista.reduce((t, id) => t + (id >= 0), 0);
+    const corDe = (e, id) => e.carros[id].cor;
+    const ultimaCor = (e, k) => e.faixas[k].length ? corDe(e, e.faixas[k][e.faixas[k].length - 1]) : -1;
+
+    // O carro entra na rua cujo último carro é da cor dele; se nenhuma termina com a cor dele,
+    // entra numa vazia
+    function aceita(e, k, cor) {
+      if (ultimaCor(e, k) === cor) return true;
+      return !e.faixas[k].length && !e.faixas.some((_, i) => ultimaCor(e, i) === cor);
+    }
+
+    // O toque numa fila: o primeiro carro dela vai para o portão
+    function jogar(e, f) {
+      if (e.fim) return { ok: false, motivo: 'nada' };
+      if (!e.filas[f].length) return { ok: false, motivo: 'vazia' };
+      if (e.portao >= 0) return { ok: false, motivo: 'portao' };
+      if (naPista(e) >= e.lotacao) return { ok: false, motivo: 'lotada' };
+      e.portao = e.filas[f].shift();
+      e.jogadas++;
+      e.parado = 0;
+      return { ok: true, id: e.portao };
+    }
+
+    // Um tick: a rotatória anda um lugar, os carros que passam na entrada de uma rua que os
+    // aceita entram nela, e o carro do portão entra na rotatória se houver lugar
+    function passo(e, eventos) {
+      if (e.fim) return;
+      e.giro = (e.giro + 1) % POSICOES;
+      let algo = false;
+
+      e.faixas.forEach((rua, k) => {
+        const slot = slotEm(e, ENTRADAS[k]);
+        const id = e.pista[slot];
+        if (id < 0 || !aceita(e, k, corDe(e, id))) return;
+        if (rua.length >= CAPACIDADE) {
+          // Rua cheia: o da frente é empurrado para a rotatória, se a saída estiver livre
+          const saida = slotEm(e, SAIDAS[k]);
+          if (e.pista[saida] >= 0) return;
+          const fora = rua.shift();
+          e.pista[saida] = fora;
+          eventos.push({ tipo: 'empurra', id: fora, rua: k });
+        }
+        e.pista[slot] = -1;
+        rua.push(id);
+        eventos.push({ tipo: 'entra', id, rua: k });
+        algo = true;
+        const cor = corDe(e, id);
+        if (rua.length === CAPACIDADE && rua.every(c => corDe(e, c) === cor)) {
+          eventos.push({ tipo: 'limpa', rua: k, cor, ids: rua.slice() });
+          e.limpos += rua.length;
+          e.faixas[k] = [];
+        }
+      });
+
+      if (e.portao >= 0 && naPista(e) < e.lotacao) {
+        const slot = slotEm(e, PORTAO);
+        if (e.pista[slot] < 0) {
+          e.pista[slot] = e.portao;
+          eventos.push({ tipo: 'pista', id: e.portao });
+          e.portao = -1;
+          algo = true;
+        }
+      }
+
+      e.parado = algo ? 0 : e.parado + 1;
+      if (e.limpos === e.carros.length) e.fim = 'venceu';
+      // Uma volta inteira sem nenhum carro entrar numa rua nem na rotatória, e sem como mandar outro
+      else if (e.parado > POSICOES && (e.portao >= 0 || e.filas.every(f => !f.length) || naPista(e) >= e.lotacao))
+        e.fim = 'travou';
+    }
+
+    const clonar = objeto => JSON.parse(JSON.stringify(objeto));
+
+    // ============================================================== Fases
+    // Sorteio com semente: a mesma semente dá sempre a mesma partida
+    function aleatorio(semente) {
+      let a = semente >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function embaralhar(sorte, lista) {
+      for (let i = lista.length - 1; i > 0; i--) {
+        const j = Math.floor(sorte() * (i + 1));
+        [lista[i], lista[j]] = [lista[j], lista[i]];
+      }
+      return lista;
+    }
+
+    // O aviso de cada fase conta o que mudou em relação à anterior
+    const NOVIDADES = {
+      1: 'Toque numa fila: o primeiro carro entra na rotatória e procura a rua da cor dele.',
+      2: 'Nova cor: amarelo. As ruas já começam com alguns carros.',
+      3: 'Nova cor: roxo. As ruas começam cheias: quem entra empurra o da frente.',
+      4: 'Nova cor: laranja.',
+      5: 'Nova cor: ciano. Agora há mais cores que ruas.',
+      6: 'A rotatória agora só cabe 6 carros.',
+      7: 'Nova cor: rosa.',
+    };
+
+    // Uma linha por fase; cada fase muda uma coisa só em relação à anterior.
+    // porCor: carros de cada cor (8 = duas ruas cheias). nasRuas: quantos carros começam nas
+    // ruas, misturados (24 = todas cheias); o resto se divide entre as filas.
+    // lotacao: quantos carros cabem na rotatória.
+    // meta: quantas vezes, em 100, quem toca nas filas ao acaso venceria. O sorteio mede algumas
+    // partidas candidatas e fica com a que chegar mais perto, para a dificuldade não variar muito
+    // de uma partida para outra.
+    const FASES = [
+      //cores porCor nasRuas lotacao meta
+      [3, 8, 6, 8, 100],
+      [4, 8, 12, 8, 100],
+      [5, 8, 24, 8, 100],
+      [6, 8, 24, 8, 90],
+      [7, 8, 24, 8, 65],
+      [7, 8, 24, 6, 45],
+      [8, 8, 24, 6, 20],
+    ];
+    const TOTAL_FASES = FASES.length;
+    const CANDIDATAS = 10;        // partidas medidas, no máximo, até uma chegar perto da meta
+    const TOLERANCIA = 0.08;
+    const PARTIDAS_MEDIDAS = 24;  // partidas ao acaso para medir cada candidata
+    const INTERVALO_ROBO = 3;     // ticks entre um toque e outro do robô
+
+    function configFase(n) {
+      const [cores, porCor, nasRuas, lotacao, meta] = FASES[n - 1];
+      return { n, cores, porCor, nasRuas, lotacao, meta: meta / 100, novidade: NOVIDADES[n] || '' };
+    }
+
+    // Embaralha os carros, põe nasRuas deles em ruas sorteadas e divide o resto entre as filas.
+    // Devolve null se alguma rua já começar pronta.
+    function sortear(sorte, cfg) {
+      const cores = [];
+      for (let c = 0; c < cfg.cores; c++) for (let i = 0; i < cfg.porCor; i++) cores.push(c);
+      embaralhar(sorte, cores);
+      const carros = cores.map((cor, id) => ({ id, cor }));
+      const faixas = Array.from({ length: FAIXAS }, () => []);
+      for (let id = 0; id < cfg.nasRuas; id++) {
+        const livres = faixas.filter(rua => rua.length < CAPACIDADE);
+        livres[Math.floor(sorte() * livres.length)].push(id);
+      }
+      if (faixas.some(rua => rua.length === CAPACIDADE && rua.every(id => carros[id].cor === carros[rua[0]].cor))) return null;
+      const filas = Array.from({ length: FILAS }, () => []);
+      for (let id = cfg.nasRuas; id < carros.length; id++) filas[(id - cfg.nasRuas) % FILAS].push(id);
+      return { n: cfg.n, carros, faixas, filas, lotacao: cfg.lotacao };
+    }
+
+    function estadoInicial(fase) {
+      return {
+        carros: fase.carros,
+        faixas: fase.faixas.map(rua => rua.slice()),
+        filas: fase.filas.map(fila => fila.slice()),
+        pista: Array(POSICOES).fill(-1),
+        portao: -1,
+        giro: 0,
+        lotacao: fase.lotacao,
+        limpos: 0,
+        jogadas: 0,
+        parado: 0,
+        fim: null,
+      };
+    }
+
+    // Quantas vezes, de 0 a 1, vence quem toca numa fila qualquer a cada INTERVALO_ROBO ticks
+    function medir(fase, sorte, vezes) {
+      let vitorias = 0;
+      for (let k = 0; k < vezes; k++) {
+        const e = estadoInicial(fase);
+        for (let t = 0; t < 20000 && !e.fim; t++) {
+          if (t % INTERVALO_ROBO === 0 && e.portao < 0) {
+            const filas = e.filas.flatMap((fila, f) => fila.length ? [f] : []);
+            if (filas.length) jogar(e, filas[Math.floor(sorte() * filas.length)]);
+          }
+          passo(e, []);
+        }
+        if (e.fim === 'venceu') vitorias++;
+      }
+      return vitorias / vezes;
+    }
+
+    // Sorteia uma partida da fase n. Só vale partida que o robô venceu pelo menos uma vez: assim
+    // ela com certeza tem solução. A mesma semente dá sempre a mesma partida.
+    function gerarFase(n, semente) {
+      const cfg = configFase(n);
+      const sorte = aleatorio(semente);
+      let melhor = null;
+      for (let tentativa = 0, medidas = 0; tentativa < 300 && medidas < CANDIDATAS; tentativa++) {
+        const fase = sortear(sorte, cfg);
+        if (!fase) continue;
+        fase.taxa = medir(fase, sorte, PARTIDAS_MEDIDAS);
+        if (!fase.taxa) continue;
+        medidas++;
+        const erro = Math.abs(fase.taxa - cfg.meta);
+        if (!melhor || erro < melhor.erro) melhor = { fase, erro };
+        if (erro <= TOLERANCIA) break;
+      }
+      return melhor.fase;   // nos testes, nunca chegou a faltar candidata
+    }
+    // ========================================================== Fim das regras
+
+    if (typeof document !== 'undefined') iniciarTela();
+
+    function iniciarTela() {
+      const $ = id => document.getElementById(id);
+      const NS = 'http://www.w3.org/2000/svg';
+      function el(nome, atributos = {}, pai) {
+        const no = document.createElementNS(NS, nome);
+        for (const [k, valor] of Object.entries(atributos)) no.setAttribute(k, valor);
+        if (pai) pai.appendChild(no);
+        return no;
+      }
+
+      const CORES = ['#f42541', '#2e95fa', '#21af2e', '#fff30f', '#8c36ee', '#ff9911', '#2bcfd2', '#fc89da'];
+      const NOMES_CORES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja', 'ciano', 'rosa'];
+
+      // Desenho, em unidades do SVG
+      const ESTRADA = 46;                                   // largura da pista
+      const R_ESQ = X0 + ESTRADA / 2, R_DIR = X0 + LARGURA - ESTRADA / 2;   // onde as ruas começam e acabam
+      const LARGURA_RUA = 38;
+      const ESPACO_VAGA = 94;
+      const xNaRua = i => R_DIR - 50 - i * ESPACO_VAGA;     // vaga i da rua (0 = a da frente, à direita)
+      const X_PLACA = R_ESQ + 24;
+      const BAIXO = Y0 + ALTURA;                            // reta de baixo da pista
+      const X_PORTAO = pontoDaPista(FASE + PORTAO * PASSO).x;
+      const Y_PORTAO = BAIXO + ESTRADA / 2 + 36;            // onde o carro espera para entrar
+      const X_FILAS = [X_PORTAO - 120, X_PORTAO, X_PORTAO + 120];
+      const Y_FILA = 668, ESPACO_FILA = 56, NA_FILA = 3;   // carros que aparecem em cada fila
+      const X_LOTACAO = 520;
+
+      // ------------------------------------------------------------- Estado
+      let numeroFase, fase, estado, historico;
+      let acumulado = 0;
+      let visuais = [];        // por carro
+      let placas = [], textosFila = [], alvosFila = [];
+      let placaLotacao;
+
+      function ler(nome) {
+        try { return localStorage.getItem('cacaVaga.' + nome); } catch (e) { return null; }
+      }
+
+      function salvar(nome, valor) {
+        try { localStorage.setItem('cacaVaga.' + nome, valor); } catch (e) { }
+      }
+
+      const VITORIAS_PARA_SUBIR = 3;   // a cada 3 vitórias, o jogo sugere a próxima fase
+      const lerVitorias = () => Number(ler('vitorias.' + numeroFase)) || 0;
+      let pontuou = false;             // cada partida só conta uma vitória
+
+      // ------------------------------------------------------------ Cenário
+      function desenharCenario() {
+        const c = $('camadaCenario');
+        c.replaceChildren();
+        const esq = X0, dir = X0 + LARGURA, cima = Y0;
+
+        // Miolo, ruas e a pista em volta
+        el('rect', { x: esq, y: cima, width: LARGURA, height: ALTURA, rx: RAIO, class: 'miolo' }, c);
+        Y_RUA.forEach(y => {
+          el('rect', { x: R_ESQ - 2, y: y - LARGURA_RUA / 2, width: R_DIR - R_ESQ + 4, height: LARGURA_RUA, class: 'rua' }, c);
+          // Marcas entre uma vaga e a outra
+          for (let i = 0; i < CAPACIDADE - 1; i++) {
+            const x = xNaRua(i) - ESPACO_VAGA / 2;
+            el('line', { x1: x, y1: y - LARGURA_RUA / 2 + 5, x2: x, y2: y + LARGURA_RUA / 2 - 5, class: 'marcaVaga' }, c);
+          }
+          // Seta no chão, no sentido da rua
+          el('path', { d: `M${R_DIR - 16} ${y}l-12 -8v5h-16v6h16v5z`, class: 'setaChao' }, c);
+        });
+        // Portão: a entrada que vem das filas
+        el('rect', { x: X_PORTAO - 22, y: BAIXO, width: 44, height: Y_PORTAO - BAIXO + 30, class: 'portao' }, c);
+        el('line', { x1: X_PORTAO - 20, y1: BAIXO + ESTRADA / 2 + 6, x2: X_PORTAO + 20, y2: BAIXO + ESTRADA / 2 + 6, class: 'cancela' }, c);
+        const pista = `M${esq + RAIO} ${cima}H${dir - RAIO}A${RAIO} ${RAIO} 0 0 1 ${dir} ${cima + RAIO}V${BAIXO - RAIO}` +
+          `A${RAIO} ${RAIO} 0 0 1 ${dir - RAIO} ${BAIXO}H${esq + RAIO}A${RAIO} ${RAIO} 0 0 1 ${esq} ${BAIXO - RAIO}` +
+          `V${cima + RAIO}A${RAIO} ${RAIO} 0 0 1 ${esq + RAIO} ${cima}Z`;
+        el('path', { d: pista, class: 'estrada', 'stroke-width': ESTRADA }, c);
+        el('path', { d: pista, class: 'faixaCentral' }, c);
+
+        // Baias das filas
+        X_FILAS.forEach(x => {
+          el('rect', { x: x - 34, y: Y_FILA - 34, width: 68, height: (NA_FILA - 1) * ESPACO_FILA + 68, rx: 8, class: 'baia' }, c);
+        });
+
+        // Nome do jogo, embaixo da placa de lotação
+        const logo = el('text', { x: X_LOTACAO, y: 790, class: 'logo' }, c);
+        logo.textContent = 'Caça-Vaga';
+
+        // Placas na entrada das ruas
+        const p = $('camadaPlacas');
+        p.replaceChildren();
+        placas = Y_RUA.map(y => ({
+          bola: el('circle', { cx: X_PLACA, cy: y, r: 10, class: 'placa' }, p),
+        }));
+
+        // Placa de lotação
+        placaLotacao = el('g', { class: 'lotacao', transform: `translate(${X_LOTACAO} 690)` }, p);
+        el('rect', { x: -58, y: -52, width: 116, height: 92, rx: 10 }, placaLotacao);
+        const titulo = el('text', { y: -28, 'font-size': 15 }, placaLotacao);
+        titulo.textContent = 'ROTATÓRIA';
+        placaLotacao.numero = el('text', { y: 22, 'font-size': 40 }, placaLotacao);
+
+        // Filas: área de toque e o "+n" dos carros que não aparecem
+        const f = $('camadaFilas');
+        f.replaceChildren();
+        textosFila = [];
+        alvosFila = X_FILAS.map((x, i) => {
+          const g = el('g', { class: 'fila', tabindex: 0, role: 'button' }, f);
+          el('rect', { x: x - 56, y: Y_FILA - 50, width: 112, height: 830 - (Y_FILA - 50) }, g);
+          textosFila.push(el('text', { x, y: Y_FILA + NA_FILA * ESPACO_FILA - 10, class: 'resto' }, c));
+          g.addEventListener('click', () => tocar(i));
+          g.addEventListener('keydown', evento => {
+            if (evento.key === 'Enter' || evento.key === ' ') {
+              evento.preventDefault();
+              tocar(i);
+            }
+          });
+          return g;
+        });
+      }
+
+      // A bolinha de cada rua, a lotação e as filas
+      function atualizarPlacas() {
+        placas.forEach((placa, k) => {
+          const cor = ultimaCor(estado, k);
+          placa.bola.classList.toggle('vazia', cor < 0);
+          placa.bola.style.fill = cor < 0 ? '' : CORES[cor];
+        });
+        const na = naPista(estado);
+        placaLotacao.numero.textContent = `${na}/${estado.lotacao}`;
+        placaLotacao.classList.toggle('lotada', na >= estado.lotacao);
+        estado.filas.forEach((fila, i) => {
+          textosFila[i].textContent = fila.length > NA_FILA ? '+' + (fila.length - NA_FILA) : '';
+          alvosFila[i].setAttribute('aria-label', fila.length
+            ? `Fila ${i + 1}: ${fila.length} ${fila.length > 1 ? 'carros' : 'carro'}, o próximo é ${NOMES_CORES[corDe(estado, fila[0])]}`
+            : `Fila ${i + 1}: vazia`);
+        });
+      }
+
+      // A rua brilha na cor dos carros que estacionaram
+      function brilhar(k, cor) {
+        const y = Y_RUA[k];
+        const r = el('rect', { x: R_ESQ, y: y - LARGURA_RUA / 2, width: R_DIR - R_ESQ, height: LARGURA_RUA, class: 'brilho', fill: CORES[cor] }, $('camadaPlacas'));
+        setTimeout(() => r.remove(), 800);
+      }
+
+      // -------------------------------------------------------------- Carros
+      // Desenhado virado para cima, centrado na origem
+      function criarCarro(c) {
+        const g = el('g', { class: 'carro' }, $('camadaCarros'));
+        g.style.setProperty('--cor', CORES[c.cor]);
+        el('rect', { x: -11, y: -21, width: 26, height: 46, rx: 8, class: 'sombra' }, g);
+        el('rect', { x: -13, y: -23, width: 26, height: 46, rx: 8, class: 'lataria' }, g);
+        el('rect', { x: -4.5 - 5, y: -23.5, width: 5, height: 3, rx: 1.5, class: 'farol' }, g);
+        el('rect', { x: 4.5, y: -23.5, width: 5, height: 3, rx: 1.5, class: 'farol' }, g);
+        el('path', { d: 'M-10 -12Q0 -16 10 -12L9 -5H-9Z', class: 'vidro' }, g);
+        el('rect', { x: -9, y: -4, width: 18, height: 15, rx: 3, class: 'teto' }, g);
+        el('path', { d: 'M-9 13H9L10 18Q0 20 -10 18Z', class: 'vidro' }, g);
+        return { g, x: 0, y: 0, ang: 0, op: 1, chave: null, de: null, inicio: 0, ms: 0, rua: 0, treme: 0, desenho: '' };
+      }
+
+      // Onde cada carro deve estar agora, e uma chave que muda quando ele muda de lugar
+      function alvos(fracao) {
+        const lista = [];
+        estado.filas.forEach((fila, f) => fila.forEach((id, i) => {
+          lista[id] = { x: X_FILAS[f], y: Y_FILA + Math.min(i, NA_FILA - 1) * ESPACO_FILA, ang: 0, op: i < NA_FILA ? 1 : 0, chave: `f${f}:${i}`, ms: 220 };
+        }));
+        if (estado.portao >= 0) lista[estado.portao] = { x: X_PORTAO, y: Y_PORTAO, ang: 0, op: 1, chave: 'portao', ms: 260 };
+        estado.pista.forEach((id, j) => {
+          if (id < 0) return;
+          const p = pontoDaPista(FASE + (j + estado.giro + fracao) * PASSO);
+          lista[id] = { x: p.x, y: p.y, ang: p.ang, op: 1, chave: 'pista', ms: 300 };
+        });
+        estado.faixas.forEach((rua, k) => rua.forEach((id, i) => {
+          lista[id] = { x: xNaRua(i), y: Y_RUA[k], ang: 90, op: 1, chave: `r${k}:${i}`, ms: 320, rua: k };
+        }));
+        return lista;
+      }
+
+      const suave = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      // O ângulo mais perto do atual que aponta para o mesmo lado
+      const pertoDe = (atual, alvo) => alvo + 360 * Math.round((atual - alvo) / 360);
+
+      // Cada carro vai do lugar onde estava até o novo, que pode estar andando (na rotatória)
+      function moverCarros(agora, fracao, pular) {
+        const lista = alvos(fracao);
+        visuais.forEach((vis, id) => {
+          let alvo = lista[id];
+          if (!alvo) {
+            // Estacionou: sai pela direita da rua, sumindo
+            if (vis.chave === 'fora' && agora - vis.inicio > vis.ms) {
+              vis.g.style.display = 'none';
+              return;
+            }
+            alvo = { x: R_DIR + 80, y: Y_RUA[vis.rua], ang: 90, op: 0, chave: 'fora', ms: 650 };
+          }
+          if (alvo.rua !== undefined) vis.rua = alvo.rua;
+          vis.g.style.display = '';
+          if (pular) {
+            Object.assign(vis, { x: alvo.x, y: alvo.y, ang: alvo.ang, op: alvo.op, chave: alvo.chave, de: null });
+          } else if (alvo.chave !== vis.chave) {
+            vis.de = { x: vis.x, y: vis.y, ang: vis.ang, op: vis.op };
+            vis.inicio = agora;
+            vis.ms = alvo.ms;
+            vis.chave = alvo.chave;
+          }
+          if (vis.de) {
+            const t = Math.min(1, (agora - vis.inicio) / vis.ms);
+            const k = suave(t);
+            const ang = pertoDe(vis.de.ang, alvo.ang);
+            vis.x = vis.de.x + (alvo.x - vis.de.x) * k;
+            vis.y = vis.de.y + (alvo.y - vis.de.y) * k;
+            vis.ang = vis.de.ang + (ang - vis.de.ang) * k;
+            vis.op = vis.de.op + (alvo.op - vis.de.op) * k;
+            if (t >= 1) vis.de = null;
+          } else if (!pular) {
+            Object.assign(vis, { x: alvo.x, y: alvo.y, ang: alvo.ang, op: alvo.op });
+          }
+          let x = vis.x;
+          if (agora < vis.treme) x += Math.sin(agora * 0.09) * 5;
+          const desenho = `translate(${x.toFixed(1)} ${vis.y.toFixed(1)}) rotate(${vis.ang.toFixed(1)})|${vis.op.toFixed(2)}`;
+          if (desenho === vis.desenho) return;
+          vis.desenho = desenho;
+          const [transform, op] = desenho.split('|');
+          vis.g.setAttribute('transform', transform);
+          vis.g.style.opacity = op;
+        });
+      }
+
+      // ------------------------------------------------------------ Partida
+      function redesenhar() {
+        $('camadaCarros').replaceChildren();
+        visuais = estado.carros.map(criarCarro);
+        // Quem já estacionou começa escondido
+        const lista = alvos(0);
+        visuais.forEach((vis, id) => {
+          if (!lista[id]) {
+            vis.chave = 'fora';
+            vis.g.style.display = 'none';
+          }
+        });
+        moverCarros(performance.now(), 0, true);
+        atualizarPlacas();
+        acumulado = 0;
+        atualizarPlacar();
+      }
+
+      function atualizarPlacar() {
+        $('jogadas').textContent = estado.jogadas;
+        $('vitorias').textContent = lerVitorias();
+        $('desfazer').disabled = !historico.length;
+      }
+
+      function avisar(texto, acao, aoAgir) {
+        $('mensagem').textContent = texto;
+        $('acao').hidden = !acao;
+        if (acao) {
+          $('acao').textContent = acao;
+          $('acao').onclick = aoAgir;
+        }
+      }
+
+      let relogioAviso = null;
+      function avisarRapido(texto) {
+        if (estado.fim) return;
+        avisar(texto);
+        clearTimeout(relogioAviso);
+        relogioAviso = setTimeout(() => { if (!estado.fim) avisar(''); }, 1800);
+      }
+
+      function montarSeletor() {
+        const seletor = $('fase');
+        for (let n = 1; n <= TOTAL_FASES; n++) seletor.append(new Option(`Fase ${n}`, n));
+      }
+
+      function mudarFase(n) {
+        numeroFase = n;
+        salvar('fase', n);
+        $('fase').value = n;
+        novoJogo();
+      }
+
+      // Cada partida tem uma semente nova; reiniciar e desfazer continuam nela
+      function novoJogo() {
+        fase = gerarFase(numeroFase, Math.floor(Math.random() * 2 ** 32));
+        pontuou = false;
+        estado = estadoInicial(fase);
+        historico = [];
+        desenharCenario();
+        redesenhar();
+        avisar(configFase(numeroFase).novidade);
+      }
+
+      function tocar(f) {
+        if (estado.fim) return;
+        const antes = clonar(estado);
+        const resultado = jogar(estado, f);
+        if (resultado.ok) {
+          historico.push(antes);
+          atualizarPlacas();
+          atualizarPlacar();
+          if (!estado.fim) avisar('');
+          return;
+        }
+        const primeiro = estado.filas[f][0];
+        if (primeiro !== undefined) visuais[primeiro].treme = performance.now() + 300;
+        if (resultado.motivo === 'portao') avisarRapido('Espere o carro do portão entrar na rotatória.');
+        else if (resultado.motivo === 'lotada') avisarRapido(`A rotatória está lotada: cabem ${estado.lotacao} carros.`);
+      }
+
+      function fimDeJogo() {
+        if (estado.fim === 'venceu') {
+          if (!pontuou) {
+            pontuou = true;
+            salvar('vitorias.' + numeroFase, lerVitorias() + 1);
+          }
+          const texto = `Fase ${numeroFase}: tudo estacionado em ${estado.jogadas} jogadas!`;
+          const proxima = numeroFase + 1;
+          if (proxima <= TOTAL_FASES && lerVitorias() % VITORIAS_PARA_SUBIR === 0) {
+            avisar(texto, `Ir para a fase ${proxima}`, () => mudarFase(proxima));
+          } else {
+            avisar(texto, 'Novo jogo', novoJogo);
+          }
+        } else {
+          avisar('Engarrafou: nenhum carro da rotatória acha rua.', 'Desfazer', desfazer);
+        }
+        atualizarPlacar();
+      }
+
+      function desfazer() {
+        if (!historico.length) return;
+        estado = historico.pop();
+        redesenhar();
+        avisar('');
+      }
+
+      // --------------------------------------------------------------- Laço
+      let ultimo = null;
+      function quadro(agora) {
+        requestAnimationFrame(quadro);
+        const dt = ultimo === null ? 0 : Math.min(agora - ultimo, 100);
+        ultimo = agora;
+        if (!estado.fim && !$('dialogoRegras').open) {
+          acumulado += dt;
+          let ticks = 0;
+          while (acumulado >= TICK_MS && ticks++ < 3) {
+            acumulado -= TICK_MS;
+            const eventos = [];
+            passo(estado, eventos);
+            for (const ev of eventos) {
+              if (ev.tipo !== 'limpa') continue;
+              brilhar(ev.rua, ev.cor);
+              // Quem entrou e completou a rua no mesmo tick nem chegou a ser desenhado nela
+              for (const id of ev.ids) visuais[id].rua = ev.rua;
+            }
+            if (eventos.length) atualizarPlacas();
+            if (estado.fim) {
+              acumulado = 0;
+              fimDeJogo();
+              break;
+            }
+          }
+        }
+        moverCarros(agora, estado.fim ? 0 : acumulado / TICK_MS, false);
+      }
+
+      // ------------------------------------------------------------- Botões
+      $('regras').addEventListener('click', () => $('dialogoRegras').showModal());
+      $('desfazer').addEventListener('click', desfazer);
+      $('reiniciar').addEventListener('click', () => {
+        estado = estadoInicial(fase);
+        historico = [];
+        redesenhar();
+        avisar('');
+      });
+      $('novo').addEventListener('click', novoJogo);
+      $('fase').addEventListener('change', evento => mudarFase(parseInt(evento.target.value, 10)));
+      document.addEventListener('keydown', evento => {
+        if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
+          evento.preventDefault();
+          desfazer();
+        } else if (['1', '2', '3'].includes(evento.key) && !$('dialogoRegras').open && document.activeElement?.tagName !== 'SELECT') {
+          tocar(Number(evento.key) - 1);
+        }
+      });
+
+      // Tela cheia: o botão só aparece onde o navegador permite
+      function atualizarTelaCheia() {
+        const cheia = document.fullscreenElement !== null;
+        const texto = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+        $('telaCheia').title = texto;
+        $('telaCheia').setAttribute('aria-label', texto);
+        $('iconeTela').setAttribute('d', cheia
+          ? 'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5'
+          : 'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5');
+      }
+
+      if (document.fullscreenEnabled) {
+        atualizarTelaCheia();
+        $('telaCheia').hidden = false;
+        $('telaCheia').addEventListener('click', async () => {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+          } catch (e) { }
+        });
+        document.addEventListener('fullscreenchange', atualizarTelaCheia);
+      }
+
+      montarSeletor();
+      const salva = parseInt(ler('fase'), 10);
+      mudarFase(salva >= 1 && salva <= TOTAL_FASES ? salva : 1);
+      requestAnimationFrame(quadro);
+    }
+  </script>
+</body>
+
+</html>

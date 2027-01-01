@@ -61,6 +61,10 @@ Hora do rush no galpão! As caixas coloridas rodam numa esteira de 29 lugares, q
 Aquele vício de deslizar números: todas as peças escorregam para o lado que você escolher, e duas iguais que se encontram viram uma só, com o dobro do valor. A cada jogada nasce um 2 (ou um 4) numa casa vazia, e a partida acaba quando o tabuleiro trava. Além do clássico 4×4 até 2048, tem o 3×3 apertado até 256 e os tabuleiros 5×5 e 6×6 para quem quer ir longe. Deslize o dedo ou use as setas. Dá para desfazer, mas aí a partida não vale recorde, e o jogo guarda tudo para você continuar depois. Quer saber como funciona? Está tudo [explicado aqui](jogo2048/README.md).\
 ![2048](jogo2048/jogo2048.png)
 
+## Caça-Vaga - [cacaVaga.html](https://diogorbg.github.io/Projetos-Html/cacaVaga/cacaVaga.html)
+Seis ruas, quatro vagas em cada uma e um monte de carro atrás de lugar. Toque numa das três filas e o primeiro carro passa pelo portão e entra na rotatória, onde procura sozinho a rua da sua cor. Se a rua já está cheia, ele entra assim mesmo e empurra o da frente de volta para a rotatória, e aí começa o efeito dominó. Quatro carros da mesma cor numa rua estacionam de vez. O cuidado é com a lotação: encha a rotatória de carros sem rua e engarrafou. São 7 fases, cada uma com uma cor a mais ou uma rotatória menor. Todas as partidas têm solução, e dá para desfazer sem limite. Quer saber como funciona? Está tudo [explicado aqui](cacaVaga/README.md).\
+![Caça-Vaga](cacaVaga/cacaVaga.png)
+
 ## Por dentro
 
 Cada jogo fica na sua pasta e pode ser aberto sozinho, direto do arquivo. Além deles:
