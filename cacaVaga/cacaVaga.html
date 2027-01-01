@@ -153,25 +153,6 @@
       text-anchor: middle;
     }
 
-    /* A bolinha na entrada de cada rua mostra a cor que ela aceita */
-    .placa {
-      stroke: rgba(0, 0, 0, 0.5);
-      stroke-width: 2;
-    }
-
-    .placa.vazia {
-      fill: #242424;
-      stroke: #8a8a8a;
-      stroke-dasharray: 3 3;
-    }
-
-    .cheia {
-      font-size: 11px;
-      font-weight: bold;
-      fill: #bdbdbd;
-      text-anchor: middle;
-    }
-
     /* A rua brilha na cor dos carros quando se esvazia */
     .brilho {
       pointer-events: none;
@@ -235,6 +216,13 @@
 
     .carro .farol {
       fill: #fff6c4;
+    }
+
+    /* Carro cinza: a cor só aparece quando ele é o próximo a entrar na rotatória */
+    .carro .interrogacao {
+      font: bold 17px Arial, sans-serif;
+      fill: white;
+      text-anchor: middle;
     }
 
     /* Área de toque de cada fila */
@@ -498,21 +486,23 @@
 
   <dialog id="dialogoRegras">
     <h2 tabindex="-1" autofocus>Como jogar</h2>
-    <p>Os carros esperam em <b>três filas</b>, embaixo. Toque numa fila e o primeiro carro dela passa pelo portão e entra na <b>rotatória</b>, que gira sem parar no sentido do relógio.</p>
+    <p>Os carros esperam em <b>duas filas</b>, embaixo, com <span id="regrasFilas">4 carros</span> cada. Toque numa fila e o primeiro carro dela passa pelo portão e entra na <b>rotatória</b>, que anda no sentido do relógio. Quem entra na rotatória tem a preferência: os carros que já estão nela esperam, e nunca há batida.</p>
 
     <h3>A rua da cor</h3>
-    <p>Na rotatória, cada carro procura a <b>rua da sua cor</b>: a rua em que o último carro que entrou é da mesma cor dele. Se nenhuma rua termina com a cor dele, ele entra na primeira <b>rua vazia</b> que encontrar. Se não houver nenhuma das duas, ele fica dando voltas.</p>
-    <p>A bolinha na entrada de cada rua mostra a cor que ela aceita. Tracejada, a rua está vazia.</p>
+    <p>Na rotatória, cada carro procura a <b>rua da sua cor</b>: a rua em que o último carro é da mesma cor dele. Cada rua termina numa cor diferente, então uma cor nunca se divide entre duas ruas. Se nenhuma rua termina com a cor dele, ele entra numa <b>rua vazia</b>. Se não houver nenhuma das duas, ele fica dando voltas.</p>
 
     <h3>As ruas</h3>
-    <p>Cada rua tem <b>4 vagas</b>. Quem entra fica no fim da rua. Se a rua já está cheia, quem entra <b>empurra o carro da frente</b> para fora, de volta para a rotatória, que aí procura a rua da cor dele.</p>
-    <p>Quando uma rua fica com <b>4 carros da mesma cor</b>, eles estacionam de vez e a rua se esvazia. Vence quem estacionar todos os carros.</p>
+    <p>Há duas ruas a menos que cores, e todas começam cheias. Cada rua tem tantas vagas quanto os carros de cada cor. Quem entra fica no fim da rua e <b>empurra o carro da frente</b> para fora, de volta para a rotatória, onde ele procura a rua da cor dele.</p>
+    <p>Quando uma rua fica só com carros da mesma cor, eles estacionam de vez e a rua se esvazia. Vence quem estacionar todos os carros.</p>
 
     <h3>Lotação</h3>
-    <p>A placa azul mostra quantos carros estão na rotatória e quantos cabem nela. Lotada, o portão não abre. Se a rotatória ficar rodando sem nenhum carro conseguir rua, e não der para mandar mais nenhum, <b>engarrafou</b>. Aí é desfazer ou reiniciar.</p>
+    <p>Na rotatória cabem tantos carros quantos há em cada fila. A placa azul mostra quantos estão nela. Lotada, o portão não abre. Se nenhum carro da rotatória consegue rua e não dá para mandar mais nenhum, <b>engarrafou</b>. Aí é desfazer ou reiniciar.</p>
+
+    <h3>Carro cinza</h3>
+    <p>A partir da fase 5, alguns carros são cinza. A cor dele só aparece quando ele é o <b>próximo a entrar na rotatória</b>: o primeiro da fila ou o da frente da rua.</p>
 
     <h3>Fases</h3>
-    <p>Cada fase é um nível de dificuldade, e todas ficam abertas no seletor do título. <b>Novo jogo</b> sorteia outra partida na mesma fase; Reiniciar e Desfazer continuam na partida que está na tela. A cada 3 vitórias numa fase, o jogo oferece a próxima.</p>
+    <p>Cada fase acrescenta uma cor, um carro por cor ou o carro cinza, e todas ficam abertas no seletor do título. <b>Novo jogo</b> sorteia outra partida na mesma fase, sempre com solução; Reiniciar e Desfazer continuam na partida que está na tela. A cada 3 vitórias numa fase, o jogo oferece a próxima.</p>
 
     <form method="dialog"><button>Entendi</button></form>
   </dialog>
@@ -522,21 +512,21 @@
     // Tudo o que decide a partida fica aqui, sem tocar na tela: é o mesmo código que o gerador
     // usa para testar se uma partida tem solução.
     const POSICOES = 28;        // lugares da rotatória
-    const TICK_MS = 200;        // a rotatória anda um lugar a cada tick
-    const FAIXAS = 6;           // ruas que atravessam o miolo da rotatória
-    const CAPACIDADE = 4;       // vagas de cada rua
-    const FILAS = 3;            // filas de espera, embaixo
+    const TICK_MS = 200;        // cada carro anda no máximo um lugar por tick
+    const LINHAS = 6;           // linhas do miolo onde pode haver rua; a fase usa as do meio
+    const FILAS = 2;            // filas de espera, embaixo
+    const ESPERA_TRAVOU = 10;   // ticks sem saída antes de declarar o engarrafamento
 
     // Geometria da rotatória: um retângulo de cantos redondos, que gira no sentido do relógio.
     // O lado esquerdo sobe e o direito desce. Cada rua atravessa o miolo na horizontal: entra
     // pelo lado esquerdo e sai pelo direito, na mesma altura. O espaço entre os lugares é a
-    // distância entre duas ruas, e a altura da rotatória se ajusta para as ruas caírem
+    // distância entre duas linhas, e a altura da rotatória se ajusta para as linhas caírem
     // exatamente em lugares dos dois lados.
     const RAIO = 40;
     const X0 = 70, Y0 = 40, LARGURA = 460;
     const RETA_H = LARGURA - 2 * RAIO;
-    const PASSO = (2 * RETA_H + 2 * Math.PI * RAIO) / (POSICOES - 2 * FAIXAS);
-    const RETA_V = FAIXAS * PASSO;
+    const PASSO = (2 * RETA_H + 2 * Math.PI * RAIO) / (POSICOES - 2 * LINHAS);
+    const RETA_V = LINHAS * PASSO;
     const ALTURA = RETA_V + 2 * RAIO;
     const COMPRIMENTO = POSICOES * PASSO;
     const QUARTO = Math.PI * RAIO / 2;
@@ -572,84 +562,106 @@
     // O lugar p fica a FASE + p * PASSO do começo da pista
     const FASE = (INICIO_ESQ + PASSO / 2) % PASSO;
     const lugarDe = s => ((Math.round((s - FASE) / PASSO) % POSICOES) + POSICOES) % POSICOES;
-    // Rua k (0 = a de cima): altura, lugar da entrada (lado esquerdo) e da saída (lado direito)
-    const Y_RUA = Array.from({ length: FAIXAS }, (_, k) => Y0 + RAIO + PASSO / 2 + k * PASSO);
-    const ENTRADAS = Y_RUA.map((_, k) => lugarDe(INICIO_ESQ + PASSO / 2 + (FAIXAS - 1 - k) * PASSO));
-    const SAIDAS = Y_RUA.map((_, k) => lugarDe(INICIO_DIR + PASSO / 2 + k * PASSO));
-    const PORTAO = lugarDe(INICIO_BAIXO + RETA_H / 2);
+    // Linha k (0 = a de cima): altura, lugar da entrada (lado esquerdo) e da saída (lado direito)
+    const Y_LINHA = Array.from({ length: LINHAS }, (_, k) => Y0 + RAIO + PASSO / 2 + k * PASSO);
+    const ENTRADAS = Y_LINHA.map((_, k) => lugarDe(INICIO_ESQ + PASSO / 2 + (LINHAS - 1 - k) * PASSO));
+    const SAIDAS = Y_LINHA.map((_, k) => lugarDe(INICIO_DIR + PASSO / 2 + k * PASSO));
+    // Cada fila de espera tem o seu portão na reta de baixo (0 = a da esquerda)
+    const PORTOES = [lugarDe(INICIO_BAIXO + RETA_H * 0.72), lugarDe(INICIO_BAIXO + RETA_H * 0.3)];
+    // Com menos de 6 ruas, elas ficam nas linhas do meio
+    const linhasDasRuas = n => Array.from({ length: n }, (_, k) => Math.floor((LINHAS - n) / 2) + k);
 
-    // A rotatória não move os carros no array: giro diz quanto ela já andou, e o carro do
-    // lugar j está no ponto (j + giro) da pista
-    const slotEm = (e, ponto) => ((ponto - e.giro) % POSICOES + POSICOES) % POSICOES;
-    const naPista = e => e.pista.reduce((t, id) => t + (id >= 0), 0);
     const corDe = (e, id) => e.carros[id].cor;
     const ultimaCor = (e, k) => e.faixas[k].length ? corDe(e, e.faixas[k][e.faixas[k].length - 1]) : -1;
+    // Carros fora das ruas: na rotatória e esperando para entrar nela (no portão ou na saída de uma rua)
+    const foraDasRuas = e => e.pista.filter(id => id >= 0).concat(...e.portao, ...e.saindo);
+    const naRotatoria = e => foraDasRuas(e).length;
 
     // O carro entra na rua cujo último carro é da cor dele; se nenhuma termina com a cor dele,
-    // entra numa vazia
+    // entra numa vazia. Como cada rua começa terminando numa cor diferente, uma cor nunca se
+    // divide entre duas ruas.
     function aceita(e, k, cor) {
       if (ultimaCor(e, k) === cor) return true;
       return !e.faixas[k].length && !e.faixas.some((_, i) => ultimaCor(e, i) === cor);
     }
 
-    // O toque numa fila: o primeiro carro dela vai para o portão
+    // O carro cinza mostra a cor quando é o próximo a entrar na rotatória: o primeiro da fila
+    // de espera ou o da frente da rua
+    function revelar(e) {
+      for (const lista of [...e.filas, ...e.faixas]) if (lista.length) e.revelado[lista[0]] = true;
+    }
+
+    // O toque numa fila: o primeiro carro dela vai para o portão. Nunca bate: quem entra na
+    // rotatória tem a preferência.
     function jogar(e, f) {
       if (e.fim) return { ok: false, motivo: 'nada' };
       if (!e.filas[f].length) return { ok: false, motivo: 'vazia' };
-      if (e.portao >= 0) return { ok: false, motivo: 'portao' };
-      if (naPista(e) >= e.lotacao) return { ok: false, motivo: 'lotada' };
-      e.portao = e.filas[f].shift();
+      if (naRotatoria(e) >= e.lotacao) return { ok: false, motivo: 'lotada' };
+      const id = e.filas[f].shift();
+      e.portao[f].push(id);
       e.jogadas++;
       e.parado = 0;
-      return { ok: true, id: e.portao };
+      revelar(e);
+      return { ok: true, id };
     }
 
-    // Um tick: a rotatória anda um lugar, os carros que passam na entrada de uma rua que os
-    // aceita entram nela, e o carro do portão entra na rotatória se houver lugar
+    // Um tick: os carros da rotatória andam um lugar, os que chegam na entrada de uma rua que os
+    // aceita entram nela, e quem espera no portão ou na saída de uma rua entra na rotatória.
+    // Quem entra tem a preferência: o carro da rotatória que chega nesse lugar espera.
     function passo(e, eventos) {
       if (e.fim) return;
-      e.giro = (e.giro + 1) % POSICOES;
-      let algo = false;
+      const reservado = new Set();
+      e.portao.forEach((lista, f) => { if (lista.length) reservado.add(PORTOES[f]); });
+      e.saindo.forEach((lista, k) => { if (lista.length) reservado.add(SAIDAS[e.linhas[k]]); });
+      // Anda de trás para frente a partir de um lugar vazio, para uma fila de carros andar junta
+      const vazio = e.pista.indexOf(-1);
+      for (let i = 1; i < POSICOES; i++) {
+        const p = (vazio - i + POSICOES) % POSICOES, q = (p + 1) % POSICOES;
+        if (e.pista[p] >= 0 && e.pista[q] < 0 && !reservado.has(q)) {
+          e.pista[q] = e.pista[p];
+          e.pista[p] = -1;
+        }
+      }
 
       e.faixas.forEach((rua, k) => {
-        const slot = slotEm(e, ENTRADAS[k]);
-        const id = e.pista[slot];
+        const lugar = ENTRADAS[e.linhas[k]];
+        const id = e.pista[lugar];
         if (id < 0 || !aceita(e, k, corDe(e, id))) return;
-        if (rua.length >= CAPACIDADE) {
-          // Rua cheia: o da frente é empurrado para a rotatória, se a saída estiver livre
-          const saida = slotEm(e, SAIDAS[k]);
-          if (e.pista[saida] >= 0) return;
+        e.pista[lugar] = -1;
+        if (rua.length >= e.capacidade) {
+          // Rua cheia: o da frente sai e espera na saída para voltar à rotatória
           const fora = rua.shift();
-          e.pista[saida] = fora;
+          e.saindo[k].push(fora);
           eventos.push({ tipo: 'empurra', id: fora, rua: k });
         }
-        e.pista[slot] = -1;
         rua.push(id);
         eventos.push({ tipo: 'entra', id, rua: k });
-        algo = true;
         const cor = corDe(e, id);
-        if (rua.length === CAPACIDADE && rua.every(c => corDe(e, c) === cor)) {
+        if (rua.length === e.capacidade && rua.every(c => corDe(e, c) === cor)) {
           eventos.push({ tipo: 'limpa', rua: k, cor, ids: rua.slice() });
           e.limpos += rua.length;
           e.faixas[k] = [];
         }
       });
 
-      if (e.portao >= 0 && naPista(e) < e.lotacao) {
-        const slot = slotEm(e, PORTAO);
-        if (e.pista[slot] < 0) {
-          e.pista[slot] = e.portao;
-          eventos.push({ tipo: 'pista', id: e.portao });
-          e.portao = -1;
-          algo = true;
-        }
-      }
+      const entrar = (lista, lugar) => {
+        if (!lista.length || e.pista[lugar] >= 0) return;
+        e.pista[lugar] = lista.shift();
+        eventos.push({ tipo: 'pista', id: e.pista[lugar] });
+      };
+      e.saindo.forEach((lista, k) => entrar(lista, SAIDAS[e.linhas[k]]));
+      e.portao.forEach((lista, f) => entrar(lista, PORTOES[f]));
+      revelar(e);
 
-      e.parado = algo ? 0 : e.parado + 1;
-      if (e.limpos === e.carros.length) e.fim = 'venceu';
-      // Uma volta inteira sem nenhum carro entrar numa rua nem na rotatória, e sem como mandar outro
-      else if (e.parado > POSICOES && (e.portao >= 0 || e.filas.every(f => !f.length) || naPista(e) >= e.lotacao))
-        e.fim = 'travou';
+      if (e.limpos === e.carros.length) {
+        e.fim = 'venceu';
+        return;
+      }
+      // Engarrafou: nenhum carro fora das ruas tem rua que o aceite, e não dá para mandar outro
+      const alguem = foraDasRuas(e).some(id => e.faixas.some((_, k) => aceita(e, k, corDe(e, id))));
+      const podeMandar = naRotatoria(e) < e.lotacao && e.filas.some(fila => fila.length);
+      e.parado = alguem || podeMandar ? 0 : e.parado + 1;
+      if (e.parado > ESPERA_TRAVOU) e.fim = 'travou';
     }
 
     const clonar = objeto => JSON.parse(JSON.stringify(objeto));
@@ -678,74 +690,84 @@
     // O aviso de cada fase conta o que mudou em relação à anterior
     const NOVIDADES = {
       1: 'Toque numa fila: o primeiro carro entra na rotatória e procura a rua da cor dele.',
-      2: 'Nova cor: amarelo. As ruas já começam com alguns carros.',
-      3: 'Nova cor: roxo. As ruas começam cheias: quem entra empurra o da frente.',
-      4: 'Nova cor: laranja.',
-      5: 'Nova cor: ciano. Agora há mais cores que ruas.',
-      6: 'A rotatória agora só cabe 6 carros.',
-      7: 'Nova cor: rosa.',
+      2: 'Nova cor: roxo. Mais uma rua.',
+      3: 'Agora são 4 carros de cada cor, e 4 vagas em cada rua.',
+      4: 'Nova cor: laranja. Mais uma rua.',
+      5: 'Carro cinza: a cor dele só aparece quando ele é o próximo a entrar na rotatória.',
+      6: 'Nova cor: ciano. Mais uma rua.',
+      7: 'Agora são 5 carros de cada cor, e 5 vagas em cada rua.',
+      8: 'Nova cor: rosa. Mais uma rua.',
     };
 
-    // Uma linha por fase; cada fase muda uma coisa só em relação à anterior.
-    // porCor: carros de cada cor (8 = duas ruas cheias). nasRuas: quantos carros começam nas
-    // ruas, misturados (24 = todas cheias); o resto se divide entre as filas.
-    // lotacao: quantos carros cabem na rotatória.
-    // meta: quantas vezes, em 100, quem toca nas filas ao acaso venceria. O sorteio mede algumas
-    // partidas candidatas e fica com a que chegar mais perto, para a dificuldade não variar muito
-    // de uma partida para outra.
+    // Uma linha por fase; cada fase muda uma coisa só em relação à anterior. A dificuldade vem
+    // do número de cores e de carros por cor. O resto sai deles:
+    // - ruas: cores - 2, e todas começam cheias;
+    // - vagas em cada rua, carros em cada fila de espera e lotação da rotatória: carros por cor.
+    // cinza: em 100, quantos carros começam cinza (o último de cada rua nunca é cinza).
     const FASES = [
-      //cores porCor nasRuas lotacao meta
-      [3, 8, 6, 8, 100],
-      [4, 8, 12, 8, 100],
-      [5, 8, 24, 8, 100],
-      [6, 8, 24, 8, 90],
-      [7, 8, 24, 8, 65],
-      [7, 8, 24, 6, 45],
-      [8, 8, 24, 6, 20],
+      //cores porCor cinza
+      [4, 3, 0],
+      [5, 3, 0],
+      [5, 4, 0],
+      [6, 4, 0],
+      [6, 4, 50],
+      [7, 4, 50],
+      [7, 5, 50],
+      [8, 5, 50],
     ];
     const TOTAL_FASES = FASES.length;
-    const CANDIDATAS = 10;        // partidas medidas, no máximo, até uma chegar perto da meta
-    const TOLERANCIA = 0.08;
-    const PARTIDAS_MEDIDAS = 24;  // partidas ao acaso para medir cada candidata
+    const PARTIDAS_MEDIDAS = 20;  // partidas ao acaso para provar que a sorteada tem solução
     const INTERVALO_ROBO = 3;     // ticks entre um toque e outro do robô
 
     function configFase(n) {
-      const [cores, porCor, nasRuas, lotacao, meta] = FASES[n - 1];
-      return { n, cores, porCor, nasRuas, lotacao, meta: meta / 100, novidade: NOVIDADES[n] || '' };
+      const [cores, porCor, cinza] = FASES[n - 1];
+      return { n, cores, porCor, cinza: cinza / 100, novidade: NOVIDADES[n] || '' };
     }
 
-    // Embaralha os carros, põe nasRuas deles em ruas sorteadas e divide o resto entre as filas.
+    // Cada rua começa cheia e termina numa cor diferente; o resto vai para as filas de espera.
     // Devolve null se alguma rua já começar pronta.
     function sortear(sorte, cfg) {
+      const ruas = cfg.cores - 2, vagas = cfg.porCor;
       const cores = [];
-      for (let c = 0; c < cfg.cores; c++) for (let i = 0; i < cfg.porCor; i++) cores.push(c);
+      for (let c = 0; c < cfg.cores; c++) for (let i = 0; i < vagas; i++) cores.push(c);
       embaralhar(sorte, cores);
-      const carros = cores.map((cor, id) => ({ id, cor }));
-      const faixas = Array.from({ length: FAIXAS }, () => []);
-      for (let id = 0; id < cfg.nasRuas; id++) {
-        const livres = faixas.filter(rua => rua.length < CAPACIDADE);
-        livres[Math.floor(sorte() * livres.length)].push(id);
-      }
-      if (faixas.some(rua => rua.length === CAPACIDADE && rua.every(id => carros[id].cor === carros[rua[0]].cor))) return null;
-      const filas = Array.from({ length: FILAS }, () => []);
-      for (let id = cfg.nasRuas; id < carros.length; id++) filas[(id - cfg.nasRuas) % FILAS].push(id);
-      return { n: cfg.n, carros, faixas, filas, lotacao: cfg.lotacao };
+      const carros = cores.map((cor, id) => ({ id, cor, cinza: false }));
+      // O último carro de cada rua: um de cada cor sorteada
+      const ultimas = embaralhar(sorte, Array.from({ length: cfg.cores }, (_, c) => c)).slice(0, ruas);
+      const resto = carros.map(c => c.id);
+      const faixas = ultimas.map(cor => resto.splice(resto.findIndex(id => carros[id].cor === cor), 1));
+      faixas.forEach(rua => {
+        for (let i = 1; i < vagas; i++) {
+          const id = resto.pop();
+          carros[id].cinza = sorte() < cfg.cinza;
+          rua.unshift(id);
+        }
+      });
+      if (faixas.some(rua => rua.every(id => carros[id].cor === carros[rua[0]].cor))) return null;
+      for (const id of resto) carros[id].cinza = sorte() < cfg.cinza;
+      const filas = Array.from({ length: FILAS }, (_, f) => resto.slice(f * vagas, (f + 1) * vagas));
+      return { n: cfg.n, carros, faixas, filas, capacidade: vagas, linhas: linhasDasRuas(ruas) };
     }
 
     function estadoInicial(fase) {
-      return {
+      const e = {
         carros: fase.carros,
         faixas: fase.faixas.map(rua => rua.slice()),
         filas: fase.filas.map(fila => fila.slice()),
         pista: Array(POSICOES).fill(-1),
-        portao: -1,
-        giro: 0,
-        lotacao: fase.lotacao,
+        portao: fase.filas.map(() => []),
+        saindo: fase.faixas.map(() => []),
+        revelado: fase.carros.map(c => !c.cinza),
+        linhas: fase.linhas,
+        capacidade: fase.capacidade,
+        lotacao: fase.capacidade,
         limpos: 0,
         jogadas: 0,
         parado: 0,
         fim: null,
       };
+      revelar(e);
+      return e;
     }
 
     // Quantas vezes, de 0 a 1, vence quem toca numa fila qualquer a cada INTERVALO_ROBO ticks
@@ -754,7 +776,7 @@
       for (let k = 0; k < vezes; k++) {
         const e = estadoInicial(fase);
         for (let t = 0; t < 20000 && !e.fim; t++) {
-          if (t % INTERVALO_ROBO === 0 && e.portao < 0) {
+          if (t % INTERVALO_ROBO === 0) {
             const filas = e.filas.flatMap((fila, f) => fila.length ? [f] : []);
             if (filas.length) jogar(e, filas[Math.floor(sorte() * filas.length)]);
           }
@@ -770,18 +792,14 @@
     function gerarFase(n, semente) {
       const cfg = configFase(n);
       const sorte = aleatorio(semente);
-      let melhor = null;
-      for (let tentativa = 0, medidas = 0; tentativa < 300 && medidas < CANDIDATAS; tentativa++) {
-        const fase = sortear(sorte, cfg);
+      let fase = null;
+      for (let tentativa = 0; tentativa < 500; tentativa++) {
+        fase = sortear(sorte, cfg);
         if (!fase) continue;
         fase.taxa = medir(fase, sorte, PARTIDAS_MEDIDAS);
-        if (!fase.taxa) continue;
-        medidas++;
-        const erro = Math.abs(fase.taxa - cfg.meta);
-        if (!melhor || erro < melhor.erro) melhor = { fase, erro };
-        if (erro <= TOLERANCIA) break;
+        if (fase.taxa) break;
       }
-      return melhor.fase;   // nos testes, nunca chegou a faltar candidata
+      return fase;   // nos testes, nunca chegou a faltar partida com solução
     }
     // ========================================================== Fim das regras
 
@@ -804,21 +822,22 @@
       const ESTRADA = 46;                                   // largura da pista
       const R_ESQ = X0 + ESTRADA / 2, R_DIR = X0 + LARGURA - ESTRADA / 2;   // onde as ruas começam e acabam
       const LARGURA_RUA = 38;
-      const ESPACO_VAGA = 94;
-      const xNaRua = i => R_DIR - 50 - i * ESPACO_VAGA;     // vaga i da rua (0 = a da frente, à direita)
-      const X_PLACA = R_ESQ + 24;
+      const espacoVaga = () => (R_DIR - R_ESQ - 16) / estado.capacidade;
+      const xNaRua = i => R_DIR - 8 - (i + 0.5) * espacoVaga();   // vaga i da rua (0 = a da frente, à direita)
+      const X_SAINDO = R_DIR - 2;                           // quem foi empurrado espera aqui para sair
+      const yRua = k => Y_LINHA[estado.linhas[k]];
       const BAIXO = Y0 + ALTURA;                            // reta de baixo da pista
-      const X_PORTAO = pontoDaPista(FASE + PORTAO * PASSO).x;
+      const X_FILAS = PORTOES.map(p => pontoDaPista(FASE + p * PASSO).x);
       const Y_PORTAO = BAIXO + ESTRADA / 2 + 36;            // onde o carro espera para entrar
-      const X_FILAS = [X_PORTAO - 120, X_PORTAO, X_PORTAO + 120];
       const Y_FILA = 668, ESPACO_FILA = 56, NA_FILA = 3;   // carros que aparecem em cada fila
       const X_LOTACAO = 520;
+      const COR_CINZA = '#8d8d8d';
 
       // ------------------------------------------------------------- Estado
       let numeroFase, fase, estado, historico;
       let acumulado = 0;
       let visuais = [];        // por carro
-      let placas = [], textosFila = [], alvosFila = [];
+      let textosFila = [], alvosFila = [];
       let placaLotacao;
 
       function ler(nome) {
@@ -841,19 +860,22 @@
 
         // Miolo, ruas e a pista em volta
         el('rect', { x: esq, y: cima, width: LARGURA, height: ALTURA, rx: RAIO, class: 'miolo' }, c);
-        Y_RUA.forEach(y => {
+        estado.faixas.forEach((_, k) => {
+          const y = yRua(k);
           el('rect', { x: R_ESQ - 2, y: y - LARGURA_RUA / 2, width: R_DIR - R_ESQ + 4, height: LARGURA_RUA, class: 'rua' }, c);
           // Marcas entre uma vaga e a outra
-          for (let i = 0; i < CAPACIDADE - 1; i++) {
-            const x = xNaRua(i) - ESPACO_VAGA / 2;
+          for (let i = 0; i < estado.capacidade - 1; i++) {
+            const x = xNaRua(i) - espacoVaga() / 2;
             el('line', { x1: x, y1: y - LARGURA_RUA / 2 + 5, x2: x, y2: y + LARGURA_RUA / 2 - 5, class: 'marcaVaga' }, c);
           }
           // Seta no chão, no sentido da rua
           el('path', { d: `M${R_DIR - 16} ${y}l-12 -8v5h-16v6h16v5z`, class: 'setaChao' }, c);
         });
-        // Portão: a entrada que vem das filas
-        el('rect', { x: X_PORTAO - 22, y: BAIXO, width: 44, height: Y_PORTAO - BAIXO + 30, class: 'portao' }, c);
-        el('line', { x1: X_PORTAO - 20, y1: BAIXO + ESTRADA / 2 + 6, x2: X_PORTAO + 20, y2: BAIXO + ESTRADA / 2 + 6, class: 'cancela' }, c);
+        // Portões: as entradas que vêm das filas
+        X_FILAS.forEach(x => {
+          el('rect', { x: x - 22, y: BAIXO, width: 44, height: Y_PORTAO - BAIXO + 30, class: 'portao' }, c);
+          el('line', { x1: x - 20, y1: BAIXO + ESTRADA / 2 + 6, x2: x + 20, y2: BAIXO + ESTRADA / 2 + 6, class: 'cancela' }, c);
+        });
         const pista = `M${esq + RAIO} ${cima}H${dir - RAIO}A${RAIO} ${RAIO} 0 0 1 ${dir} ${cima + RAIO}V${BAIXO - RAIO}` +
           `A${RAIO} ${RAIO} 0 0 1 ${dir - RAIO} ${BAIXO}H${esq + RAIO}A${RAIO} ${RAIO} 0 0 1 ${esq} ${BAIXO - RAIO}` +
           `V${cima + RAIO}A${RAIO} ${RAIO} 0 0 1 ${esq + RAIO} ${cima}Z`;
@@ -869,12 +891,8 @@
         const logo = el('text', { x: X_LOTACAO, y: 790, class: 'logo' }, c);
         logo.textContent = 'Caça-Vaga';
 
-        // Placas na entrada das ruas
         const p = $('camadaPlacas');
         p.replaceChildren();
-        placas = Y_RUA.map(y => ({
-          bola: el('circle', { cx: X_PLACA, cy: y, r: 10, class: 'placa' }, p),
-        }));
 
         // Placa de lotação
         placaLotacao = el('g', { class: 'lotacao', transform: `translate(${X_LOTACAO} 690)` }, p);
@@ -902,27 +920,33 @@
         });
       }
 
-      // A bolinha de cada rua, a lotação e as filas
+      // Na fila aparecem também os carros já chamados que ainda esperam o portão
+      const colunaDaFila = f => estado.portao[f].slice(1).concat(estado.filas[f]);
+
+      // A lotação, as filas e a cor dos carros cinza que já apareceu
       function atualizarPlacas() {
-        placas.forEach((placa, k) => {
-          const cor = ultimaCor(estado, k);
-          placa.bola.classList.toggle('vazia', cor < 0);
-          placa.bola.style.fill = cor < 0 ? '' : CORES[cor];
-        });
-        const na = naPista(estado);
+        const na = naRotatoria(estado);
         placaLotacao.numero.textContent = `${na}/${estado.lotacao}`;
         placaLotacao.classList.toggle('lotada', na >= estado.lotacao);
         estado.filas.forEach((fila, i) => {
-          textosFila[i].textContent = fila.length > NA_FILA ? '+' + (fila.length - NA_FILA) : '';
+          const coluna = colunaDaFila(i);
+          textosFila[i].textContent = coluna.length > NA_FILA ? '+' + (coluna.length - NA_FILA) : '';
           alvosFila[i].setAttribute('aria-label', fila.length
             ? `Fila ${i + 1}: ${fila.length} ${fila.length > 1 ? 'carros' : 'carro'}, o próximo é ${NOMES_CORES[corDe(estado, fila[0])]}`
             : `Fila ${i + 1}: vazia`);
+        });
+        visuais.forEach((vis, id) => {
+          const cinza = !estado.revelado[id];
+          if (vis.cinza === cinza) return;
+          vis.cinza = cinza;
+          vis.g.style.setProperty('--cor', cinza ? COR_CINZA : CORES[corDe(estado, id)]);
+          vis.interrogacao.style.display = cinza ? '' : 'none';
         });
       }
 
       // A rua brilha na cor dos carros que estacionaram
       function brilhar(k, cor) {
-        const y = Y_RUA[k];
+        const y = yRua(k);
         const r = el('rect', { x: R_ESQ, y: y - LARGURA_RUA / 2, width: R_DIR - R_ESQ, height: LARGURA_RUA, class: 'brilho', fill: CORES[cor] }, $('camadaPlacas'));
         setTimeout(() => r.remove(), 800);
       }
@@ -939,25 +963,41 @@
         el('path', { d: 'M-10 -12Q0 -16 10 -12L9 -5H-9Z', class: 'vidro' }, g);
         el('rect', { x: -9, y: -4, width: 18, height: 15, rx: 3, class: 'teto' }, g);
         el('path', { d: 'M-9 13H9L10 18Q0 20 -10 18Z', class: 'vidro' }, g);
-        return { g, x: 0, y: 0, ang: 0, op: 1, chave: null, de: null, inicio: 0, ms: 0, rua: 0, treme: 0, desenho: '' };
+        const interrogacao = el('text', { y: 8.5, class: 'interrogacao' }, g);
+        interrogacao.textContent = '?';
+        return { g, interrogacao, cinza: null, x: 0, y: 0, ang: 0, op: 1, chave: null, de: null, inicio: 0, ms: 0, yRua: 0, antes: -1, treme: 0, desenho: '' };
       }
 
       // Onde cada carro deve estar agora, e uma chave que muda quando ele muda de lugar
+      // Na rotatória, quem andou no último tick vai do lugar anterior até o novo (vis.antes)
       function alvos(fracao) {
         const lista = [];
-        estado.filas.forEach((fila, f) => fila.forEach((id, i) => {
-          lista[id] = { x: X_FILAS[f], y: Y_FILA + Math.min(i, NA_FILA - 1) * ESPACO_FILA, ang: 0, op: i < NA_FILA ? 1 : 0, chave: `f${f}:${i}`, ms: 220 };
-        }));
-        if (estado.portao >= 0) lista[estado.portao] = { x: X_PORTAO, y: Y_PORTAO, ang: 0, op: 1, chave: 'portao', ms: 260 };
+        estado.filas.forEach((_, f) => {
+          colunaDaFila(f).forEach((id, i) => {
+            lista[id] = { x: X_FILAS[f], y: Y_FILA + Math.min(i, NA_FILA - 1) * ESPACO_FILA, ang: 0, op: i < NA_FILA ? 1 : 0, chave: `f${f}:${i}`, ms: 220 };
+          });
+          const id = estado.portao[f][0];
+          if (id !== undefined) lista[id] = { x: X_FILAS[f], y: Y_PORTAO, ang: 0, op: 1, chave: 'portao', ms: 260 };
+        });
         estado.pista.forEach((id, j) => {
           if (id < 0) return;
-          const p = pontoDaPista(FASE + (j + estado.giro + fracao) * PASSO);
+          const andou = visuais[id] && visuais[id].antes === (j + POSICOES - 1) % POSICOES;
+          const p = pontoDaPista(FASE + (andou ? j - 1 + fracao : j) * PASSO);
           lista[id] = { x: p.x, y: p.y, ang: p.ang, op: 1, chave: 'pista', ms: 300 };
         });
         estado.faixas.forEach((rua, k) => rua.forEach((id, i) => {
-          lista[id] = { x: xNaRua(i), y: Y_RUA[k], ang: 90, op: 1, chave: `r${k}:${i}`, ms: 320, rua: k };
+          lista[id] = { x: xNaRua(i), y: yRua(k), ang: 90, op: 1, chave: `r${k}:${i}`, ms: 320, yRua: yRua(k) };
+        }));
+        estado.saindo.forEach((lista2, k) => lista2.forEach(id => {
+          lista[id] = { x: X_SAINDO, y: yRua(k), ang: 90, op: 1, chave: `s${k}`, ms: 320 };
         }));
         return lista;
+      }
+
+      // Guarda onde cada carro estava na rotatória antes do tick
+      function guardarLugares() {
+        visuais.forEach(vis => { vis.antes = -1; });
+        estado.pista.forEach((id, j) => { if (id >= 0) visuais[id].antes = j; });
       }
 
       const suave = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -975,9 +1015,9 @@
               vis.g.style.display = 'none';
               return;
             }
-            alvo = { x: R_DIR + 80, y: Y_RUA[vis.rua], ang: 90, op: 0, chave: 'fora', ms: 650 };
+            alvo = { x: R_DIR + 80, y: vis.yRua, ang: 90, op: 0, chave: 'fora', ms: 650 };
           }
-          if (alvo.rua !== undefined) vis.rua = alvo.rua;
+          if (alvo.yRua !== undefined) vis.yRua = alvo.yRua;
           vis.g.style.display = '';
           if (pular) {
             Object.assign(vis, { x: alvo.x, y: alvo.y, ang: alvo.ang, op: alvo.op, chave: alvo.chave, de: null });
@@ -1001,11 +1041,13 @@
           }
           let x = vis.x;
           if (agora < vis.treme) x += Math.sin(agora * 0.09) * 5;
-          const desenho = `translate(${x.toFixed(1)} ${vis.y.toFixed(1)}) rotate(${vis.ang.toFixed(1)})|${vis.op.toFixed(2)}`;
+          const desenho = `translate(${x.toFixed(1)} ${vis.y.toFixed(1)}) rotate(${vis.ang.toFixed(1)})|${vis.op.toFixed(2)}|${vis.cinza}`;
           if (desenho === vis.desenho) return;
           vis.desenho = desenho;
           const [transform, op] = desenho.split('|');
           vis.g.setAttribute('transform', transform);
+          // A interrogação fica sempre em pé
+          if (vis.cinza) vis.interrogacao.setAttribute('transform', `rotate(${(-vis.ang).toFixed(1)} 0 2.5)`);
           vis.g.style.opacity = op;
         });
       }
@@ -1022,7 +1064,8 @@
             vis.g.style.display = 'none';
           }
         });
-        moverCarros(performance.now(), 0, true);
+        guardarLugares();
+        moverCarros(performance.now(), 1, true);
         atualizarPlacas();
         acumulado = 0;
         atualizarPlacar();
@@ -1072,6 +1115,7 @@
         desenharCenario();
         redesenhar();
         avisar(configFase(numeroFase).novidade);
+        $('regrasFilas').textContent = `${estado.capacidade} carros`;
       }
 
       function tocar(f) {
@@ -1087,8 +1131,7 @@
         }
         const primeiro = estado.filas[f][0];
         if (primeiro !== undefined) visuais[primeiro].treme = performance.now() + 300;
-        if (resultado.motivo === 'portao') avisarRapido('Espere o carro do portão entrar na rotatória.');
-        else if (resultado.motivo === 'lotada') avisarRapido(`A rotatória está lotada: cabem ${estado.lotacao} carros.`);
+        if (resultado.motivo === 'lotada') avisarRapido(`A rotatória está lotada: cabem ${estado.lotacao} carros.`);
       }
 
       function fimDeJogo() {
@@ -1129,12 +1172,13 @@
           while (acumulado >= TICK_MS && ticks++ < 3) {
             acumulado -= TICK_MS;
             const eventos = [];
+            guardarLugares();
             passo(estado, eventos);
             for (const ev of eventos) {
               if (ev.tipo !== 'limpa') continue;
               brilhar(ev.rua, ev.cor);
               // Quem entrou e completou a rua no mesmo tick nem chegou a ser desenhado nela
-              for (const id of ev.ids) visuais[id].rua = ev.rua;
+              for (const id of ev.ids) visuais[id].yRua = yRua(ev.rua);
             }
             if (eventos.length) atualizarPlacas();
             if (estado.fim) {
@@ -1144,7 +1188,7 @@
             }
           }
         }
-        moverCarros(agora, estado.fim ? 0 : acumulado / TICK_MS, false);
+        moverCarros(agora, estado.fim ? 1 : acumulado / TICK_MS, false);
       }
 
       // ------------------------------------------------------------- Botões
@@ -1162,7 +1206,7 @@
         if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
           evento.preventDefault();
           desfazer();
-        } else if (['1', '2', '3'].includes(evento.key) && !$('dialogoRegras').open && document.activeElement?.tagName !== 'SELECT') {
+        } else if (['1', '2'].includes(evento.key) && !$('dialogoRegras').open && document.activeElement?.tagName !== 'SELECT') {
           tocar(Number(evento.key) - 1);
         }
       });

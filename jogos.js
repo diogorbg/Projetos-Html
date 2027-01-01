@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2027-01-01.1';
+const VERSAO = '2027-01-01.2';
 
 const JOGOS = [
   {
@@ -101,7 +101,7 @@ const JOGOS = [
   {
     nome: 'Caça-Vaga',
     pagina: 'cacaVaga/cacaVaga.html',
-    descricao: 'Mande os carros para a rotatória e junte 4 da mesma cor em cada rua.',
+    descricao: 'Mande os carros para a rotatória e junte os da mesma cor em cada rua.',
     arquivos: [],
   },
 ];

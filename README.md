@@ -1,4 +1,4 @@
-# Projetos Rápidos #
+Um monte de carro atrás de vaga, e todas as ruas já começam cheias. Toque numa das duas filas e o primeiro carro passa pelo portão e entra na rotatória, onde procura sozinho a rua da sua cor. Ele entra assim mesmo e empurra o da frente de volta para a rotatória, e aí começa o efeito dominó. Rua só com carros da mesma cor estaciona de vez. O cuidado é com a lotação: há duas cores a mais que ruas, e encher a rotatória de carros sem rua engarrafa tudo. São 8 fases, cada uma com uma cor a mais, um carro a mais por cor ou o carro cinza, que só mostra a cor na hora de entrar na rotatória. Todas as partidas têm solução, e dá para desfazer sem limite. # Projetos Rápidos #
 Quando surge aquela ideia cuja implementação parece tão simples que dá para fazer em HTML no mesmo dia, é aí que nasce um projeto!
 Não é um requisito, mas garanto: cada projeto é totalmente funcional localmente e offline. A exceção é jogar com mais de um aparelho, que precisa de internet para os aparelhos se encontrarem.
 
