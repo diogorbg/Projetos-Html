@@ -6,7 +6,7 @@
 // Ao publicar mudanças, troque a VERSAO: assim o service worker baixa tudo de novo de uma vez.
 // Sem trocar, cada arquivo se atualiza sozinho, mas só na visita seguinte à que o baixou.
 
-const VERSAO = '2026-12-31.3';
+const VERSAO = '2026-12-31.4';
 
 const JOGOS = [
   {
@@ -25,7 +25,7 @@ const JOGOS = [
     nome: 'Jogo do Pontinho',
     pagina: 'dotsAndBoxes/dotsAndBoxes.html',
     descricao: 'Ligue os pontos e feche quadrados. A dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/pedidos.js', '../comum/sala.css', 'doisCelulares.js'],
   },
   {
     nome: 'Adedonha',
@@ -72,19 +72,19 @@ const JOGOS = [
     nome: 'Sumô de Bolinhas',
     pagina: 'sumoBolinhas/sumoBolinhas.html',
     descricao: 'Empurre 6 bolinhas do adversário para fora da arena. A dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/pedidos.js', '../comum/sala.css', 'doisCelulares.js'],
   },
   {
     nome: 'Sinuca',
     pagina: 'sinuca/sinuca.html',
     descricao: 'Par ou ímpar, com a bola 1 no final ou sem ela, e com bolas normais ou grandes. A dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/pedidos.js', '../comum/sala.css', 'doisCelulares.js'],
   },
   {
     nome: 'Futebol de Botão',
     pagina: 'futebolBotao/futebolBotao.html',
     descricao: 'Puxe o botão como um estilingue e solte. 5 botões e um goleiro, a dois, em dois celulares ou contra o computador.',
-    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/sala.css', 'doisCelulares.js'],
+    arquivos: ['../comum/qrCode.js', '../comum/conexao.js', '../comum/cores.js', '../comum/pedidos.js', '../comum/sala.css', 'doisCelulares.js'],
   },
   {
     nome: 'CORreria Express',

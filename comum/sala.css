@@ -121,3 +121,17 @@ button#conectar:not(.naSala) svg {
     background-color: #d32f2f;
   }
 }
+
+/* Pedidos (pedidos.js): o botão da ação que o outro pediu fica amarelo, e o deste celular,
+   enquanto espera o outro aceitar, ganha um contorno amarelo tracejado. O !important vence as
+   cores e o :hover de cada página, que usam ids */
+button.pedido {
+  color: black !important;
+  background-color: #ffc107 !important;
+  opacity: 1 !important;
+}
+
+button.esperando {
+  outline: 2px dashed #ffc107;
+  outline-offset: -4px;
+}

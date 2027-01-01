@@ -673,7 +673,7 @@
 
     <h3>Em dois celulares</h3>
     <p>Toque no ícone de jogar junto (as duas pessoas, no alto da tela) e em <b>Criar sala</b>. No outro celular, aponte a câmera para o QR code, ou abra o Sumô de Bolinhas, toque no mesmo ícone e digite o código. Quem cria a sala escolhe a arrumação e começa; a cada partida nova, começa quem não começou a anterior.</p>
-    <p>Cada um vê as próprias bolinhas embaixo, com a cor que tem na sala, e na vez do outro vê as bolinhas que ele escolhe. <b>Desfazer</b> volta só a sua última jogada, e só antes de o outro jogar. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
+    <p>Cada um vê as próprias bolinhas embaixo, com a cor que tem na sala, e na vez do outro vê as bolinhas que ele escolhe. <b>Desfazer</b> volta só a sua última jogada, e só antes de o outro jogar. No meio da partida, desfazer e começar outra precisam do outro: no celular dele, o botão fica amarelo, e ele toca para aceitar. Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo.</p>
 
     <h3>Estratégia</h3>
     <p>Mantenha as bolinhas juntas e no centro. Uma fila de 3 não pode ser empurrada, e as bolinhas na beirada são as mais fáceis de derrubar.</p>
@@ -714,6 +714,7 @@
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
   <script src="../comum/cores.js"></script>
+  <script src="../comum/pedidos.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     // ==================================================================== Regras
@@ -1237,8 +1238,12 @@
       $('mensagem').classList.toggle('erro', erro);
       $('acao').hidden = !fim;
       $('acao').textContent = 'Jogar de novo';
-      $('desfazer').disabled = emSala() ? !podeDesfazerNaSala()
+      // Na sala, o outro precisa aceitar o desfazer e a nova partida: no celular dele, o botão fica amarelo
+      $('desfazer').disabled = emSala() ? !podeDesfazerNaSala() && !pediram('desfazer')
         : !historico.length || (contraComputador() && !historico.some(e => e.vez === 1));
+      desenharBotaoPedido($('desfazer'), 'desfazer');
+      $('nova').textContent = pedi('nova') ? 'Esperando…' : pediram('nova') ? 'Nova partida?' : 'Nova partida';
+      desenharBotaoPedido($('nova'), 'nova');
       $('dica').disabled = !!fim || vezDeFora();
     }
 
@@ -1307,12 +1312,7 @@
 
     function desfazer() {
       if (emSala()) {
-        if (!podeDesfazerNaSala()) return;
-        desfazerNaSala();
-        selecao = [];
-        dica = null;
-        limparAviso();
-        atualizar();
+        if (podeDesfazerNaSala() || pediram('desfazer')) tocarPedido('desfazer');
         return;
       }
       if (!historico.length) return;
@@ -1509,22 +1509,34 @@
       }
     }
 
-    // Em dois celulares, começar outra partida no meio acaba com a dos dois
-    function podeRecomecar() {
-      return !emSala() || vencedor() || !emAndamento() ||
-        confirm('Começar outra partida? A de agora acaba também no outro celular.');
-    }
+    // Em dois celulares, começar outra partida no meio acaba com a dos dois: o outro precisa aceitar
+    const precisaDoOutro = () => emSala() && !vencedor() && emAndamento();
 
     function pedirNovaPartida() {
-      if (!podeRecomecar()) return;
-      if (emSala()) novaPartidaNaSala(modo.arrumacao);
+      if (precisaDoOutro()) tocarPedido('nova');
+      else if (emSala()) novaPartidaNaSala(modo.arrumacao);
       else novaPartida();
+    }
+
+    // O outro celular aceitou o que este pediu. "dados.arrumacao": a escolhida no título
+    function fazerPedidoAceito(acao, dados) {
+      if (acao === 'desfazer' && podeDesfazerNaSala()) {
+        desfazerNaSala();
+        selecao = [];
+        dica = null;
+        limparAviso();
+        atualizar();
+      } else if (acao === 'nova') {
+        novaPartidaNaSala(arrumacaoValida(dados?.arrumacao) ? dados.arrumacao : modo.arrumacao);
+      }
     }
 
     function trocarModo() {
       const escolhido = MODOS.find(m => m.id === $('modo').value);
-      if (!podeRecomecar()) {
+      if (precisaDoOutro()) {
+        // O título volta à de agora até o outro aceitar (o botão Nova partida dele fica amarelo)
         $('modo').value = modo.id;
+        tocarPedido('nova', { arrumacao: escolhido.arrumacao });
         return;
       }
       if (emSala()) {
@@ -1587,6 +1599,7 @@
 
     montarTabuleiro();
     // Se a página foi recarregada com a sala aberta, a partida é a da sala
+    prepararPedidos(fazerPedidoAceito, () => estado && desenhar());
     if (!prepararDoisCelulares() && !carregarPartida()) novaPartida();
     iniciarSala();
 

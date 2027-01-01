@@ -6,7 +6,8 @@ Arquivos que mais de um jogo usa.
 | --- | --- | --- |
 | [conexao.js](conexao.js) | A sala e as ligações para jogar em vários aparelhos, e a janela da sala | Play, Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão, Sumô de Bolinhas |
 | [cores.js](cores.js) | A cor de cada um numa sala, a fileira de cores da janela, a lista de quem está na sala e o botão "Jogar junto" da barra | Play, Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão, Sumô de Bolinhas |
-| [sala.css](sala.css) | O estilo do botão "Jogar junto" e das bolinhas de cor de cada um | Play, Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão, Sumô de Bolinhas |
+| [pedidos.js](pedidos.js) | Nos jogos de dois, o pedido ao outro para desfazer ou começar outra partida, e o aceite | Jogo do Pontinho, Sinuca, Futebol de Botão, Sumô de Bolinhas |
+| [sala.css](sala.css) | O estilo do botão "Jogar junto", das bolinhas de cor de cada um e dos botões de pedido | Play, Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão, Sumô de Bolinhas |
 | [qrCode.js](qrCode.js) | Gerador de QR code, independente dos jogos: `criarQr(texto)` devolve a matriz de quadradinhos | Play (janelas de compartilhar e da sala), Jogo do Pontinho, Quebra-Cabeça, Sinuca, Futebol de Botão, Sumô de Bolinhas |
 
 Os scripts são comuns, e não módulos, para funcionarem com a página aberta direto do disco. Por isso eles dividem as variáveis com o jogo (veja [Nomes reservados](#nomes-reservados)).
@@ -52,6 +53,19 @@ O [cores.js](cores.js) dá a cada um da sala uma cor, sem repetir entre os que e
 
 Para usar: `corDe(lugar)`, `minhaCor()`, `bolinha(lugar)` e `nomeDe(lugar)`. As cores ficam em `sala.cores`, e o `conexao.js` as guarda também em `play.sala`: são da sala, e não do jogo, e ao abrir outro jogo valem as da última página que as guardou.
 
+### Pedidos
+
+Nos jogos de dois, numa sala, **Desfazer** e **Nova partida** no meio de uma partida (e trocar o tabuleiro, a arrumação, o modo ou a meta, que começa outra) precisam do "sim" do outro. O [pedidos.js](pedidos.js) cuida disso, carregado depois do `cores.js` e antes do `doisCelulares.js`:
+
+- quem toca no botão manda um pedido (mensagem `pedido`); o botão dele ganha a classe `esperando` (contorno amarelo tracejado), e o mesmo botão, no outro celular, a classe `pedido` (amarelo), as duas do [sala.css](sala.css). O `title` explica o que o toque faz;
+- tocar no botão amarelo aceita (mensagem `aceito`), e quem pediu faz a ação, do mesmo jeito que faria sem sala: a mudança vai para o outro como qualquer outra;
+- o pedido só vale na versão da partida em que foi feito (`sala.versao`). Qualquer jogada acaba com ele, e é assim que se recusa. Tocar de novo no próprio botão cancela. Se os dois pedem a mesma coisa ao mesmo tempo, vale a de quem criou a sala. Sem ligação, o pedido vai quando os dois se acharem de novo;
+- com a partida terminada, ou antes da primeira jogada, não há o que perder, e o jogo não pede.
+
+O jogo chama `prepararPedidos(fazer, redesenhar)` uma vez: `fazer(acao, dados)` faz neste celular o que ele pediu, quando o outro aceita, e `redesenhar()` põe os botões em dia. No toque do botão, numa sala, chama `tocarPedido(acao, dados)`: com `dados` (por exemplo, o tabuleiro escolhido), é sempre um pedido novo; sem eles, o toque aceita o pedido do outro ou cancela o deste. Em `aoReceber`, `pedidosAoReceber(mensagem)` diz se a mensagem era dos pedidos; em `aoLigar(l)`, `pedidosAoLigar(l)`; ao sair da sala ou trocar de adversário, `esquecerPedidos()`. Para desenhar: `pedi(acao)`, `pediram(acao)` e `desenharBotaoPedido(botao, acao)`. As ações são `desfazer` e `nova`.
+
+O Quebra-Cabeça não usa: nele, só quem criou a sala começa outro.
+
 ### Para um jogo novo
 
 1. Copie a janela `janelaSala` de um dos jogos para a página, com os mesmos ids, e crie um botão que chame `abrirJanelaSala()`. Esconda o botão quando `SERVIDOR` estiver vazio.
@@ -75,7 +89,7 @@ carregarPartidaSalva();
 iniciarSala();
 ```
 
-Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `jogo`, `oi`, `tchau` e `jogadores` são do `conexao.js`, e `cor` e `cores`, do `cores.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
+Toda mensagem é um objeto com `tipo`, enviado como JSON. Os tipos `jogo`, `oi`, `tchau` e `jogadores` são do `conexao.js`, `cor` e `cores`, do `cores.js`, e `pedido` e `aceito`, do `pedidos.js`. O canal não aceita mensagens muito grandes em todos os navegadores: acima de uns 16 KB, divida em pedaços, como o Quebra-Cabeça faz com a foto.
 
 ### O objeto do jogo
 
@@ -117,6 +131,7 @@ Como os scripts dividem as variáveis, um jogo não pode declarar no nível de c
 
 - **conexao.js:** `SERVIDOR`, `INTERVALO_VIGIA`, `SILENCIO_MAXIMO`, `TEMPO_LIGACAO`, `INTERVALO_PING`, `INTERVALO_RENOVAR`, `VAGAS_SALA`, `CHAVE_SALA`, `JOGO_PADRAO`, `jogoDaSala`, `sala`, `conexao`, `semServidor`, `redeBloqueada`, `travaDaTela`, `salaTrazida`, `ligadas`, `juntos`, `temLink`, `emOutroJogo`, `emOutrosJogos`, `saidasDe`, `semVaga`, `recusas`, `chaveDoJogo`, `lerGuardado`, `escreverGuardado`, `lerSala`, `guardarSalaComum`, `guardarSala`, `esquecerSala`, `abrirSalaNova`, `entrarNaSala`, `voltarParaSala`, `seguirLink`, `sairDaSala`, `conectarSala`, `fecharSoquete`, `desligarSala`, `vigiarSala`, `receberDoServidor`, `sinalizar`, `ligarAparelho`, `receberSinal`, `receberJogo`, `saiuDeOutroJogo`, `liberarLugar`, `aparelhoLigou`, `perderLigacao`, `enviar`, `enviarATodos`, `receberDoAparelho`, `atualizarPresentes`, `manterTelaAcesa`, `textoDaConexao`, `textoPadrao`, `desenharSala`, `abrirJanelaSala`, `prepararSala` e `iniciarSala`.
 - **cores.js:** `PALETA`, `CORES`, `VERDE`, `CHAVE_COR`, `CHAVE_COR_ANTIGA`, `aoMudarCores`, `daPaleta`, `corEscolhida`, `salvarCor`, `coresDaSala`, `corDe`, `coresDosOutros`, `minhaCor`, `darCor`, `receberCores`, `escolherCor`, `corPedida`, `coresAoEntrar`, `coresAoLigar`, `coresAoReceber`, `prepararCores`, `desenharCores`, `bolinha`, `nomeDe`, `presentesNaSala`, `desenharPresentes`, `ICONE_SALA`, `prepararBotaoSala` e `desenharBotaoSala`. O `sala.css` usa os ids `conectar` e as classes `naSala`, `pessoas`, `pessoa` e `longe`.
+- **pedidos.js:** `TITULOS_PEDIDO`, `TITULO_ESPERANDO`, `pedidoFeito`, `pedidoRecebido`, `fazerPedido`, `redesenharPedidos`, `pedidoVale`, `pedi`, `pediram`, `prepararPedidos`, `esquecerPedidos`, `mandarPedido`, `tocarPedido`, `pedidosAoLigar`, `pedidosAoReceber` e `desenharBotaoPedido`. O `sala.css` usa as classes `pedido` e `esperando`.
 - **qrCode.js:** `QR_DADOS`, `QR_CORRECAO`, `QR_FORMATO`, `vezes`, `corrigir` e `criarQr`.
 
 ### Testar

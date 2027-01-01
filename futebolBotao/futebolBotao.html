@@ -862,6 +862,7 @@
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
   <script src="../comum/cores.js"></script>
+  <script src="../comum/pedidos.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     const $ = id => document.getElementById(id);
@@ -2793,6 +2794,7 @@
       const texto = fase === 'rolando' ? '' : [escrever(partida.nota), textoDaVez()].filter(Boolean).join(' ');
       $('mensagem').textContent = texto;
       $('acao').hidden = !partida.fim;
+      desenharNova();
       pedirQuadro();
       jogarComputador();
     }
@@ -2827,14 +2829,25 @@
       enviarEstado();
     }
 
-    // Em dois celulares, começar outra partida no meio acaba com a dos dois
-    function podeRecomecar() {
-      return !emSala() || partida.fim || partida.jogadas === 0 ||
-        confirm('Começar outra partida? A de agora acaba também no outro celular.');
-    }
+    // Em dois celulares, começar outra partida no meio acaba com a dos dois: o outro precisa
+    // aceitar, e no celular dele o botão Nova partida fica amarelo
+    const precisaDoOutro = () => emSala() && !(partida.fim || partida.jogadas === 0);
 
     function pedirNovaPartida() {
-      if (podeRecomecar()) novaPartida();
+      if (precisaDoOutro()) tocarPedido('nova');
+      else novaPartida();
+    }
+
+    // O outro celular aceitou a partida nova que este pediu, talvez com outra meta ("dados")
+    function fazerPedidoAceito(acao, dados) {
+      if (acao !== 'nova') return;
+      if (dados?.meta !== undefined && [...$('meta').options].some(o => o.value === String(dados.meta))) $('meta').value = String(dados.meta);
+      novaPartida();
+    }
+
+    function desenharNova() {
+      $('nova').textContent = pedi('nova') ? 'Esperando…' : pediram('nova') ? 'Nova partida?' : 'Nova partida';
+      desenharBotaoPedido($('nova'), 'nova');
     }
 
     const metaSalva = () => ['3', '5', '10', '0'].includes(ler('meta')) ? ler('meta') : '3';
@@ -2846,8 +2859,10 @@
     }
 
     function trocarMeta() {
-      if (!podeRecomecar()) {
-        $('meta').value = String(partida.meta);
+      if (precisaDoOutro()) {
+        const escolhido = $('meta').value;
+        $('meta').value = String(partida.meta); // até o outro aceitar
+        tocarPedido('nova', { meta: Number(escolhido) });
         return;
       }
       if (!emSala()) salvar('meta', $('meta').value);
@@ -2910,6 +2925,7 @@
 
     prepararUniformes();
     // Se a página foi recarregada com a sala aberta, a partida é a da sala
+    prepararPedidos(fazerPedidoAceito, () => partida && desenharNova());
     if (!prepararDoisCelulares()) abrirPartidaLocal();
     iniciarSala();
     ajustarTela();

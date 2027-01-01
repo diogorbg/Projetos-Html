@@ -11,6 +11,9 @@
 //
 // Numa sala, cada jogador fica com a cor que tem na sala, de ../comum/cores.js (carregado entre
 // conexao.js e este arquivo), a mesma da página inicial e dos outros jogos.
+//
+// Desfazer e começar outra partida no meio da de agora precisam do "sim" do outro: o pedido e o
+// aceite são de ../comum/pedidos.js, e o que fazer quando o outro aceita fica no jogo.
 
 // A versão 0 é a da sala em que o segundo jogador ainda não chegou
 const emSala = () => sala !== null && sala.versao > 0;
@@ -44,6 +47,7 @@ const JOGO_DOIS_CELULARES = {
   aoLigar(l) {
     coresAoLigar(l);
     celularesLigados();
+    pedidosAoLigar(l);
   },
   // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
@@ -51,10 +55,11 @@ const JOGO_DOIS_CELULARES = {
     else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
-    if (coresAoReceber(l, recebido)) return;
+    if (coresAoReceber(l, recebido) || pedidosAoReceber(recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
   },
   depoisDeSair(antiga) {
+    esquecerPedidos();
     if (antiga.versao === 0) return;
     automatico = automaticoSalvo();
     mudarModo(modoSalvo());
@@ -83,6 +88,7 @@ function celularesLigados() {
     sala.versao = 1;
     sala.adversario = saidasDe(1);
     saiuOAdversario = false;
+    esquecerPedidos();
     comecarNaSala(modoPorId(sala.modo), 0);
     $('janelaSala').close();
   }
@@ -126,6 +132,7 @@ function comecarNaSala(novo, quemComeca) {
 function esperarOutroAdversario() {
   sala.versao = 0;
   saiuOAdversario = true;
+  esquecerPedidos();
   automatico = automaticoSalvo();
   mudarModo(modoSalvo());
   guardarSala();

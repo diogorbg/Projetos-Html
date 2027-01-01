@@ -741,6 +741,7 @@
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
   <script src="../comum/cores.js"></script>
+  <script src="../comum/pedidos.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     const $ = id => document.getElementById(id);
@@ -2430,6 +2431,7 @@
       desenharPlacar();
       $('mensagem').textContent = (partida.nota ? escrever(partida.nota) + ' ' : '') + textoDaVez();
       $('acao').hidden = !partida.fim;
+      desenharNova();
       atualizarControles();
       pedirQuadro();
       jogarComputador();
@@ -2862,19 +2864,32 @@
       enviarEstado();
     }
 
-    // Em dois celulares, começar outra partida no meio acaba com a dos dois
-    function podeRecomecar() {
-      return !emSala() || partida.fim || partida.saida ||
-        confirm('Começar outra partida? A de agora acaba também no outro celular.');
-    }
+    // Em dois celulares, começar outra partida no meio acaba com a dos dois: o outro precisa
+    // aceitar, e no celular dele o botão Nova partida fica amarelo
+    const precisaDoOutro = () => emSala() && !(partida.fim || partida.saida);
 
     function pedirNovaPartida() {
-      if (podeRecomecar()) novaPartida();
+      if (precisaDoOutro()) tocarPedido('nova');
+      else novaPartida();
+    }
+
+    // O outro celular aceitou a partida nova que este pediu, talvez com outra mesa ("dados")
+    function fazerPedidoAceito(acao, dados) {
+      if (acao !== 'nova') return;
+      if (dados?.modo !== undefined && [...$('modo').options].some(o => o.value === dados.modo)) $('modo').value = dados.modo;
+      novaPartida();
+    }
+
+    function desenharNova() {
+      $('nova').textContent = pedi('nova') ? 'Esperando…' : pediram('nova') ? 'Nova partida?' : 'Nova partida';
+      desenharBotaoPedido($('nova'), 'nova');
     }
 
     function trocarModo() {
-      if (!podeRecomecar()) {
-        $('modo').value = partida.modo;
+      if (precisaDoOutro()) {
+        const escolhido = $('modo').value;
+        $('modo').value = partida.modo; // até o outro aceitar
+        tocarPedido('nova', { modo: escolhido });
         return;
       }
       if (!emSala()) salvar('modo', $('modo').value);
@@ -2945,6 +2960,7 @@
     mostrarSom();
 
     // Se a página foi recarregada com a sala aberta, a partida é a da sala
+    prepararPedidos(fazerPedidoAceito, () => partida && desenharNova());
     if (!prepararDoisCelulares()) abrirPartidaLocal();
     iniciarSala();
     ajustarTela();

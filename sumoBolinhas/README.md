@@ -64,13 +64,14 @@ Toque no ícone de jogar junto (as duas pessoas, no alto da tela) e em **Criar s
 - As bolinhas de cada um ficam com a cor que ele tem na sala, a mesma do botão de jogar junto e dos outros jogos. Fora da sala, voltam o verde e o laranja.
 - Cada um vê as próprias bolinhas embaixo: o jogador 2 vê a arena girada meia volta.
 - Na vez do outro, as bolinhas que ele escolhe aparecem escolhidas, e a jogada dele desliza na tela como a sua.
-- No título, só aparecem as arrumações. Trocar a arrumação ou tocar em **Nova partida** no meio de uma partida pede confirmação, porque ela acaba também no outro celular.
+- No título, só aparecem as arrumações.
 - **Desfazer** volta só a sua última jogada, e só antes de o outro jogar.
+- No meio de uma partida, **Desfazer**, **Nova partida** e trocar a arrumação precisa do "sim" do outro: quem toca no botão pede, o botão dele fica com um contorno amarelo tracejado ("Esperando…"), e o mesmo botão fica **amarelo** no celular do outro, que toca nele para aceitar. Para recusar, basta jogar: qualquer jogada desfaz o pedido. Tocar de novo no botão cancela o pedido. Com a partida terminada, a próxima começa sem pedir.
 - Se a ligação cair, a partida continua de onde parou quando os celulares se acharem de novo. Ao sair da sala, volta a partida que estava neste aparelho.
 
 ## Ajuda
 
-- **Desfazer:** sem limite. Contra o computador, volta até a sua última jogada. Em dois celulares, só a sua última.
+- **Desfazer:** sem limite. Contra o computador, volta até a sua última jogada. Em dois celulares, só a sua última, e o outro precisa aceitar.
 - **Dica:** escolhe as bolinhas e marca com borda verde a seta da jogada sugerida.
 - A partida fica salva no navegador. Ao fechar e abrir de novo, ela continua de onde parou.
 
@@ -109,6 +110,6 @@ No nível difícil, a busca vai a 4 jogadas de profundidade e leva no máximo un
 
 ### Dois celulares
 
-A posição é pequena, então a cada mudança (jogada, desfazer ou partida nova) vai a partida inteira para o outro celular, com um número de versão: quem tem a menor aceita a maior, e num empate vale a do jogador 1, como no Jogo do Pontinho. A sala guarda a arrumação, quem começou, a posição e a de antes da última jogada (`sala.anterior`), que é o que **Desfazer** usa. Junto com a jogada vai o ponto onde a bolinha derrubada some, para o outro ver ela cair.
+A posição é pequena, então a cada mudança (jogada, desfazer ou partida nova) vai a partida inteira para o outro celular, com um número de versão: quem tem a menor aceita a maior, e num empate vale a do jogador 1, como no Jogo do Pontinho. A sala guarda a arrumação, quem começou, a posição e a de antes da última jogada (`sala.anterior`), que é o que **Desfazer** usa. Desfazer e partida nova no meio de outra passam antes pelo pedido ao outro, de [pedidos.js](../comum/pedidos.js): quem pediu é quem faz, quando o outro aceita. Junto com a jogada vai o ponto onde a bolinha derrubada some, para o outro ver ela cair.
 
 As cores das bolinhas vêm de variáveis CSS (`--j1`, `--j1-claro`, `--j1-escuro` e as do jogador 2), usadas pelos gradientes do SVG e pelo placar. Numa sala, `pintarJogadores()` as calcula a partir da cor de cada lugar; fora dela, ficam os valores padrão do CSS. A arena fica dentro de `<g id="vista">`, que gira meia volta para o jogador 2; o toque é convertido para as coordenadas desse grupo, e o brilho das bolinhas muda de canto para continuar no alto.

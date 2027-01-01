@@ -13,6 +13,9 @@
 // mesma da página inicial e dos outros jogos. O jogador 2 vê a arena girada meia volta, com as
 // bolinhas dele embaixo. Na vez do outro, as bolinhas que ele escolhe aparecem escolhidas.
 //
+// Desfazer e começar outra partida no meio da de agora precisam do "sim" do outro: o pedido e o
+// aceite são de ../comum/pedidos.js, e o que fazer quando o outro aceita fica no jogo.
+//
 // É carregado depois de conexao.js e cores.js e antes do script de sumoBolinhas.html, e divide
 // com eles as mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
 
@@ -51,6 +54,7 @@ const JOGO_DOIS_CELULARES = {
   aoLigar(l) {
     coresAoLigar(l);
     celularesLigados();
+    pedidosAoLigar(l);
   },
   // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
@@ -58,12 +62,13 @@ const JOGO_DOIS_CELULARES = {
     else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
-    if (coresAoReceber(l, recebido)) return;
+    if (coresAoReceber(l, recebido) || pedidosAoReceber(recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
     else if (recebido.tipo === 'selecao') receberSelecao(recebido);
   },
   depoisDeSair(antiga) {
     selecaoDeFora = [];
+    esquecerPedidos();
     pintarJogadores();
     if (antiga.versao > 0) abrirPartidaLocal();
   },
@@ -82,6 +87,7 @@ function celularesLigados() {
     // Quem criou a sala começa a partida, na arrumação que está escolhida, e joga primeiro
     sala.adversario = saidasDe(1);
     saiuOAdversario = false;
+    esquecerPedidos();
     comecarNaSala(modo.arrumacao, 1);
     $('janelaSala').close();
   }
@@ -175,7 +181,8 @@ function jogadaNaSala(antes, queda) {
   enviarEstado(queda ? { queda } : {});
 }
 
-// Cada um só desfaz a própria jogada, e só antes de o outro jogar
+// Cada um só desfaz a própria jogada, e só antes de o outro jogar. O outro precisa aceitar
+// (pedidos.js): quando ele aceita, o jogo chama desfazerNaSala()
 const podeDesfazerNaSala = () => sala.anterior?.vez === meuJogador();
 
 function desfazerNaSala() {
@@ -246,6 +253,7 @@ function esperarOutroAdversario() {
   sala.versao = 0;
   saiuOAdversario = true;
   selecaoDeFora = [];
+  esquecerPedidos();
   guardarSala();
   pintarJogadores();
   abrirPartidaLocal();

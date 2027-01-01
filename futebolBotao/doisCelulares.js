@@ -18,6 +18,9 @@
 // cada um escolhe o do próprio time, e ele vai para o outro ao se ligarem e a cada mudança
 // (mensagem 'uniforme'). O do adversário fica guardado em sala.uniformes.
 //
+// Começar outra partida no meio da de agora precisa do "sim" do outro: o pedido e o aceite são
+// de ../comum/pedidos.js, e o que fazer quando o outro aceita fica no jogo.
+//
 // É carregado depois de conexao.js e cores.js e antes do script de futebolBotao.html, e divide
 // com eles as mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
 
@@ -60,6 +63,7 @@ const JOGO_DOIS_CELULARES = {
   aoLigar(l) {
     coresAoLigar(l);
     celularesLigados();
+    pedidosAoLigar(l);
   },
   // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
@@ -67,7 +71,7 @@ const JOGO_DOIS_CELULARES = {
     else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
-    if (coresAoReceber(l, recebido)) return;
+    if (coresAoReceber(l, recebido) || pedidosAoReceber(recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
     else if (recebido.tipo === 'jogada') receberJogada(recebido);
     else if (recebido.tipo === 'mira') receberMira(recebido);
@@ -75,6 +79,7 @@ const JOGO_DOIS_CELULARES = {
   },
   depoisDeSair(antiga) {
     pararMira();
+    esquecerPedidos();
     if (antiga.versao > 0) abrirPartidaLocal();
     else desenharCabecalho();
   },
@@ -96,6 +101,7 @@ function celularesLigados() {
     sala.versao = 1;
     sala.adversario = saidasDe(1);
     saiuOAdversario = false;
+    esquecerPedidos();
     novaPartida(0);
     $('janelaSala').close();
   }
@@ -174,6 +180,7 @@ function enviarJogada(j) {
   guardarCampo(depois.partida, posicoes(depois.pecas));
   const { versao, partida: p, pecas: lista } = sala;
   enviarATodos({ tipo: 'jogada', versao, antes, jogada: j, depois: { partida: p, pecas: lista } });
+  redesenharPedidos(); // a versão mudou: o pedido que havia acabou
 }
 
 function jogadaValida(j, antes) {
@@ -192,6 +199,7 @@ function receberJogada(recebido) {
   porNoCampo(antes.partida, antes.pecas);
   jogadaDeFora = true;
   petelecar(pecas[j.i], j.dx, j.dy, j.forca);
+  redesenharPedidos(); // a versão mudou: o pedido que havia acabou
 }
 
 // Quando as peças do outro param: o campo fica como o que ele mandou, que é o que vale
@@ -270,6 +278,7 @@ function esperarOutroAdversario() {
   pararMira();
   sala.versao = 0;
   saiuOAdversario = true;
+  esquecerPedidos();
   guardarSala();
   abrirPartidaLocal();
   abrirJanelaSala();

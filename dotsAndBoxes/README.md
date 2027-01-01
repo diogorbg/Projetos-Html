@@ -70,6 +70,7 @@ Ela começa desligada e vale para todos os tabuleiros. Com dois celulares, é um
 | [doisCelulares.js](doisCelulares.js) | A partida em comum nos dois celulares |
 | [../comum/conexao.js](../comum/conexao.js) | A sala e a ligação entre os aparelhos, que o Quebra-Cabeça também usa |
 | [../comum/cores.js](../comum/cores.js) e [sala.css](../comum/sala.css) | A cor de cada um na sala, que pinta os jogadores com dois celulares, e o botão "Jogar junto" da barra |
+| [../comum/pedidos.js](../comum/pedidos.js) | O pedido ao outro celular para desfazer ou começar outra partida, e o aceite |
 | [../comum/qrCode.js](../comum/qrCode.js) | Gerador de QR code, independente dos jogos |
 | [../servidor/](../servidor/) | O servidor que apresenta um celular ao outro, comum a todos os jogos |
 
@@ -136,7 +137,10 @@ Pelo teclado, as setas andam entre os pontos, e Enter ou Espaço os seleciona.
 
 Com o jogo aberto direto do arquivo, no computador, o QR code não aparece, porque o endereço não abriria no outro aparelho. Nesse caso, entre pelo código.
 
-Na sala, cada jogador fica com a cor que tem nela, a mesma da página inicial e dos outros jogos: quem criou a sala é o jogador 1. Quem sai da sala avisa o outro, e volta para a partida e as cores que tinha antes. Se quem saiu foi quem criou a sala, ela acaba, e o outro também volta para a sua partida. Se foi o outro, quem criou a sala continua nela: volta para a sua partida, e a janela mostra o código de novo, esperando outro adversário.
+Na sala, cada jogador fica com a cor que tem nela, a mesma da página inicial e dos outros jogos: quem criou a sala é o jogador 1.
+
+Cada um só desfaz a própria jogada. No meio de uma partida, **Desfazer**, **Nova partida** e trocar de tabuleiro precisa do "sim" do outro: quem toca no botão pede, o botão dele fica com um contorno amarelo tracejado ("Esperando…"), e o mesmo botão fica **amarelo** no celular do outro, que toca nele para aceitar. Para recusar, basta jogar: qualquer jogada desfaz o pedido. Tocar de novo no botão cancela o pedido. Com a partida terminada, a próxima começa sem pedir.
+ Quem sai da sala avisa o outro, e volta para a partida e as cores que tinha antes. Se quem saiu foi quem criou a sala, ela acaba, e o outro também volta para a sua partida. Se foi o outro, quem criou a sala continua nela: volta para a sua partida, e a janela mostra o código de novo, esperando outro adversário.
 
 ### O que acontece por trás
 

@@ -976,6 +976,7 @@
   <script src="../comum/qrCode.js"></script>
   <script src="../comum/conexao.js"></script>
   <script src="../comum/cores.js"></script>
+  <script src="../comum/pedidos.js"></script>
   <script src="doisCelulares.js"></script>
   <script>
     // ---------------------------------------------------------------- Tabuleiros
@@ -1436,13 +1437,16 @@
       $('anuncio').textContent = eu !== null ? mensagem(eu) : !fim ? `Jogador ${vez + 1}: ${mensagem(vez)}`
         : placar[0] === placar[1] ? 'Empate!' : `Jogador ${ganhou + 1} venceu por ${placar[ganhou]} a ${placar[1 - ganhou]}!`;
 
-      // Com dois celulares, cada um só desfaz a própria jogada. Contra o computador, as dele
-      // voltam junto com a do jogador.
-      $('desfazer').disabled = emSala() ? donoAresta[jogadas.at(-1)] !== eu
+      // Com dois celulares, cada um só desfaz a própria jogada, e o outro precisa aceitar: no
+      // celular dele, o botão fica amarelo. Contra o computador, as dele voltam junto com a do jogador.
+      $('desfazer').disabled = emSala() ? donoAresta[jogadas.at(-1)] !== eu && !pediram('desfazer')
         : !jogadas.some(a => eu === null || donoAresta[a] === eu);
+      desenharBotaoPedido($('desfazer'), 'desfazer');
       $('nova').disabled = !jogadas.length && !iniciais.length;
-      $('nova').textContent = confirmando !== null ? 'Confirmar?' : 'Nova partida';
+      $('nova').textContent = pedi('nova') ? 'Esperando…' : pediram('nova') ? 'Nova partida?'
+        : confirmando !== null ? 'Confirmar?' : 'Nova partida';
       $('nova').classList.toggle('destaque', fim || confirmando !== null);
+      desenharBotaoPedido($('nova'), 'nova');
       desenharPontos();
     }
 
@@ -1552,8 +1556,18 @@
       return jogadas.slice(jogadas.findLastIndex(a => !automaticas.includes(a)));
     }
 
-    // Contra o computador, volta até a última jogada do jogador, inclusive
+    // Contra o computador, volta até a última jogada do jogador, inclusive. Com dois celulares,
+    // o outro precisa aceitar: o toque pede, ou aceita o pedido dele
     function desfazer() {
+      if (emSala()) {
+        interromper();
+        tocarPedido('desfazer');
+        return;
+      }
+      desfazerJogada();
+    }
+
+    function desfazerJogada() {
       interromper();
       let desfeitas;
       do {
@@ -1564,10 +1578,15 @@
       registrar();
     }
 
-    // No meio da partida, pede um segundo toque, para um esbarrão não apagar o jogo.
-    // Quando a partida termina, a próxima começa com o outro jogador. No pré-riscado, também
-    // serve para sortear outras linhas antes de começar.
+    // No meio da partida, pede um segundo toque, para um esbarrão não apagar o jogo; com dois
+    // celulares, pede ao outro, que precisa aceitar. Quando a partida termina, a próxima começa
+    // com o outro jogador. No pré-riscado, também serve para sortear outras linhas antes de começar.
     function novaPartida() {
+      if (emSala() && jogadas.length && !partida.fim) {
+        interromper();
+        tocarPedido('nova');
+        return;
+      }
       if (jogadas.length && !partida.fim && confirmando === null) {
         interromper();
         confirmando = setTimeout(() => {
@@ -1577,10 +1596,21 @@
         desenhar();
         return;
       }
+      recomecar();
+    }
+
+    function recomecar() {
       if (partida.fim) comeca = 1 - comeca;
       interromper();
       limparTabuleiro();
       registrar();
+    }
+
+    // O outro celular aceitou o que este pediu. "dados.modo": o tabuleiro escolhido na janela
+    function fazerPedidoAceito(acao, dados) {
+      if (acao === 'desfazer' && partida.donoAresta[jogadas.at(-1)] === meuLugar()) desfazerJogada();
+      else if (acao === 'nova' && dados?.modo && modoPorId(dados.modo)) comecarNaSala(modoPorId(dados.modo), comeca);
+      else if (acao === 'nova') recomecar();
     }
 
     function mudarModo(novo) {
@@ -1896,7 +1926,9 @@
       confirmarComputador();
       const escolhido = modoEscolhido();
       if (emSala() && escolhido !== modo) {
-        comecarNaSala(escolhido, partida.fim ? 1 - comeca : comeca);
+        // No meio da partida, o outro precisa aceitar (o botão Nova partida dele fica amarelo)
+        if (emAndamento(modo)) tocarPedido('nova', { modo: escolhido.id });
+        else comecarNaSala(escolhido, partida.fim ? 1 - comeca : comeca);
         return;
       }
       if (escolhido !== modo) mudarModo(escolhido);
@@ -1953,6 +1985,7 @@
     automatico = automaticoSalvo();
     computador = computadorSalvo();
     mudarModo(modoSalvo());
+    prepararPedidos(fazerPedidoAceito, desenhar);
     prepararDoisCelulares();
   </script>
 </body>

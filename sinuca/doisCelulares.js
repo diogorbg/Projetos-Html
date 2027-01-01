@@ -16,6 +16,9 @@
 // Numa sala, cada lado do placar fica com a cor do jogador na sala, de ../comum/cores.js, a
 // mesma da página inicial e dos outros jogos.
 //
+// Começar outra partida no meio da de agora precisa do "sim" do outro: o pedido e o aceite são
+// de ../comum/pedidos.js, e o que fazer quando o outro aceita fica no jogo.
+//
 // É carregado depois de conexao.js e cores.js e antes do script de sinuca.html, e divide com eles
 // as mesmas variáveis. Por isso, fora das funções, este arquivo não pode usar nada do jogo.
 
@@ -55,6 +58,7 @@ const JOGO_DOIS_CELULARES = {
   aoLigar(l) {
     coresAoLigar(l);
     celularesLigados();
+    pedidosAoLigar(l);
   },
   // Sem quem criou a sala, ela acaba. Sem o adversário, quem a criou continua nela, esperando outro
   aoTchau() {
@@ -62,13 +66,14 @@ const JOGO_DOIS_CELULARES = {
     else if (trocouDeAdversario()) esperarOutroAdversario();
   },
   aoReceber(l, recebido) {
-    if (coresAoReceber(l, recebido)) return;
+    if (coresAoReceber(l, recebido) || pedidosAoReceber(recebido)) return;
     if (recebido.tipo === 'estado') receberEstado(recebido);
     else if (recebido.tipo === 'tacada') receberTacada(recebido);
     else if (recebido.tipo === 'mira') receberMira(recebido);
   },
   depoisDeSair(antiga) {
     pararMira();
+    esquecerPedidos();
     if (antiga.versao > 0) abrirPartidaLocal();
     else desenharCabecalho();
   },
@@ -90,6 +95,7 @@ function celularesLigados() {
     sala.versao = 1;
     sala.adversario = saidasDe(1);
     saiuOAdversario = false;
+    esquecerPedidos();
     novaPartida(0);
     $('janelaSala').close();
   }
@@ -161,6 +167,7 @@ function enviarTacada(t) {
   guardarMesa(depois.p, depois.bolas);
   const { versao, partida: p, bolas: lista } = sala;
   enviarATodos({ tipo: 'tacada', versao, antes, tacada: t, depois: { partida: p, bolas: lista } });
+  redesenharPedidos(); // a versão mudou: o pedido que havia acabou
 }
 
 function tacadaValida(t) {
@@ -241,6 +248,7 @@ function esperarOutroAdversario() {
   pararMira();
   sala.versao = 0;
   saiuOAdversario = true;
+  esquecerPedidos();
   guardarSala();
   abrirPartidaLocal();
   abrirJanelaSala();
