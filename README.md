@@ -1,20 +1,4 @@
-Um monte de carro atrás de vaga, e todas as ruas já começam cheias. Toque numa das duas filas e o primeiro carro passa pelo portão e entra na rotatória, onde procura sozinho a rua da sua cor. Ele entra assim mesmo e empurra o da frente de volta para a rotatória, e aí começa o efeito dominó. Rua só com carros da mesma cor estaciona de vez. O cuidado é com a lotação: há duas cores a mais que ruas, e encher a rotatória de carros sem rua engarrafa tudo. São 8 fases, cada uma com uma cor a mais, um carro a mais por cor ou o carro cinza, que só mostra a cor na hora de entrar na rotatória. Todas as partidas têm solução, e dá para desfazer sem limite. # Projetos Rápidos #
-Quando surge aquela ideia cuja implementação parece tão simples que dá para fazer em HTML no mesmo dia, é aí que nasce um projeto!
-Não é um requisito, mas garanto: cada projeto é totalmente funcional localmente e offline. A exceção é jogar com mais de um aparelho, que precisa de internet para os aparelhos se encontrarem.
-
-Todos os jogos também estão reunidos no **[Play](https://diogorbg.github.io/Projetos-Html/)**, que pode ser instalado no celular ou no computador como um aplicativo e funciona sem internet.
-
-## Bingo - [bingo.html](https://diogorbg.github.io/Projetos-Html/bingo/bingo.html)
-Imagine que você vai organizar um bingo. Que tal exibir os resultados em um telão de forma incrível? Eu tenho a solução!
-Basta abrir o bingo.html no seu navegador e usar [F11] para colocar em tela cheia.\
-![Bingo](bingo/bingo.png)
-
-## Resta Um - [restaUm.html](https://diogorbg.github.io/Projetos-Html/restaUm/restaUm.html)
-Bateu uma saudade de jogar Resta Um! As regras são simples: você deve "comer" as peças — como no jogo de Damas, mas na vertical e na horizontal — até sobrar uma. E, se quiser variar, tem também o tabuleiro triangular, em que se come na horizontal e nas diagonais. Deve haver milhões de aplicativos por aí, mas eu garanto que este não tem propagandas nem microtransações!\
-![Resta Um](restaUm/restaUm.png)
-
-## Jogo do Pontinho - [dotsAndBoxes.html](https://diogorbg.github.io/Projetos-Html/dotsAndBoxes/dotsAndBoxes.html)
-Lembra daquele jogo de ligar pontinhos no caderno durante a aula? Ele está de volta, sem gastar papel! Risque uma linha por vez e, se fechar um quadrado, marque um ponto e jogue de novo. Há também dois tabuleiros de triângulos e a opção de começar com linhas já riscadas, para ir direto à parte em que a amizade é posta à prova. Jogue a dois no mesmo aparelho, com um celular para cada um (só para conectar os dois é que precisa de internet) ou contra o computador, que nunca entrega mais do que precisa, mas deixa a estratégia do fim de jogo com você. Quer saber como funciona? Está tudo [explicado aqui](dotsAndBoxes/README.md).\
+Um monte de carro atrás de vaga, e todas as ruas já começam cheias. Toque numa das três filas e o primeiro carro passa pelo portão e entra na rotatória, onde procura sozinho a rua da sua cor. Ele entra assim mesmo e empurra o da frente de volta para a rotatória, e aí começa o efeito dominó. Rua só com carros da mesma cor estaciona de vez. O cuidado é com a lotação: há mais cores que ruas, e encher a rotatória de carros sem rua engarrafa tudo. São 12 fases e até 12 cores, com o carro cinza, que só mostra a cor na hora de entrar na rotatória. Todas as partidas têm solução, e dá para desfazer sem limite. Quer saber como funciona? Está tudo [explicado aqui](dotsAndBoxes/README.md).\
 ![Jogo do Pontinho](dotsAndBoxes/dotsAndBoxes.png)
 
 ## Adedonha (Mestre) - [adedonha.html](https://diogorbg.github.io/Projetos-Html/adedonha/adedonha.html)
