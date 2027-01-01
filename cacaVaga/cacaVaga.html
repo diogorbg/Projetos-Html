@@ -496,7 +496,8 @@
     <p>Quando uma rua fica só com carros da mesma cor, eles estacionam de vez e a rua se esvazia. Vence quem estacionar todos os carros.</p>
 
     <h3>Lotação</h3>
-    <p>Na rotatória cabem tantos carros quanto os de cada cor. A placa azul mostra quantos estão nela. Lotada, o portão não abre. Se nenhum carro da rotatória consegue rua e não dá para mandar mais nenhum, <b>engarrafou</b>. Aí é desfazer ou reiniciar.</p>
+    <p>Na rotatória cabem tantos carros quanto os de cada cor. A placa azul mostra quantos estão nela. Lotada, o portão não abre. Se nenhum carro da rotatória consegue rua e não dá para mandar mais nenhum, <b>engarrafou</b>. O botão <b>Voltar à solução</b> volta até a última jogada a partir da qual ainda dá para vencer.</p>
+    <p>Quando as filas acabam, não há mais o que fazer: o jogo anda mais rápido até o fim.</p>
 
     <h3>Carro cinza</h3>
     <p>A partir da fase 6, alguns carros são cinza. A cor dele só aparece quando ele é o <b>próximo a entrar na rotatória</b>: o primeiro da fila ou o da frente da rua.</p>
@@ -826,21 +827,30 @@
       return naRotatoria(e) < e.lotacao - folga ? filas[Math.floor(sorte() * filas.length)] : -1;
     }
 
+    // Um jogo de robô a partir do estado e (que ele altera); k par = ao acaso, ímpar = pensando
+    function jogarRobo(e, sorte, k) {
+      for (let t = 0; t < 20000 && !e.fim; t++) {
+        if (t % INTERVALO_ROBO === 0) {
+          const f = k % 2 ? escolherPensando(e, sorte, k % 3) : escolherAoAcaso(e, sorte);
+          if (f >= 0) jogar(e, f);
+        }
+        passo(e, []);
+      }
+      return e.fim === 'venceu';
+    }
+
     // Quantas vezes, de 0 a 1, os dois robôs vencem a partida (vezes jogos de cada um)
     function medir(fase, sorte, vezes) {
       let vitorias = 0;
-      for (let k = 0; k < 2 * vezes; k++) {
-        const e = estadoInicial(fase);
-        for (let t = 0; t < 20000 && !e.fim; t++) {
-          if (t % INTERVALO_ROBO === 0) {
-            const f = k % 2 ? escolherPensando(e, sorte, k % 3) : escolherAoAcaso(e, sorte);
-            if (f >= 0) jogar(e, f);
-          }
-          passo(e, []);
-        }
-        if (e.fim === 'venceu') vitorias++;
-      }
+      for (let k = 0; k < 2 * vezes; k++) if (jogarRobo(estadoInicial(fase), sorte, k)) vitorias++;
       return vitorias / (2 * vezes);
+    }
+
+    // Se algum dos robôs vence a partir deste estado, ele tem solução. Se nenhum vence, é
+    // provável que não tenha (os robôs podem não achar uma solução difícil).
+    function temSolucao(estado, sorte, vezes) {
+      for (let k = 0; k < 2 * vezes; k++) if (jogarRobo(clonar(estado), sorte, k)) return true;
+      return false;
     }
 
     // Sorteia uma partida da fase n. Só vale partida que o robô venceu pelo menos uma vez: assim
@@ -894,6 +904,10 @@
       let acumulado = 0;
       let visuais = [];        // por carro
       let textosFila = [], alvosFila = [];
+      // Sem carros nas filas, não há mais jogada: o jogo anda RAPIDEZ_SEM_JOGADAS vezes mais rápido
+      const RAPIDEZ_SEM_JOGADAS = 4;
+      let rapidez = 1;
+      const semJogadas = () => estado.filas.every(fila => !fila.length);
       let placaLotacao;
 
       function ler(nome) {
@@ -1099,9 +1113,9 @@
             vis.rota = alvo.via && vis.chave === 'pista' ? alvo.via.slice() : [];
             // Na rua, o tempo até a vaga depende da distância
             const ultimo = vis.rota.length ? vis.rota[vis.rota.length - 1] : vis.de;
-            vis.msFinal = alvo.via ? Math.max(alvo.ms, Math.abs(alvo.x - ultimo.x) / VELOCIDADE_RUA) : alvo.ms;
+            vis.msFinal = (alvo.via ? Math.max(alvo.ms, Math.abs(alvo.x - ultimo.x) / VELOCIDADE_RUA) : alvo.ms) / rapidez;
             vis.inicio = agora;
-            vis.ms = vis.rota.length ? vis.rota[0].ms : vis.msFinal;
+            vis.ms = vis.rota.length ? vis.rota[0].ms / rapidez : vis.msFinal;
             vis.chave = alvo.chave;
           }
           if (vis.de) {
@@ -1120,7 +1134,7 @@
                 vis.rota.shift();
                 vis.de = { x: vis.x, y: vis.y, ang: vis.ang, op: vis.op, rota: true };
                 vis.inicio += vis.ms;
-                vis.ms = vis.rota.length ? vis.rota[0].ms : vis.msFinal;
+                vis.ms = vis.rota.length ? vis.rota[0].ms / rapidez : vis.msFinal;
               } else {
                 vis.de = null;
               }
@@ -1236,7 +1250,7 @@
             avisar(texto, 'Novo jogo', novoJogo);
           }
         } else {
-          avisar('Engarrafou: nenhum carro da rotatória acha rua.', 'Desfazer', desfazer);
+          avisar('Engarrafou: sem solução daqui.', 'Voltar à solução', voltarASolucao);
         }
         atualizarPlacar();
       }
@@ -1248,17 +1262,35 @@
         avisar('');
       }
 
+      // Volta até a última jogada a partir da qual os robôs ainda acham solução. O começo da
+      // partida sempre tem solução, porque o gerador provou.
+      const TENTATIVAS_SOLUCAO = 15;   // jogos de cada robô em cada ponto
+      function voltarASolucao() {
+        const sorte = aleatorio(Math.floor(Math.random() * 2 ** 32));
+        let i = historico.length - 1;
+        while (i > 0 && !temSolucao(historico[i], sorte, TENTATIVAS_SOLUCAO)) i--;
+        if (i < 0) return;
+        const voltou = historico.length - i;
+        estado = historico[i];
+        historico = historico.slice(0, i);
+        redesenhar();
+        avisar(i === 0 && voltou > 1
+          ? 'Voltei ao começo: foi o único ponto em que achei solução.'
+          : `Voltei ${voltou} ${voltou > 1 ? 'jogadas' : 'jogada'}: daqui ainda tem solução.`);
+      }
+
       // --------------------------------------------------------------- Laço
       let ultimo = null;
       function quadro(agora) {
         requestAnimationFrame(quadro);
         const dt = ultimo === null ? 0 : Math.min(agora - ultimo, 100);
         ultimo = agora;
+        const tickMs = TICK_MS / rapidez;
         if (!estado.fim && !$('dialogoRegras').open) {
           acumulado += dt;
           let ticks = 0;
-          while (acumulado >= TICK_MS && ticks++ < 3) {
-            acumulado -= TICK_MS;
+          while (acumulado >= tickMs && ticks++ < 6) {
+            acumulado -= tickMs;
             const eventos = [];
             guardarLugares();
             passo(estado, eventos);
@@ -1273,7 +1305,14 @@
             }
           }
         }
-        moverCarros(agora, estado.fim ? 1 : acumulado / TICK_MS, false);
+        // Acelera quando as filas acabam; volta ao normal ao desfazer
+        const nova = semJogadas() && !estado.fim ? RAPIDEZ_SEM_JOGADAS : 1;
+        if (nova !== rapidez) {
+          acumulado *= rapidez / nova;   // mantém a fração do tick em que está
+          rapidez = nova;
+          if (nova > 1) avisarRapido('Acabaram as filas: acelerando.');
+        }
+        moverCarros(agora, estado.fim ? 1 : Math.min(1, acumulado / (TICK_MS / rapidez)), false);
       }
 
       // ------------------------------------------------------------- Botões

@@ -41,7 +41,9 @@ A partir da fase 6, cerca de metade dos carros começa cinza, com um "?". A cor 
 
 A placa azul mostra quantos carros estão na rotatória, contando os que esperam no portão e na saída das ruas, e quantos cabem nela. Lotada, ela fica vermelha e o portão não abre.
 
-**Engarrafou** quando nenhum carro fora das ruas tem rua que o aceite e não dá para mandar outro (as filas acabaram ou a rotatória está lotada). O jogo espera uns 2 segundos para você ver os carros rodando e oferece desfazer.
+**Engarrafou** quando nenhum carro fora das ruas tem rua que o aceite e não dá para mandar outro (as filas acabaram ou a rotatória está lotada). O jogo espera uns 2 segundos para você ver os carros rodando e oferece **Voltar à solução**: ele volta até a última jogada a partir da qual ainda dá para vencer, que pode ser várias jogadas atrás. O Desfazer de baixo continua voltando uma jogada por vez.
+
+Quando as filas acabam, não há mais jogada: o jogo anda 4 vezes mais rápido até a vitória ou o engarrafamento.
 
 ## Fases
 
@@ -85,6 +87,7 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 - **Rua pronta:** fica `TICKS_LIMPEZA` ticks (1,2 s) parada antes de se esvaziar, sem aceitar ninguém, para a tela mostrar o último carro chegando na vaga antes da linha sumir. Isso faz parte das regras, então o robô que mede as partidas joga com a mesma espera.
 - **Jogada:** `jogar` manda o primeiro carro de uma fila para a espera do portão (`portao`), se a rotatória não estiver lotada.
 - **Carro cinza:** o carro sorteado cinza tem `cinza: true`, e `revelado` (no estado) diz se a cor já apareceu. `revelar` mostra o primeiro de cada fila e de cada rua. A cor do cinza não muda nada nas regras; só a tela a esconde.
+- **Voltar à solução:** `temSolucao` joga a partir de um estado com os dois robôs, 15 vezes cada, e para na primeira vitória. A tela testa o histórico de trás para frente e volta ao primeiro estado em que um robô venceu; o começo da partida não precisa de teste, porque o gerador já provou. Um robô que não vence não prova que não há solução, então às vezes o jogo volta mais do que precisava. Nos testes, voltou de 1 a 5 jogadas, em 5 a 70 ms.
 - **Engarrafou:** `passo` confere direto se algum carro fora das ruas tem rua que o aceite e se dá para mandar outro. Passados `ESPERA_TRAVOU` ticks sem nenhum dos dois, a partida acaba.
 
 ### Geração das partidas
@@ -112,6 +115,8 @@ No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 84 ms (fase
 | `PASSO` | Espaço entre dois lugares da rotatória e entre duas ruas. A geometria se recalcula a partir dele |
 | `TICKS_LIMPEZA` | Quanto a rua pronta espera antes de sumir |
 | `TICK_MS` | Velocidade da rotatória |
+| `RAPIDEZ_SEM_JOGADAS` | Quantas vezes mais rápido o jogo anda quando as filas acabam |
+| `TENTATIVAS_SOLUCAO` | Jogos de cada robô em cada ponto, no Voltar à solução |
 | `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua e, em 100, quantos carros começam cinza |
 | `PARTIDAS_MEDIDAS` | Quantas vezes cada robô tenta vencer cada partida sorteada |
 | `NOVIDADES` | O aviso de cada fase |
