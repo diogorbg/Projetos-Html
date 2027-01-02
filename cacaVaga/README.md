@@ -35,7 +35,7 @@ Quando uma rua fica só com carros da mesma cor, ela espera o último carro cheg
 
 ### Rua fechada
 
-Nas fases 12 e 13 há ruas a mais, **fechadas**: uma tampa esconde os carros delas, e nenhum carro entra nelas. Elas começam cheias de carros misturados, e o último carro de cada uma também é de uma cor que nenhuma outra rua tem. A tampa diz quantas ruas ainda precisam ficar prontas: a primeira abre com 2 ruas prontas, a segunda com mais 2. Aberta, vira uma rua como as outras.
+Nas fases 11 a 13 há ruas a mais, **fechadas**: uma tampa esconde os carros delas, e nenhum carro entra nelas. Elas começam cheias de carros misturados, e o último carro de cada uma também é de uma cor que nenhuma outra rua tem. A tampa diz quantas ruas ainda precisam ficar prontas: a primeira abre com 1 rua pronta, e cada uma das outras com mais 1. Aberta, vira uma rua como as outras.
 
 A cor do último carro da rua fechada já conta: nenhuma rua vazia aceita essa cor enquanto ela está fechada, para a cor não se dividir entre duas ruas.
 
@@ -51,7 +51,7 @@ Quando as filas acabam, não há mais jogada: o jogo anda 2 vezes mais rápido a
 
 Cada fase é um nível de dificuldade, como no CORreria Express, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que troca uma cor sem rua por um carro a mais em cada cor, e a 12, que troca uma rua aberta por uma fechada:
+São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que traz a rua fechada e um carro a mais por cor, e a 12, que troca uma rua aberta por uma fechada. Sobram são as cores sem rua aberta no começo:
 
 | Fase | Novidade | Cores | Carros por cor | Sobram | Ruas | Fechadas |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -65,9 +65,9 @@ São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceç
 | 8 | Uma rua a menos | 10 | 4 | 4 | 6 |
 | 9 | Lima | 11 | 4 | 4 | 7 |
 | 10 | Marinho | 12 | 4 | 4 | 8 |
-| 11 | Um carro a mais por cor | 12 | 5 | 3 | 9 | |
-| 12 | Rua fechada | 12 | 5 | 4 | 9 | 1 |
-| 13 | Duas ruas fechadas | 12 | 5 | 4 | 10 | 2 |
+| 11 | Rua fechada e 5 carros por cor | 12 | 5 | 4 | 9 | 1 |
+| 12 | Duas ruas fechadas | 12 | 5 | 5 | 9 | 2 |
+| 13 | Três ruas fechadas | 12 | 5 | 5 | 10 | 3 |
 
 O aviso acima dos botões conta a novidade da fase. A rotatória cresce na altura para caber as ruas da fase.
 
@@ -99,7 +99,7 @@ Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida, e N
 
 `sortear` escolhe ao acaso as cores que terminam as ruas, uma diferente para cada rua, e enche o resto das ruas com os outros carros, misturados, e divide os que sobram entre as três filas. Nenhuma rua pode começar já pronta.
 
-Mesmo assim, nem toda partida tem solução. Por isso `medir` joga cada partida com dois robôs, 12 vezes cada: um toca numa fila qualquer a cada 3 ticks; o outro prefere o carro que já tem rua, segura os sem rua quando a rotatória está quase lotada e às vezes erra de propósito. `gerarFase` só aceita partida que um deles venceu pelo menos uma vez, o que prova que ela tem solução.
+Mesmo assim, nem toda partida tem solução. Por isso `gerarFase` joga cada partida sorteada com dois robôs, `PARTIDAS_MEDIDAS` (3) vezes cada, e para na primeira vitória: um toca numa fila qualquer a cada 3 ticks; o outro prefere o carro que já tem rua, segura os sem rua quando a rotatória está quase lotada e às vezes erra de propósito. Só vale partida que um deles venceu, o que prova que ela tem solução. Se em `SORTEIOS` (3000) partidas nenhuma tiver solução, a fase está difícil demais: o jogo avisa "Não achei partida com solução nesta fase". Com 5 carros por cor e 6 ou mais cores sem rua aberta no começo, foi o que aconteceu nos testes.
 
 Com 2 cores sobrando, mais da metade das partidas sorteadas passa; com 4, só umas 15 a 25%. Com 4 cores sobrando e 5 carros por cor, quase nenhuma passa (0 a 2 em 40), e por isso as fases com 4 sobrando têm 4 carros por cor.
 
@@ -107,7 +107,7 @@ Com 2 cores sobrando, mais da metade das partidas sorteadas passa; com 4, só um
 
 A dificuldade vem das cores, dos carros por cor e das cores que sobram. O gerador não escolhe partida por dificuldade: qualquer uma com solução serve.
 
-Com ruas fechadas, os robôs vencem só uns 10 a 20% das partidas sorteadas, e o gerador precisa de mais tentativas (em média uns 20 a 60 ms).
+Com ruas fechadas, poucas partidas sorteadas têm solução (de 1 a 7 em 60), e o gerador precisa de mais tentativas: no computador, em média 36 ms na fase 11, 85 ms na 12 e 140 ms na 13, e no pior caso uns 800 ms.
 
 O que mais pesa é quantas cores sobram sem rua: os dois robôs juntos vencem em média uns 50 a 60% das partidas aceitas com 2 sobrando, uns 40% com 3 e uns 25% com 4. Mais cores, com as mesmas que sobram, pesam pouco para os robôs, mas dão mais carros para acompanhar.
 
@@ -125,5 +125,6 @@ No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase
 | `TENTATIVAS_SOLUCAO` | Jogos de cada robô em cada ponto, no Voltar à solução |
 | `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua e, se houver, ruas fechadas e quantas ruas prontas abrem cada uma |
 | `PARTIDAS_MEDIDAS` | Quantas vezes cada robô tenta vencer cada partida sorteada |
+| `SORTEIOS` | Quantas partidas o gerador sorteia, no máximo, antes de desistir |
 | `NOVIDADES` | O aviso de cada fase |
 | `CORES`, `NOMES_CORES` | As 12 cores (na tela e nas regras) |

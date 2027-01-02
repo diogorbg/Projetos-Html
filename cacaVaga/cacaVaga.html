@@ -746,8 +746,9 @@
     // - vagas em cada rua e lotação da rotatória: carros por cor;
     // - os carros das cores que sobram se dividem entre as 3 filas de espera.
     // Com 4 cores sobrando e 5 carros por cor, quase nenhuma partida sorteada tem solução.
-    // As fechadas são ruas a mais, mas o total de ruas continua no máximo cores - 2. Com elas, os
-    // robôs vencem bem menos (10% a 20% das partidas sorteadas).
+    // As fechadas são ruas a mais, mas o total de ruas continua no máximo cores - 2.
+    // Com 5 carros por cor e 6 ou mais ruas sem abrir no começo (sobra >= 6), nenhuma partida
+    // sorteada teve solução nos testes: o gerador desiste e a fase fica sem solução.
     const FASES = [
       //cores porCor sobra fechadas abre
       [5, 4, 2],
@@ -762,10 +763,11 @@
       [12, 4, 4],
       [12, 5, 4, 1, 1],
       [12, 5, 5, 2, 1],
-      [12, 5, 7, 3, 1],
+      [12, 5, 5, 3, 1],
     ];
     const TOTAL_FASES = FASES.length;
-    const PARTIDAS_MEDIDAS = 12;  // partidas de cada robô para provar que a sorteada tem solução
+    const PARTIDAS_MEDIDAS = 3;   // partidas de cada robô para provar que a sorteada tem solução
+    const SORTEIOS = 3000;        // partidas sorteadas, no máximo, antes de desistir
     const INTERVALO_ROBO = 3;     // ticks entre um toque e outro do robô
 
     const NOMES_CORES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja', 'ciano', 'rosa', 'branco', 'marrom', 'lima', 'marinho'];
@@ -782,9 +784,9 @@
       8: 'Uma rua a menos: agora 4 cores ficam sem rua no começo.',
       9: 'Nova cor: lima. Mais uma rua.',
       10: 'Nova cor: marinho. Mais uma rua.',
-      11: 'Agora são 5 carros de cada cor, e uma rua a mais.',
-      12: 'Rua fechada: ninguém vê os carros dela. Ela abre depois de 2 ruas prontas.',
-      13: 'Duas ruas fechadas: a segunda abre depois de mais 2 ruas prontas.',
+      11: 'Rua fechada: ninguém vê os carros dela. Ela abre quando uma rua ficar pronta. E agora são 5 carros de cada cor.',
+      12: 'Duas ruas fechadas, e uma rua aberta a menos. Cada uma abre depois de mais uma rua pronta.',
+      13: 'Três ruas fechadas. Cada uma abre depois de mais uma rua pronta.',
     };
 
     function configFase(n) {
@@ -879,19 +881,22 @@
       return false;
     }
 
-    // Sorteia uma partida da fase n. Só vale partida que o robô venceu pelo menos uma vez: assim
-    // ela com certeza tem solução. A mesma semente dá sempre a mesma partida.
+    // Sorteia uma partida da fase n. Só vale partida que um robô venceu: assim ela com certeza tem
+    // solução. Para na primeira vitória, o que deixa o sorteio rápido nas fases difíceis. A mesma
+    // semente dá sempre a mesma partida. Se nenhuma tiver solução (a fase está difícil demais),
+    // devolve a última com semSolucao: true, e a tela avisa.
     function gerarFase(n, semente) {
       const cfg = configFase(n);
       const sorte = aleatorio(semente);
       let fase = null;
-      for (let tentativa = 0; tentativa < 1000; tentativa++) {
-        fase = sortear(sorte, cfg);
-        if (!fase) continue;
-        fase.taxa = medir(fase, sorte, PARTIDAS_MEDIDAS);
-        if (fase.taxa) break;
+      for (let tentativa = 0; tentativa < SORTEIOS; tentativa++) {
+        const sorteada = sortear(sorte, cfg);
+        if (!sorteada) continue;
+        fase = sorteada;
+        if (temSolucao(estadoInicial(fase), sorte, PARTIDAS_MEDIDAS)) return fase;
       }
-      return fase;   // nos testes, nunca chegou a faltar partida com solução
+      fase.semSolucao = true;
+      return fase;
     }
     // ========================================================== Fim das regras
 
@@ -1264,7 +1269,9 @@
         historico = [];
         desenharCenario();
         redesenhar();
-        avisar(configFase(numeroFase).novidade);
+        avisar(fase.semSolucao
+          ? 'Não achei partida com solução nesta fase: ela está difícil demais.'
+          : configFase(numeroFase).novidade);
       }
 
       function tocar(f) {
@@ -1310,7 +1317,7 @@
       }
 
       // Volta até a última jogada a partir da qual os robôs ainda acham solução. O começo da
-      // partida sempre tem solução, porque o gerador provou.
+      // partida sempre tem solução, porque o gerador provou (menos quando ele desistiu).
       const TENTATIVAS_SOLUCAO = 15;   // jogos de cada robô em cada ponto
       function voltarASolucao() {
         const sorte = aleatorio(Math.floor(Math.random() * 2 ** 32));
@@ -1321,7 +1328,8 @@
         estado = historico[i];
         historico = historico.slice(0, i);
         redesenhar();
-        avisar(i === 0 && voltou > 1
+        if (fase.semSolucao) avisar('Voltei ao começo, mas esta partida não tem solução: tente Novo jogo.');
+        else avisar(i === 0 && voltou > 1
           ? 'Voltei ao começo: foi o único ponto em que achei solução.'
           : `Voltei ${voltou} ${voltou > 1 ? 'jogadas' : 'jogada'}: daqui ainda tem solução.`);
       }
