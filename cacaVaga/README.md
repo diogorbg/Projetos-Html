@@ -4,7 +4,7 @@ Um quebra-cabeça de estacionamento: mande os carros das filas para a rotatória
 
 **[Jogar agora](https://diogorbg.github.io/Projetos-Html/cacaVaga/cacaVaga.html)**
 
-![Caça-Vaga na fase 8, com 7 ruas cheias, carros cinza e a rotatória lotada](cacaVaga.png)
+![Caça-Vaga na fase 7, com 7 ruas cheias e a rotatória lotada](cacaVaga.png)
 
 ## Como jogar
 
@@ -33,10 +33,6 @@ Quem entra fica no fim da rua e **empurra o carro da frente** para fora. Ele esp
 
 Quando uma rua fica só com carros da mesma cor, ela espera o último carro chegar na vaga e aí a linha inteira estaciona de vez e some. Vence quem estacionar todos os carros.
 
-### Carro cinza
-
-A partir da fase 6, cerca de metade dos carros começa cinza, com um "?". A cor dele só aparece quando ele é o **próximo a entrar na rotatória**: o primeiro da fila de espera ou o da frente da rua. O último carro de cada rua nunca é cinza, porque é ele que diz a cor que a rua aceita.
-
 ### Lotação
 
 A placa azul mostra quantos carros estão na rotatória, contando os que esperam no portão e na saída das ruas, e quantos cabem nela. Lotada, ela fica vermelha e o portão não abre.
@@ -49,22 +45,21 @@ Quando as filas acabam, não há mais jogada: o jogo anda 4 vezes mais rápido a
 
 Cada fase é um nível de dificuldade, como no CORreria Express, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 12 fases, e cada uma muda uma coisa só em relação à anterior (a última troca uma cor sem rua por um carro a mais em cada cor):
+São 11 fases, e cada uma muda uma coisa só em relação à anterior (a última troca uma cor sem rua por um carro a mais em cada cor):
 
-| Fase | Novidade | Cores | Carros por cor | Sobram | Ruas | Carro cinza |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | | 5 | 4 | 2 | 3 | |
-| 2 | Laranja | 6 | 4 | 2 | 4 | |
-| 3 | Ciano | 7 | 4 | 2 | 5 | |
-| 4 | Uma rua a menos | 7 | 4 | 3 | 4 | |
-| 5 | Rosa | 8 | 4 | 3 | 5 | |
-| 6 | Carro cinza | 8 | 4 | 3 | 5 | sim |
-| 7 | Branco | 9 | 4 | 3 | 6 | sim |
-| 8 | Marrom | 10 | 4 | 3 | 7 | sim |
-| 9 | Uma rua a menos | 10 | 4 | 4 | 6 | sim |
-| 10 | Lima | 11 | 4 | 4 | 7 | sim |
-| 11 | Marinho | 12 | 4 | 4 | 8 | sim |
-| 12 | Um carro a mais por cor | 12 | 5 | 3 | 9 | sim |
+| Fase | Novidade | Cores | Carros por cor | Sobram | Ruas |
+| --- | --- | --- | --- | --- | --- |
+| 1 | | 5 | 4 | 2 | 3 |
+| 2 | Laranja | 6 | 4 | 2 | 4 |
+| 3 | Ciano | 7 | 4 | 2 | 5 |
+| 4 | Uma rua a menos | 7 | 4 | 3 | 4 |
+| 5 | Rosa | 8 | 4 | 3 | 5 |
+| 6 | Branco | 9 | 4 | 3 | 6 |
+| 7 | Marrom | 10 | 4 | 3 | 7 |
+| 8 | Uma rua a menos | 10 | 4 | 4 | 6 |
+| 9 | Lima | 11 | 4 | 4 | 7 |
+| 10 | Marinho | 12 | 4 | 4 | 8 |
+| 11 | Um carro a mais por cor | 12 | 5 | 3 | 9 |
 
 O aviso acima dos botões conta a novidade da fase. A rotatória cresce na altura para caber as ruas da fase.
 
@@ -86,7 +81,6 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 - **Tick:** `passo` (a cada 200 ms) esvazia as ruas prontas que já esperaram, anda os carros, põe nas ruas os que chegaram nas entradas e põe na rotatória quem espera na saída e no portão.
 - **Rua pronta:** fica `TICKS_LIMPEZA` ticks (1,2 s) parada antes de se esvaziar, sem aceitar ninguém, para a tela mostrar o último carro chegando na vaga antes da linha sumir. Isso faz parte das regras, então o robô que mede as partidas joga com a mesma espera.
 - **Jogada:** `jogar` manda o primeiro carro de uma fila para a espera do portão (`portao`), se a rotatória não estiver lotada.
-- **Carro cinza:** o carro sorteado cinza tem `cinza: true`, e `revelado` (no estado) diz se a cor já apareceu. `revelar` mostra o primeiro de cada fila e de cada rua. A cor do cinza não muda nada nas regras; só a tela a esconde.
 - **Voltar à solução:** `temSolucao` joga a partir de um estado com os dois robôs, 15 vezes cada, e para na primeira vitória. A tela testa o histórico de trás para frente e volta ao primeiro estado em que um robô venceu; o começo da partida não precisa de teste, porque o gerador já provou. Um robô que não vence não prova que não há solução, então às vezes o jogo volta mais do que precisava. Nos testes, voltou de 1 a 5 jogadas, em 5 a 70 ms.
 - **Engarrafou:** `passo` confere direto se algum carro fora das ruas tem rua que o aceite e se dá para mandar outro. Passados `ESPERA_TRAVOU` ticks sem nenhum dos dois, a partida acaba.
 
@@ -106,7 +100,7 @@ A dificuldade vem das cores, dos carros por cor e das cores que sobram. O gerado
 
 O que mais pesa é quantas cores sobram sem rua: os dois robôs juntos vencem em média uns 50 a 60% das partidas aceitas com 2 sobrando, uns 40% com 3 e uns 25% com 4. Mais cores, com as mesmas que sobram, pesam pouco para os robôs, mas dão mais carros para acompanhar.
 
-No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 84 ms (fase 12), no máximo uns 230 ms.
+No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase 11), no máximo uns 280 ms.
 
 ### O que dá para ajustar
 
@@ -117,7 +111,7 @@ No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 84 ms (fase
 | `TICK_MS` | Velocidade da rotatória |
 | `RAPIDEZ_SEM_JOGADAS` | Quantas vezes mais rápido o jogo anda quando as filas acabam |
 | `TENTATIVAS_SOLUCAO` | Jogos de cada robô em cada ponto, no Voltar à solução |
-| `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua e, em 100, quantos carros começam cinza |
+| `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua |
 | `PARTIDAS_MEDIDAS` | Quantas vezes cada robô tenta vencer cada partida sorteada |
 | `NOVIDADES` | O aviso de cada fase |
 | `CORES`, `NOMES_CORES` | As 12 cores (na tela e nas regras) |
