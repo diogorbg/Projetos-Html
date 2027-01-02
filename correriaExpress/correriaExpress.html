@@ -932,7 +932,7 @@
     };
 
     // Uma linha por fase. Cada fase acrescenta uma cor ou um especial à anterior, e nada mais:
-    // vagas, mistura e chance de cada especial ficam iguais. Os veículos aumentam junto com as
+    // vagas e chance de cada especial ficam iguais. Os veículos aumentam junto com as
     // cores (de 2 a 3 por cor, para encher a grade de 7×8). Cada partida da fase é sorteada de
     // novo, com esses números.
     // inverte, gira, expresso e diagonal: chance de cada veículo ser desse tipo (gira e diagonal
@@ -940,36 +940,33 @@
     // garagens: quantas garagens o pátio tem (cada uma com 2 a 4 carros, que contam em veic).
     // misterio: chance de cada veículo que começa bloqueado esconder a cor até o caminho ficar livre.
     // chaves: quantos pares de cadeado e chave (o trancado só sai depois de quem leva a chave).
-    // mistura: quantos lugares, na fila de caixas, cada caixa pode chegar fora da ordem de saída.
-    // Com 30, cada veículo na vaga fica em média 40% cheio, e quase sempre há 2 ou 3 vagas
-    // enchendo ao mesmo tempo.
-    // meta: quantas vezes, em 100, quem toca nos veículos ao acaso venceria. O sorteio mede
-    // algumas partidas candidatas e fica com a que chegar mais perto, para a dificuldade não
-    // variar muito de uma partida para outra e para cada fase ficar um pouco mais difícil.
+    // As caixas vêm em pares da mesma cor, embaralhados, e não na ordem de saída: a dificuldade
+    // cresce sozinha com as cores e os especiais.
+    // Quem mudar uma linha daqui precisa rodar `node gerarSementes.js` de novo; até lá, essa fase
+    // volta a sortear na hora.
     const FASES = [
-      //cores veic vagas inverte gira expresso diagonal garagens misterio chaves mistura meta
-      [3, 10, 4, 0,    0,   0,   0,    0, 0,   0, 30, 100],
-      [4, 12, 4, 0,    0,   0,   0,    0, 0,   0, 30,  88],
-      [4, 12, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  78],
-      [5, 13, 4, 0.15, 0,   0,   0,    0, 0,   0, 30,  70],
-      [5, 13, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  62],
-      [6, 15, 4, 0.15, 0.3, 0,   0,    0, 0,   0, 30,  54],
-      [6, 15, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  46],
-      [7, 17, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0, 30,  38],
-      [7, 17, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  32],
-      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0, 30,  26],
-      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0,   0, 30,  24],
-      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 0, 30,  22],
-      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 1, 30,  18],
+      //cores veic vagas inverte gira expresso diagonal garagens misterio chaves
+      [3, 10, 4, 0,    0,   0,   0,    0, 0,   0],
+      [4, 12, 4, 0,    0,   0,   0,    0, 0,   0],
+      [4, 12, 4, 0.15, 0,   0,   0,    0, 0,   0],
+      [5, 13, 4, 0.15, 0,   0,   0,    0, 0,   0],
+      [5, 13, 4, 0.15, 0.3, 0,   0,    0, 0,   0],
+      [6, 15, 4, 0.15, 0.3, 0,   0,    0, 0,   0],
+      [6, 15, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0],
+      [7, 17, 4, 0.15, 0.3, 0.1, 0,    0, 0,   0],
+      [7, 17, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 0, 0,   0],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0,   0],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 0],
+      [8, 18, 4, 0.15, 0.3, 0.1, 0.35, 1, 0.2, 1],
     ];
     const TOTAL_FASES = FASES.length;
-    const CANDIDATAS = 12;        // partidas sorteadas, no máximo, até uma chegar perto da meta
-    const TOLERANCIA = 0.08;
-    const PARTIDAS_MEDIDAS = 30;  // partidas ao acaso para medir cada candidata
+    const PARTIDAS_PROVA = 20;    // jogos do robô que olha as cores para provar que a partida tem solução
+    const SORTEIOS = 200;         // partidas sorteadas na hora, no máximo, numa fase sem SEMENTES
 
     function configFase(n) {
-      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta] = FASES[n - 1];
-      return { n, cores, veiculos, vagas: Math.min(vagas, MAX_VAGAS), inverte, gira, expresso, diagonal, garagens, misterio, chaves, mistura, meta: meta / 100, novidade: NOVIDADES[n] || null };
+      const [cores, veiculos, vagas, inverte, gira, expresso, diagonal, garagens, misterio, chaves] = FASES[n - 1];
+      return { n, cores, veiculos, vagas: Math.min(vagas, MAX_VAGAS), inverte, gira, expresso, diagonal, garagens, misterio, chaves, novidade: NOVIDADES[n] || null };
     }
 
     // Monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o
@@ -1130,25 +1127,20 @@
         troca[Math.floor(sorte() * troca.length)].cor = cor;
       }
 
-      // As caixas chegam mais ou menos na ordem em que os veículos saem
-      const caixas = [];
-      plano.forEach(v => {
-        for (let i = 0; i < CAPACIDADE[v.tam]; i++) caixas.push({ cor: v.cor, ordem: caixas.length + sorte() * cfg.mistura });
-      });
-      caixas.sort((a, b) => a.ordem - b.ordem);
-      const cores = caixas.map(c => c.cor);
-
-      // A esteira já começa cheia; o resto se divide entre as rampas, uma de cada vez
-      const esteira = Array(POSICOES).fill(-1);
-      const iniciais = Math.min(POSICOES, cores.length);
-      const lugares = Array.from({ length: POSICOES }, (_, i) => i);
-      for (let i = lugares.length - 1; i > 0; i--) {
+      // As caixas vêm em pares da mesma cor, e os pares são embaralhados. A esteira começa com
+      // um par em cada dois lugares (sobra um lugar vazio, se forem ímpares); o resto se divide
+      // entre as rampas, um par de cada vez, e cada par fica inteiro na mesma rampa.
+      const pares = [];
+      for (const v of plano) for (let i = 0; i < CAPACIDADE[v.tam] / 2; i++) pares.push(v.cor);
+      for (let i = pares.length - 1; i > 0; i--) {
         const k = Math.floor(sorte() * (i + 1));
-        [lugares[i], lugares[k]] = [lugares[k], lugares[i]];
+        [pares[i], pares[k]] = [pares[k], pares[i]];
       }
-      for (let i = 0; i < iniciais; i++) esteira[lugares[i]] = cores[i];
+      const naEsteira = Math.min(Math.floor(POSICOES / 2), pares.length);
+      const esteira = Array(POSICOES).fill(-1);
+      pares.slice(0, naEsteira).forEach((cor, i) => { esteira[2 * i] = cor; esteira[2 * i + 1] = cor; });
       const filas = [[], []];
-      cores.slice(iniciais).forEach((cor, i) => filas[i % 2].push(cor));
+      pares.slice(naEsteira).forEach((cor, i) => filas[i % 2].push(cor, cor));
 
       return {
         n: cfg.n,
@@ -1185,9 +1177,8 @@
       };
     }
 
-    // Joga a fase na ordem em que foi montada, tocando no próximo assim que houver vaga.
-    // Se assim ela termina, a fase tem solução.
-    function temSolucao(fase) {
+    // Joga a fase na ordem em que foi montada, tocando no próximo assim que houver vaga
+    function jogarNaOrdem(fase) {
       const e = estadoInicial(fase);
       const ordem = e.veiculos.filter(v => v.tipo !== 'expresso').map(v => v.id);
       let i = 0;
@@ -1200,49 +1191,131 @@
       return false;
     }
 
-    // Quantas vezes, de 0 a 1, vence quem toca num veículo qualquer a cada 4 ticks. Bater não
-    // custa nada, então esse jogador tenta os veículos em ordem sorteada até um sair.
-    function medir(fase, sorte, vezes) {
-      let vitorias = 0;
-      for (let k = 0; k < vezes; k++) {
-        const e = estadoInicial(fase);
-        for (let t = 0; t < 20000 && !e.fim; t++) {
-          if (t % 4 === 0) {
-            const lista = e.veiculos.filter(v => v.local === 'patio');
-            for (let i = lista.length - 1; i > 0; i--) {
-              const j = Math.floor(sorte() * (i + 1));
-              [lista[i], lista[j]] = [lista[j], lista[i]];
-            }
-            for (const v of lista) if (jogar(e, v.id, []).ok) break;
+    // O robô que olha as cores: a cada 4 ticks, entre os veículos que podem sair, toca no de cor
+    // com mais caixas na esteira (e no começo das rampas), descontando o que as vagas já pedem.
+    // Com erro, às vezes toca num qualquer; com folga, só manda um veículo sem caixas à vista se
+    // sobrarem mais vagas livres que isso. Ele vê a cor dos misteriosos: só serve para provar.
+    function jogarOlhando(e, sorte, erro, folga) {
+      for (let t = 0; t < 20000 && !e.fim; t++) {
+        if (t % 4 === 0 && e.vagas.includes(-1)) {
+          const conta = {};
+          for (const cor of e.esteira) if (cor >= 0) conta[cor] = (conta[cor] || 0) + 1;
+          for (const fila of e.filas) for (const cor of fila.slice(0, 4)) conta[cor] = (conta[cor] || 0) + 0.5;
+          for (const id of e.vagas) if (id >= 0) {
+            const v = e.veiculos[id];
+            conta[v.cor] = (conta[v.cor] || 0) - (v.cap - v.carga) * 0.5;
           }
-          passo(e, []);
+          const podem = e.veiculos.filter(v => v.local === 'patio' && !v.trancado && v.tipo !== 'expresso' &&
+            caminho(ocupadas(e, v.id), v).livre);
+          let escolha = null;
+          if (podem.length && sorte() < erro) escolha = podem[Math.floor(sorte() * podem.length)];
+          else if (podem.length) {
+            let melhor = -Infinity;
+            for (const v of podem) {
+              const nota = (conta[v.cor] || 0) + sorte() * 2;
+              if (nota > melhor) { melhor = nota; escolha = v; }
+            }
+            if ((conta[escolha.cor] || 0) <= 0 && e.vagas.filter(id => id < 0).length <= folga) escolha = null;
+          }
+          if (escolha) jogar(e, escolha.id, []);
         }
-        if (e.fim === 'venceu') vitorias++;
+        passo(e, []);
       }
-      return vitorias / vezes;
+      return e.fim === 'venceu';
     }
 
-    // Sorteia uma partida da fase n. A mesma semente dá sempre a mesma partida.
-    function gerarFase(n, semente) {
-      const cfg = configFase(n);
+    // A partida tem solução se jogar na ordem de montagem vencer, ou se o robô que olha as cores
+    // vencer em algum de vezes jogos. Se nenhum vence, é provável que não tenha.
+    function temSolucao(fase, sorte, vezes) {
+      if (jogarNaOrdem(fase)) return true;
+      for (let k = 0; k < vezes; k++) if (jogarOlhando(estadoInicial(fase), sorte, [0, 0.1, 0.25][k % 3], k % 4)) return true;
+      return false;
+    }
+
+    // A partida que a semente dá: null se o pátio não deu certo ou se falta o especial da fase
+    function daSemente(cfg, semente) {
       const sorte = aleatorio(semente);
+      const patio = montarPatio(sorte, cfg);
+      if (!patio) return null;
+      const fase = vestir(sorte, cfg, patio);
       const novo = cfg.novidade?.tipo;
-      const temNovo = fase => !novo || (novo === 'garagem' ? fase.garagens.length > 0 :
+      const temNovo = !novo || (novo === 'garagem' ? fase.garagens.length > 0 :
         novo === 'chave' ? fase.veiculos.some(v => v.cadeado >= 0) :
         fase.veiculos.some(v => novo === 'diagonal' ? v.diag : novo === 'misterio' ? v.misterio : v.tipo === novo));
-      let melhor = null, medidas = 0, fase;
-      for (let tentativa = 0; tentativa < 200 && medidas < CANDIDATAS; tentativa++) {
-        const patio = montarPatio(sorte, cfg);
-        if (!patio) continue;
-        fase = vestir(sorte, cfg, patio);
-        if (!temSolucao(fase) || !temNovo(fase)) continue;
-        fase.taxa = cfg.meta >= 1 ? 1 : medir(fase, sorte, PARTIDAS_MEDIDAS);
-        medidas++;
-        const erro = Math.abs(fase.taxa - cfg.meta);
-        if (!melhor || erro < melhor.erro) melhor = { fase, erro };
-        if (erro <= TOLERANCIA) break;
+      return temNovo ? fase : null;
+    }
+
+    // Sementes de partidas com solução, por fase. A chave é a linha de FASES: se a linha mudar,
+    // a chave some e a fase volta a sortear na hora. Não edite à mão: rode `node gerarSementes.js`.
+    // SEMENTES início
+    const SEMENTES = {
+      '3,10,4,0,0,0,0,0,0,0': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+      '4,12,4,0,0,0,0,0,0,0': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+      '4,12,4,0.15,0,0,0,0,0,0': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+      '5,13,4,0.15,0,0,0,0,0,0': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101],
+      '5,13,4,0.15,0.3,0,0,0,0,0': [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103],
+      '6,15,4,0.15,0.3,0,0,0,0,0': [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 64, 65, 66, 67, 68, 69, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106],
+      '6,15,4,0.15,0.3,0.1,0,0,0,0': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 57, 58, 59, 60, 61, 62, 64, 65, 66, 67, 68, 69, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 97, 98, 100, 101, 102, 103, 104, 105, 106, 107],
+      '7,17,4,0.15,0.3,0.1,0,0,0,0': [1, 2, 4, 5, 6, 7, 9, 10, 11, 13, 15, 19, 20, 21, 22, 23, 25, 26, 27, 29, 30, 31, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 66, 68, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 97, 98, 99, 101, 102, 103, 104, 105, 107, 109, 110, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 123, 124],
+      '7,17,4,0.15,0.3,0.1,0.35,0,0,0': [4, 6, 7, 9, 11, 13, 15, 17, 20, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 35, 36, 37, 39, 40, 41, 42, 43, 44, 46, 47, 48, 53, 54, 55, 58, 59, 60, 61, 62, 63, 65, 68, 69, 71, 72, 73, 74, 77, 78, 80, 81, 82, 83, 86, 88, 89, 90, 96, 97, 98, 101, 105, 106, 108, 109, 110, 111, 112, 113, 114, 116, 117, 118, 122, 124, 125, 126, 128, 129, 130, 131, 132, 136, 137, 138, 139, 140, 143, 144, 145, 146, 147, 148, 150, 151, 152, 154, 155, 156, 157],
+      '8,18,4,0.15,0.3,0.1,0.35,0,0,0': [1, 10, 11, 13, 14, 15, 19, 20, 22, 23, 24, 25, 26, 27, 30, 31, 33, 34, 35, 36, 37, 40, 41, 43, 44, 45, 47, 48, 55, 59, 62, 63, 65, 71, 72, 73, 74, 77, 78, 80, 81, 83, 85, 86, 89, 90, 97, 98, 99, 100, 101, 105, 107, 108, 110, 111, 112, 113, 115, 116, 118, 119, 120, 121, 123, 125, 126, 127, 128, 136, 139, 140, 141, 142, 155, 157, 161, 166, 168, 172, 173, 174, 176, 179, 181, 184, 185, 188, 189, 191, 192, 194, 196, 197, 199, 205, 206, 210, 214, 219],
+      '8,18,4,0.15,0.3,0.1,0.35,1,0,0': [2, 13, 16, 20, 23, 26, 31, 33, 36, 45, 55, 58, 59, 60, 66, 70, 71, 81, 86, 88, 90, 97, 99, 105, 109, 113, 115, 117, 120, 123, 124, 131, 137, 147, 159, 165, 182, 183, 184, 197, 199, 210, 211, 216, 219, 222, 233, 235, 237, 239, 241, 247, 253, 255, 269, 271, 279, 280, 287, 292, 306, 310, 311, 315, 316, 326, 332, 340, 342, 350, 351, 352, 359, 364, 365, 369, 374, 375, 376, 377, 381, 388, 394, 410, 419, 429, 430, 436, 439, 440, 442, 446, 458, 459, 463, 471, 473, 474, 475, 476],
+      '8,18,4,0.15,0.3,0.1,0.35,1,0.2,0': [2, 13, 16, 20, 23, 26, 31, 33, 36, 44, 45, 55, 57, 58, 59, 60, 70, 71, 81, 88, 90, 97, 99, 105, 109, 115, 123, 124, 127, 131, 137, 147, 151, 157, 159, 165, 171, 182, 183, 184, 195, 197, 199, 210, 211, 216, 219, 222, 233, 235, 237, 239, 241, 243, 247, 253, 254, 257, 269, 276, 280, 287, 292, 294, 306, 310, 311, 315, 326, 332, 340, 350, 351, 352, 355, 359, 364, 365, 369, 373, 374, 375, 376, 377, 381, 388, 394, 410, 419, 429, 436, 439, 440, 442, 446, 458, 459, 463, 464, 471],
+      '8,18,4,0.15,0.3,0.1,0.35,1,0.2,1': [2, 4, 13, 17, 23, 25, 33, 36, 39, 43, 48, 55, 57, 58, 59, 60, 62, 70, 80, 81, 86, 90, 94, 97, 101, 105, 109, 110, 114, 115, 117, 119, 120, 123, 124, 126, 131, 139, 147, 151, 157, 159, 163, 165, 175, 176, 183, 184, 195, 197, 198, 210, 211, 216, 219, 241, 245, 247, 254, 255, 269, 271, 276, 279, 280, 282, 296, 301, 306, 311, 316, 320, 326, 347, 348, 355, 364, 365, 369, 374, 376, 377, 381, 387, 388, 390, 393, 410, 419, 422, 429, 435, 442, 446, 447, 451, 458, 459, 463, 464],
+    };
+    // SEMENTES fim
+
+    // Disfarça a partida para a mesma semente não ser reconhecida, sem mudar nada no jogo:
+    // - troca as cores entre si (só importa quais caixas e veículos têm a mesma cor);
+    // - metade das vezes, gira o pátio de ponta-cabeça (180°). Sair é chegar na beira do pátio,
+    //   qualquer beira, e girar não troca o sentido em que o carro da plataforma gira. Espelhar
+    //   trocaria, por isso não espelha.
+    function disfarcar(fase, sorte, cores) {
+      const mapa = Array.from({ length: cores }, (_, c) => c);
+      for (let i = mapa.length - 1; i > 0; i--) {
+        const k = Math.floor(sorte() * (i + 1));
+        [mapa[i], mapa[k]] = [mapa[k], mapa[i]];
       }
-      return melhor ? melhor.fase : fase;   // nos testes, nunca chegou a faltar candidata
+      const pinta = cor => cor >= 0 ? mapa[cor] : cor;
+      const girar = sorte() < 0.5;
+      return {
+        ...fase,
+        esteira: fase.esteira.map(pinta),
+        filas: fase.filas.map(fila => fila.map(pinta)),
+        veiculos: fase.veiculos.map(v => ({
+          ...v,
+          cor: pinta(v.cor),
+          ...(girar && {
+            x: COLUNAS - v.x - (v.horiz ? v.tam : 1),
+            y: LINHAS - v.y - (v.horiz ? 1 : v.tam),
+            dir: (v.dir + 2) % 4,
+          }),
+        })),
+        garagens: fase.garagens.map(g => girar ? { ...g, x: COLUNAS - 1 - g.x, y: LINHAS - 1 - g.y, dir: (g.dir + 2) % 4 } : g),
+      };
+    }
+
+    // Sorteia uma partida da fase n. A mesma semente dá sempre a mesma partida. Se a fase tem
+    // SEMENTES, a partida sai de uma delas, disfarçada (evitar: a semente da partida anterior,
+    // para não repetir). Senão, sorteia na hora até um robô vencer uma.
+    function gerarFase(n, semente, evitar) {
+      const cfg = configFase(n);
+      const sorte = aleatorio(semente);
+      const lista = SEMENTES[FASES[n - 1].join(',')];
+      if (lista && lista.length) {
+        let escolhida = lista[Math.floor(sorte() * lista.length)];
+        if (escolhida === evitar && lista.length > 1) escolhida = lista[(lista.indexOf(escolhida) + 1) % lista.length];
+        return { ...disfarcar(daSemente(cfg, escolhida), sorte, cfg.cores), semente: escolhida };
+      }
+      let fase = null;
+      for (let tentativa = 0; tentativa < SORTEIOS; tentativa++) {
+        const s = Math.floor(sorte() * 2 ** 32);
+        const sorteada = daSemente(cfg, s);
+        if (!sorteada) continue;
+        fase = { ...sorteada, semente: s };
+        if (temSolucao(fase, aleatorio(s), PARTIDAS_PROVA)) break;
+      }
+      return fase;
     }
     // ========================================================== Fim das regras
 
@@ -1840,7 +1913,7 @@
 
       // Cada partida tem uma semente nova; reiniciar e desfazer continuam nela
       function novoJogo() {
-        fase = gerarFase(numeroFase, Math.floor(Math.random() * 2 ** 32));
+        fase = gerarFase(numeroFase, Math.floor(Math.random() * 2 ** 32), fase && fase.semente);
         pontuou = false;
         estado = estadoInicial(fase);
         historico = [];

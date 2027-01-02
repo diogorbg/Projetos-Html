@@ -20,7 +20,7 @@ O pátio é uma grade de **7 colunas por 8 linhas**. Toque num veículo do páti
 
 Há sempre **4 vagas**. Quando passa na frente da vaga uma caixa da cor do veículo, ela entra nele. Cheio, ele vai embora e libera a vaga. Vence quem esvaziar o pátio.
 
-As caixas chegam bem misturadas: é normal um veículo esperar na vaga com só um terço ou metade da carga, enquanto as outras vagas também vão enchendo. O jogo é cuidar de várias vagas ao mesmo tempo.
+As caixas chegam em pares da mesma cor, e os pares vêm embaralhados: é normal um veículo esperar na vaga com só um terço ou metade da carga, enquanto as outras vagas também vão enchendo. O jogo é cuidar de várias vagas ao mesmo tempo.
 
 **Travou** quando todas as vagas estão ocupadas por cores que não estão na esteira e a esteira está cheia de outras cores: as rampas não têm onde pôr caixas, e nada mais muda. O jogo percebe isso depois de uma volta inteira da esteira sem nenhuma novidade e oferece desfazer.
 
@@ -42,9 +42,9 @@ Só conta como jogada o veículo que você toca e que sai do pátio. Bater não 
 
 ## Fases
 
-Cada fase é um nível de dificuldade, como os tamanhos do Block Puzzle ou as cores do Ball Sort, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
+Cada fase é um nível de dificuldade, como os tamanhos do Block Puzzle ou as cores do Ball Sort, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase, sempre com solução. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 13 fases. Cada uma acrescenta **uma cor nova ou um especial novo** à anterior, e nada mais muda: as 4 vagas, a esteira de 29 lugares e a mistura das caixas são as mesmas em todas. Os veículos aumentam junto com as cores, de 2 a 3 por cor.
+São 13 fases. Cada uma acrescenta **uma cor nova ou um especial novo** à anterior, e nada mais muda: as 4 vagas, a esteira de 29 lugares e o jeito de embaralhar as caixas são os mesmos em todas. Os veículos aumentam junto com as cores, de 2 a 3 por cor.
 
 | Fase | Novidade | Cores | Veículos |
 | --- | --- | --- | --- |
@@ -88,27 +88,52 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 
 ### Geração das fases
 
-Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida, e Novo jogo sorteia uma semente nova.
+Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida.
+
+**As partidas são calculadas antes.** Dentro do HTML fica `SEMENTES`: 100 sementes por fase, todas com solução provada. Novo jogo escolhe uma delas, sem repetir a da partida anterior. A lista é gerada por [gerarSementes.js](gerarSementes.js), que usa as próprias regras da página:
+
+```
+node gerarSementes.js        # todas as fases, uns 40 segundos
+node gerarSementes.js 13     # só a fase 13
+```
+
+A chave de cada lista é a linha da fase em `FASES`. **Quem mudar uma linha de `FASES` ou as regras do jogo precisa rodar o script de novo.** Enquanto isso, a fase mudada não acha a chave e sorteia na hora: até `SORTEIOS` (200) partidas, até uma ter solução.
+
+**Disfarce.** Para a mesma semente não ser reconhecida, `disfarcar` muda a partida sem mudar nada no jogo:
+- troca as cores entre si, porque só importa quais caixas e veículos têm a mesma cor;
+- metade das vezes, gira o pátio de ponta-cabeça (180°). Sair é chegar a qualquer beira do pátio, e girar não troca o sentido em que o carro da plataforma gira. Espelhar trocaria, por isso o pátio não é espelhado.
+
+Nos testes, um robô com os mesmos sorteios jogou igual, jogada por jogada, na partida original e na disfarçada, em 3.900 comparações.
 
 `montarPatio` monta o pátio de trás para a frente: cada veículo novo será o próximo a sair, então o caminho dele precisa estar livre dos que já estão no pátio. Entre alguns sorteios, fica o que mais tranca os outros. Assim, a ordem de montagem ao contrário é sempre uma ordem de saída possível.
 
 As garagens entram antes de tudo, porque ficam no pátio a partida inteira, e a casa na frente da porta fica reservada. De trás para a frente, o último carro da garagem é posto na frente da porta, e cada carro anterior toma o lugar dele mais tarde na montagem, se o caminho para fora estiver livre naquela hora. Na partida, isso é o mesmo que a garagem soltar um carro assim que o anterior sai.
 
-`vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. Para cada cadeado, `vestir` escolhe um trancado, de preferência um que comece com o caminho livre (assim é só o cadeado que o segura), e dá a chave a alguém que sai antes dele nessa ordem. As caixas são sorteadas mais ou menos na ordem de saída: cada uma pode andar até `mistura` lugares na fila, e as 29 primeiras já começam na esteira.
+`vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. Para cada cadeado, `vestir` escolhe um trancado, de preferência um que comece com o caminho livre (assim é só o cadeado que o segura), e dá a chave a alguém que sai antes dele nessa ordem. As caixas vêm em pares da mesma cor (todas as cargas são pares), e os pares são embaralhados sem olhar a ordem de saída. A esteira começa com 14 pares, um em cada dois lugares vizinhos, e sobra um lugar vazio. Os outros pares se dividem entre as duas rampas, um par de cada vez, e cada par fica inteiro na mesma rampa.
 
-`temSolucao` joga a fase nessa ordem, tocando no próximo veículo assim que há vaga, com as mesmas regras e ticks do jogo. Se não terminar, o gerador sorteia de novo.
+Como as caixas não seguem a ordem de saída, jogar nessa ordem quase nunca vence a partir da fase 6. Por isso `temSolucao` tenta dois jeitos, com as mesmas regras e ticks do jogo:
+- `jogarNaOrdem`: toca no próximo veículo da ordem de montagem assim que há vaga;
+- `jogarOlhando`, até `PARTIDAS_PROVA` (20) jogos: a cada 4 ticks, entre os veículos que podem sair, toca no da cor com mais caixas na esteira e no começo das rampas, descontando o que as vagas já pedem. Às vezes erra de propósito, e às vezes segura um veículo sem caixas à vista. Ele vê a cor dos misteriosos, mas só serve para provar.
+
+Se algum dos dois vencer, a partida tem solução. Se nenhum vencer, a semente fica fora da lista.
 
 ### Dificuldade
 
 A esteira só trava cheia, e uma esteira de 29 lugares cheia costuma ter quase todas as cores. As fases não mexem nas vagas nem na esteira: a dificuldade vem das cores e dos especiais que cada fase acrescenta.
 
-A carga dobrada (8, 12 e 20 caixas) e a `mistura` de 30 fazem as caixas de cada veículo chegarem espalhadas, misturadas com as de outros dois ou três. Medindo com um robô que olha as cores, um veículo na vaga fica em média uns 40% cheio, e quase sempre há 2 ou 3 vagas enchendo ao mesmo tempo. As partidas têm de 130 a 230 caixas e duram uns 35 a 60 segundos para quem joga rápido.
+Com os pares embaralhados, as caixas de um veículo chegam espalhadas pela partida inteira, e a dificuldade cresce sozinha com as cores e os especiais, sem precisar escolher partida. As partidas têm de 130 a 230 caixas.
 
-Mesmo com os números iguais, uma partida pode sair bem mais fácil que outra. Por isso cada fase tem uma `meta`: quantas vezes, em 100, venceria um robô que toca em veículos ao acaso (`medir`). `gerarFase` sorteia até 12 partidas com solução, mede cada uma com 30 jogos do robô e fica com a primeira que chegar a 8 pontos da meta, ou com a mais perto delas. A meta começa em 100 e desce até 18 na fase 13. Ela não depende só da novidade da fase: o sorteio escolhe, entre as partidas candidatas, a mais perto da meta, e assim cada fase fica um pouco mais difícil que a anterior.
+Vitórias dos robôs nas partidas das sementes (25 por fase, 8 jogos de cada robô):
 
-Sorteando 12 partidas por fase (e medindo cada uma de novo com 60 jogos), a média ficou a até 8 pontos da meta. Como cada partida é medida com só 30 jogos no sorteio, uma partida sozinha pode ficar uns 10 pontos acima ou abaixo. No Node, num computador, o sorteio levou no máximo uns 300 ms (fase 10).
+| Fases | Robô que olha as cores | Robô que toca ao acaso |
+| --- | --- | --- |
+| 1 | 99% | 96% |
+| 2 a 5 | 85 a 93% | 40 a 75% |
+| 6 e 7 | 60 a 65% | 16 a 20% |
+| 8 e 9 | cerca de 50% | 4 a 7% |
+| 10 a 13 | 32 a 37% | 1 a 4% |
 
-Escolher veículos com cores que estão na esteira ajuda bastante: o robô que olha as cores vence de 75 a 100% das partidas (uns 60% na fase 9, porque ele trava com o carro que gira). O misterioso não muda a meta, porque o robô ao acaso joga sem olhar as cores, mas atrapalha quem olha.
+Na geração das sementes, todas as partidas sorteadas das fases 1 a 5 tiveram solução, uns 80 a 94% nas fases 6 a 9 e uns 46 a 56% nas fases 10 a 13. Com as sementes, Novo jogo leva no máximo uns 2 ms no computador.
 
 ### O que dá para ajustar
 
@@ -119,6 +144,8 @@ Escolher veículos com cores que estão na esteira ajuda bastante: o robô que o
 | `TICK_MS` | Velocidade da esteira |
 | `VIAGEM`, `PARTIDA` | Ticks para chegar à vaga e para liberar a vaga |
 | `CAPACIDADE` | Caixas de cada tamanho de veículo |
-| `FASES` | Uma linha por fase: cores, veículos, vagas, chance de cada especial, número de garagens, chance de misterioso, pares de cadeado e chave, mistura e meta |
-| `CANDIDATAS`, `TOLERANCIA`, `PARTIDAS_MEDIDAS` | Quanto o sorteio se esforça para chegar perto da meta (mais esforço, sorteio mais lento) |
+| `FASES` | Uma linha por fase: cores, veículos, vagas, chance de cada especial, número de garagens, chance de misterioso e pares de cadeado e chave |
+| `PARTIDAS_PROVA` | Jogos do robô que olha as cores para provar que uma partida sorteada na hora tem solução |
+| `SORTEIOS` | Partidas sorteadas na hora, no máximo, numa fase sem sementes |
+| `SEMENTES` | Gerada por `gerarSementes.js`; não edite à mão. Lá, `QUANTAS` e `PARTIDAS` dizem quantas sementes por fase e quantos jogos provam cada uma |
 | `NOVIDADES` | O aviso de cada fase e, nas que apresentam um especial, qual é (para garantir que ele apareça) |
