@@ -159,6 +159,38 @@
       animation: brilhar 0.7s ease-out forwards;
     }
 
+    /* Rua fechada: uma tampa esconde os carros dela até abrir */
+    .tampa {
+      transition: opacity 0.7s ease-out;
+    }
+
+    .tampa.aberta {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tampa .fundo {
+      fill: #3b4047;
+      stroke: #23272c;
+      stroke-width: 2;
+    }
+
+    .tampa .cadeado {
+      fill: #f2c230;
+    }
+
+    .tampa .arco {
+      fill: none;
+      stroke: #f2c230;
+      stroke-width: 3.5;
+    }
+
+    .tampa text {
+      font: bold 18px Arial, sans-serif;
+      fill: #e8e8e8;
+      dominant-baseline: central;
+    }
+
     @keyframes brilhar {
       from {
         opacity: 0.7;
@@ -451,6 +483,7 @@
       <g id="camadaCenario"></g>
       <g id="camadaPlacas"></g>
       <g id="camadaCarros"></g>
+      <g id="camadaTampas"></g>
       <g id="camadaFilas"></g>
     </svg>
   </div>
@@ -488,12 +521,15 @@
     <p>Há menos ruas que cores, e todas começam cheias. Cada rua tem tantas vagas quanto os carros de cada cor. Quem entra fica no fim da rua e <b>empurra o carro da frente</b> para fora, de volta para a rotatória, onde ele procura a rua da cor dele.</p>
     <p>Quando uma rua fica só com carros da mesma cor, eles estacionam de vez e a rua se esvazia. Vence quem estacionar todos os carros.</p>
 
+    <h3>Rua fechada</h3>
+    <p>Nas últimas fases há ruas <b>fechadas</b>, cobertas por uma tampa: não dá para ver os carros delas, e nenhum carro entra nelas. Elas já estão cheias de carros misturados. A tampa diz quantas ruas ainda precisam ficar prontas para ela abrir. Quando abre, ela vira uma rua como as outras.</p>
+
     <h3>Lotação</h3>
     <p>Na rotatória cabem tantos carros quanto os de cada cor. A placa azul mostra quantos estão nela. Lotada, o portão não abre. Se nenhum carro da rotatória consegue rua e não dá para mandar mais nenhum, <b>engarrafou</b>. O botão <b>Voltar à solução</b> volta até a última jogada a partir da qual ainda dá para vencer.</p>
     <p>Quando as filas acabam, não há mais o que fazer: o jogo anda mais rápido até o fim.</p>
 
     <h3>Fases</h3>
-    <p>Cada fase acrescenta uma cor, tira uma rua ou acrescenta um carro por cor, e todas ficam abertas no seletor do título. <b>Novo jogo</b> sorteia outra partida na mesma fase, sempre com solução; Reiniciar e Desfazer continuam na partida que está na tela. A cada 3 vitórias numa fase, o jogo oferece a próxima.</p>
+    <p>Cada fase acrescenta uma cor, tira uma rua, acrescenta um carro por cor ou traz uma rua fechada, e todas ficam abertas no seletor do título. <b>Novo jogo</b> sorteia outra partida na mesma fase, sempre com solução; Reiniciar e Desfazer continuam na partida que está na tela. A cada 3 vitórias numa fase, o jogo oferece a próxima.</p>
 
     <form method="dialog"><button>Entendi</button></form>
   </dialog>
@@ -583,9 +619,10 @@
 
     // O carro entra na rua cujo último carro é da cor dele; se nenhuma termina com a cor dele,
     // entra numa vazia. Como cada rua começa terminando numa cor diferente, uma cor nunca se
-    // divide entre duas ruas. A rua pronta não aceita ninguém até se esvaziar.
+    // divide entre duas ruas. A rua pronta não aceita ninguém até se esvaziar, e a fechada, até abrir.
+    // A última cor da rua fechada também conta: nenhuma rua vazia fica com ela.
     function aceita(e, k, cor) {
-      if (e.limpando[k]) return false;
+      if (e.limpando[k] || e.fechada[k]) return false;
       if (ultimaCor(e, k) === cor) return true;
       return !e.faixas[k].length && !e.faixas.some((_, i) => ultimaCor(e, i) === cor);
     }
@@ -617,6 +654,12 @@
         eventos.push({ tipo: 'limpa', rua: k, ids: e.faixas[k] });
         e.limpos += e.faixas[k].length;
         e.faixas[k] = [];
+        // Cada rua pronta conta para abrir as fechadas
+        e.fechada.forEach((falta, i) => {
+          if (!falta) return;
+          e.fechada[i] = falta - 1;
+          if (falta === 1) eventos.push({ tipo: 'abre', rua: i });
+        });
       });
 
       const reservado = new Set();
@@ -698,11 +741,15 @@
     // cor sem rua por um carro a mais em cada cor). A dificuldade vem das cores, dos carros por
     // cor e de quantas cores sobram sem rua:
     // - ruas: cores - sobra, e todas começam cheias;
+    // - fechadas: ruas a mais, cheias e escondidas, que não aceitam ninguém; a primeira abre
+    //   quando `abre` ruas ficarem prontas, a segunda depois de mais `abre`, e assim por diante;
     // - vagas em cada rua e lotação da rotatória: carros por cor;
     // - os carros das cores que sobram se dividem entre as 3 filas de espera.
     // Com 4 cores sobrando e 5 carros por cor, quase nenhuma partida sorteada tem solução.
+    // As fechadas são ruas a mais, mas o total de ruas continua no máximo cores - 2. Com elas, os
+    // robôs vencem bem menos (10% a 20% das partidas sorteadas).
     const FASES = [
-      //cores porCor sobra
+      //cores porCor sobra fechadas abre
       [5, 4, 2],
       [6, 4, 2],
       [7, 4, 2],
@@ -714,6 +761,8 @@
       [11, 4, 4],
       [12, 4, 4],
       [12, 5, 3],
+      [12, 5, 4, 1, 2],
+      [12, 5, 4, 2, 2],
     ];
     const TOTAL_FASES = FASES.length;
     const PARTIDAS_MEDIDAS = 12;  // partidas de cada robô para provar que a sorteada tem solução
@@ -734,11 +783,13 @@
       9: 'Nova cor: lima. Mais uma rua.',
       10: 'Nova cor: marinho. Mais uma rua.',
       11: 'Agora são 5 carros de cada cor, e uma rua a mais.',
+      12: 'Rua fechada: ninguém vê os carros dela. Ela abre depois de 2 ruas prontas.',
+      13: 'Duas ruas fechadas: a segunda abre depois de mais 2 ruas prontas.',
     };
 
     function configFase(n) {
-      const [cores, porCor, sobra] = FASES[n - 1];
-      return { n, cores, porCor, sobra, ruas: cores - sobra, novidade: NOVIDADES[n] || '' };
+      const [cores, porCor, sobra, fechadas = 0, abre = 0] = FASES[n - 1];
+      return { n, cores, porCor, sobra, fechadas, abre, ruas: cores - sobra + fechadas, novidade: NOVIDADES[n] || '' };
     }
 
     // Cada rua começa cheia e termina numa cor diferente; o resto vai para as filas de espera.
@@ -759,7 +810,10 @@
       if (faixas.some(rua => rua.every(id => carros[id].cor === carros[rua[0]].cor))) return null;
       const filas = Array.from({ length: FILAS }, () => []);
       resto.forEach((id, i) => filas[i % FILAS].push(id));
-      return { n: cfg.n, carros, faixas, filas, capacidade: vagas };
+      // As ruas fechadas, em lugares sorteados: quantas ruas prontas faltam para cada uma abrir
+      const fechada = faixas.map(() => 0);
+      embaralhar(sorte, faixas.map((_, k) => k)).slice(0, cfg.fechadas).forEach((k, i) => { fechada[k] = cfg.abre * (i + 1); });
+      return { n: cfg.n, carros, faixas, filas, fechada, capacidade: vagas };
     }
 
     function estadoInicial(fase) {
@@ -771,6 +825,7 @@
         portao: fase.filas.map(() => []),
         saindo: fase.faixas.map(() => []),
         limpando: fase.faixas.map(() => 0),
+        fechada: fase.fechada.slice(),
         capacidade: fase.capacidade,
         lotacao: fase.capacidade,
         limpos: 0,
@@ -874,6 +929,7 @@
       let acumulado = 0;
       let visuais = [];        // por carro
       let textosFila = [], alvosFila = [];
+      let tampas = [];         // por rua: a tampa da rua fechada (ou nada)
       // Sem carros nas filas, não há mais jogada: o jogo anda RAPIDEZ_SEM_JOGADAS vezes mais rápido
       const RAPIDEZ_SEM_JOGADAS = 2;
       let rapidez = 1;
@@ -949,6 +1005,27 @@
         titulo.textContent = 'ROTATÓRIA';
         placaLotacao.numero = el('text', { y: 22, 'font-size': 40 }, placaLotacao);
 
+        // Ruas fechadas: a tampa tem listras de obra na entrada, um cadeado e quantas ruas faltam
+        const t = $('camadaTampas');
+        t.replaceChildren();
+        const defs = el('defs', {}, t);
+        const listras = el('pattern', { id: 'listras', width: 12, height: 12, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+        el('rect', { width: 12, height: 12, fill: '#23272c' }, listras);
+        el('rect', { width: 6, height: 12, fill: '#f2c230' }, listras);
+        tampas = fase.fechada.map((falta, k) => {
+          if (!falta) return null;
+          const y = yRua(k), x0 = R_ESQ - 2, largura = R_DIR - R_ESQ + 4;
+          const g = el('g', { class: 'tampa', role: 'img' }, t);
+          el('rect', { x: x0, y: y - LARGURA_RUA / 2 - 3, width: largura, height: LARGURA_RUA + 6, rx: 5, class: 'fundo' }, g);
+          el('rect', { x: x0 + 4, y: y - LARGURA_RUA / 2 + 1, width: 22, height: LARGURA_RUA - 2, rx: 3, fill: 'url(#listras)' }, g);
+          el('rect', { x: x0 + largura - 26, y: y - LARGURA_RUA / 2 + 1, width: 22, height: LARGURA_RUA - 2, rx: 3, fill: 'url(#listras)' }, g);
+          const xc = x0 + 56;
+          el('path', { d: `M${xc - 6} ${y - 2}v-5a6 6 0 0 1 12 0v5`, class: 'arco' }, g);
+          el('rect', { x: xc - 10, y: y - 3, width: 20, height: 14, rx: 3, class: 'cadeado' }, g);
+          const texto = el('text', { x: xc + 20, y }, g);
+          return { g, texto };
+        });
+
         // Filas: área de toque e o "+n" dos carros que não aparecem
         const f = $('camadaFilas');
         f.replaceChildren();
@@ -971,8 +1048,17 @@
       // Na fila aparecem também os carros já chamados que ainda esperam o portão
       const colunaDaFila = f => estado.portao[f].slice(1).concat(estado.filas[f]);
 
-      // A lotação e as filas
+      // A lotação, as filas e as ruas fechadas
       function atualizarPlacas() {
+        tampas.forEach((tampa, k) => {
+          if (!tampa) return;
+          const falta = estado.fechada[k];
+          tampa.g.classList.toggle('aberta', !falta);
+          if (!falta) return;
+          const texto = `Abre com mais ${falta} ${falta > 1 ? 'ruas prontas' : 'rua pronta'}`;
+          tampa.texto.textContent = texto;
+          tampa.g.setAttribute('aria-label', `Rua ${k + 1} fechada. ${texto}`);
+        });
         const na = naRotatoria(estado);
         placaLotacao.numero.textContent = `${na}/${estado.lotacao}`;
         placaLotacao.classList.toggle('lotada', na >= estado.lotacao);
@@ -1255,6 +1341,7 @@
             passo(estado, eventos);
             for (const ev of eventos) {
               if (ev.tipo === 'limpa') brilhar(ev.rua, corDe(estado, ev.ids[0]));
+              if (ev.tipo === 'abre') avisarRapido('Uma rua fechada abriu!');
             }
             if (eventos.length) atualizarPlacas();
             if (estado.fim) {

@@ -46,7 +46,7 @@ Aquele vício de deslizar números: todas as peças escorregam para o lado que v
 ![2048](jogo2048/jogo2048.png)
 
 ## Caça-Vaga - [cacaVaga.html](https://diogorbg.github.io/Projetos-Html/cacaVaga/cacaVaga.html)
-Seis ruas, quatro vagas em cada uma e um monte de carro atrás de lugar. Toque numa das três filas e o primeiro carro passa pelo portão e entra na rotatória, onde procura sozinho a rua da sua cor. Se a rua já está cheia, ele entra assim mesmo e empurra o da frente de volta para a rotatória, e aí começa o efeito dominó. Quatro carros da mesma cor numa rua estacionam de vez. O cuidado é com a lotação: encha a rotatória de carros sem rua e engarrafou. São 7 fases, cada uma com uma cor a mais ou uma rotatória menor. Todas as partidas têm solução, e dá para desfazer sem limite. Quer saber como funciona? Está tudo [explicado aqui](cacaVaga/README.md).\
+Um monte de carro atrás de vaga, e todas as ruas já começam cheias. Toque numa das três filas e o primeiro carro passa pelo portão e entra na rotatória, onde procura sozinho a rua da sua cor. Ele entra assim mesmo e empurra o da frente de volta para a rotatória, e aí começa o efeito dominó. Rua só com carros da mesma cor estaciona de vez. O cuidado é com a lotação: há mais cores que ruas, e encher a rotatória de carros sem rua engarrafa tudo. São 13 fases e até 12 cores, e nas últimas há ruas fechadas, que escondem os carros e só abrem depois que outras ruas ficam prontas. Todas as partidas têm solução, e dá para desfazer sem limite. Quer saber como funciona? Está tudo [explicado aqui](cacaVaga/README.md).\
 ![Caça-Vaga](cacaVaga/cacaVaga.png)
 
 ## Por dentro

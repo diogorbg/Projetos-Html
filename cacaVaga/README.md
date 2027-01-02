@@ -33,6 +33,12 @@ Quem entra fica no fim da rua e **empurra o carro da frente** para fora. Ele esp
 
 Quando uma rua fica só com carros da mesma cor, ela espera o último carro chegar na vaga e aí a linha inteira estaciona de vez e some. Vence quem estacionar todos os carros.
 
+### Rua fechada
+
+Nas fases 12 e 13 há ruas a mais, **fechadas**: uma tampa esconde os carros delas, e nenhum carro entra nelas. Elas começam cheias de carros misturados, e o último carro de cada uma também é de uma cor que nenhuma outra rua tem. A tampa diz quantas ruas ainda precisam ficar prontas: a primeira abre com 2 ruas prontas, a segunda com mais 2. Aberta, vira uma rua como as outras.
+
+A cor do último carro da rua fechada já conta: nenhuma rua vazia aceita essa cor enquanto ela está fechada, para a cor não se dividir entre duas ruas.
+
 ### Lotação
 
 A placa azul mostra quantos carros estão na rotatória, contando os que esperam no portão e na saída das ruas, e quantos cabem nela. Lotada, ela fica vermelha e o portão não abre.
@@ -45,10 +51,10 @@ Quando as filas acabam, não há mais jogada: o jogo anda 2 vezes mais rápido a
 
 Cada fase é um nível de dificuldade, como no CORreria Express, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 11 fases, e cada uma muda uma coisa só em relação à anterior (a última troca uma cor sem rua por um carro a mais em cada cor):
+São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que troca uma cor sem rua por um carro a mais em cada cor, e a 12, que parte da 10 e acrescenta uma rua fechada:
 
-| Fase | Novidade | Cores | Carros por cor | Sobram | Ruas |
-| --- | --- | --- | --- | --- | --- |
+| Fase | Novidade | Cores | Carros por cor | Sobram | Ruas | Fechadas |
+| --- | --- | --- | --- | --- | --- | --- |
 | 1 | | 5 | 4 | 2 | 3 |
 | 2 | Laranja | 6 | 4 | 2 | 4 |
 | 3 | Ciano | 7 | 4 | 2 | 5 |
@@ -59,7 +65,9 @@ São 11 fases, e cada uma muda uma coisa só em relação à anterior (a última
 | 8 | Uma rua a menos | 10 | 4 | 4 | 6 |
 | 9 | Lima | 11 | 4 | 4 | 7 |
 | 10 | Marinho | 12 | 4 | 4 | 8 |
-| 11 | Um carro a mais por cor | 12 | 5 | 3 | 9 |
+| 11 | Um carro a mais por cor | 12 | 5 | 3 | 9 | |
+| 12 | Rua fechada | 12 | 4 | 4 | 9 | 1 |
+| 13 | Duas ruas fechadas | 12 | 4 | 4 | 10 | 2 |
 
 O aviso acima dos botões conta a novidade da fase. A rotatória cresce na altura para caber as ruas da fase.
 
@@ -78,6 +86,7 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 - **Preferência:** antes de andar, `passo` reserva o lugar de cada portão com carro esperando e o da saída de cada rua com carro empurrado. Ninguém da rotatória entra num lugar reservado; quem espera entra assim que ele fica livre.
 - **Geometria:** a rotatória é um retângulo de cantos redondos. O espaço entre dois lugares (`PASSO`) é o mesmo que entre duas ruas, para cada rua cair exatamente num lugar do lado esquerdo (`ENTRADAS`) e num do lado direito (`SAIDAS`). A largura é fixa, com um número par de lugares nas retas de cima e de baixo e nas curvas; a altura e o total de lugares dependem de quantas ruas a fase tem. `geometria(ruas)` calcula tudo e guarda o resultado.
 - **Ruas:** `faixas` guarda cada rua como uma fila, do carro da frente (perto da saída) ao último. `aceita` decide se um carro entra: a rua termina com a cor dele, ou está vazia e nenhuma outra termina com a cor dele. O empurrado vai para `saindo`, a espera da saída.
+- **Rua fechada:** `fechada` (no estado) diz, para cada rua, quantas ruas prontas faltam para ela abrir; 0 é aberta. `aceita` recusa a rua fechada, e cada rua que se esvazia desconta 1 das fechadas (evento `abre` quando chega a 0). Na tela, a tampa fica numa camada acima dos carros e some com uma transição.
 - **Tick:** `passo` (a cada 200 ms) esvazia as ruas prontas que já esperaram, anda os carros, põe nas ruas os que chegaram nas entradas e põe na rotatória quem espera na saída e no portão.
 - **Rua pronta:** fica `TICKS_LIMPEZA` ticks (1,2 s) parada antes de se esvaziar, sem aceitar ninguém, para a tela mostrar o último carro chegando na vaga antes da linha sumir. Isso faz parte das regras, então o robô que mede as partidas joga com a mesma espera.
 - **Jogada:** `jogar` manda o primeiro carro de uma fila para a espera do portão (`portao`), se a rotatória não estiver lotada.
@@ -98,6 +107,8 @@ Com 2 cores sobrando, mais da metade das partidas sorteadas passa; com 4, só um
 
 A dificuldade vem das cores, dos carros por cor e das cores que sobram. O gerador não escolhe partida por dificuldade: qualquer uma com solução serve.
 
+Com ruas fechadas, os robôs vencem só uns 10 a 20% das partidas sorteadas, e o gerador precisa de mais tentativas (em média uns 20 a 60 ms).
+
 O que mais pesa é quantas cores sobram sem rua: os dois robôs juntos vencem em média uns 50 a 60% das partidas aceitas com 2 sobrando, uns 40% com 3 e uns 25% com 4. Mais cores, com as mesmas que sobram, pesam pouco para os robôs, mas dão mais carros para acompanhar.
 
 No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase 11), no máximo uns 280 ms.
@@ -111,7 +122,7 @@ No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase
 | `TICK_MS` | Velocidade da rotatória |
 | `RAPIDEZ_SEM_JOGADAS` | Quantas vezes mais rápido o jogo anda quando as filas acabam |
 | `TENTATIVAS_SOLUCAO` | Jogos de cada robô em cada ponto, no Voltar à solução |
-| `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua |
+| `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua e, se houver, ruas fechadas e quantas ruas prontas abrem cada uma |
 | `PARTIDAS_MEDIDAS` | Quantas vezes cada robô tenta vencer cada partida sorteada |
 | `NOVIDADES` | O aviso de cada fase |
 | `CORES`, `NOMES_CORES` | As 12 cores (na tela e nas regras) |
