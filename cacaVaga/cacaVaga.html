@@ -930,9 +930,11 @@
       let visuais = [];        // por carro
       let textosFila = [], alvosFila = [];
       let tampas = [];         // por rua: a tampa da rua fechada (ou nada)
-      // Sem carros nas filas, não há mais jogada: o jogo anda RAPIDEZ_SEM_JOGADAS vezes mais rápido
+      // Velocidade dos carros: VELOCIDADE vezes a do tick de TICK_MS. Sem carros nas filas, não há
+      // mais jogada: o jogo anda RAPIDEZ_SEM_JOGADAS vezes mais rápido que isso.
+      const VELOCIDADE = 1.2;
       const RAPIDEZ_SEM_JOGADAS = 2;
-      let rapidez = 1;
+      let rapidez = VELOCIDADE;
       const semJogadas = () => estado.filas.every(fila => !fila.length);
       let placaLotacao;
 
@@ -1352,11 +1354,11 @@
           }
         }
         // Acelera quando as filas acabam; volta ao normal ao desfazer
-        const nova = semJogadas() && !estado.fim ? RAPIDEZ_SEM_JOGADAS : 1;
+        const nova = VELOCIDADE * (semJogadas() && !estado.fim ? RAPIDEZ_SEM_JOGADAS : 1);
         if (nova !== rapidez) {
           acumulado *= rapidez / nova;   // mantém a fração do tick em que está
           rapidez = nova;
-          if (nova > 1) avisarRapido('Acabaram as filas: acelerando.');
+          if (nova > VELOCIDADE) avisarRapido('Acabaram as filas: acelerando.');
         }
         moverCarros(agora, estado.fim ? 1 : Math.min(1, acumulado / (TICK_MS / rapidez)), false);
       }

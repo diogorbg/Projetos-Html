@@ -51,7 +51,7 @@ Quando as filas acabam, não há mais jogada: o jogo anda 2 vezes mais rápido a
 
 Cada fase é um nível de dificuldade, como no CORreria Express, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que troca uma cor sem rua por um carro a mais em cada cor, e a 12, que parte da 10 e acrescenta uma rua fechada:
+São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que troca uma cor sem rua por um carro a mais em cada cor, e a 12, que troca uma rua aberta por uma fechada:
 
 | Fase | Novidade | Cores | Carros por cor | Sobram | Ruas | Fechadas |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -66,8 +66,8 @@ São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceç
 | 9 | Lima | 11 | 4 | 4 | 7 |
 | 10 | Marinho | 12 | 4 | 4 | 8 |
 | 11 | Um carro a mais por cor | 12 | 5 | 3 | 9 | |
-| 12 | Rua fechada | 12 | 4 | 4 | 9 | 1 |
-| 13 | Duas ruas fechadas | 12 | 4 | 4 | 10 | 2 |
+| 12 | Rua fechada | 12 | 5 | 4 | 9 | 1 |
+| 13 | Duas ruas fechadas | 12 | 5 | 4 | 10 | 2 |
 
 O aviso acima dos botões conta a novidade da fase. A rotatória cresce na altura para caber as ruas da fase.
 
@@ -87,8 +87,8 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 - **Geometria:** a rotatória é um retângulo de cantos redondos. O espaço entre dois lugares (`PASSO`) é o mesmo que entre duas ruas, para cada rua cair exatamente num lugar do lado esquerdo (`ENTRADAS`) e num do lado direito (`SAIDAS`). A largura é fixa, com um número par de lugares nas retas de cima e de baixo e nas curvas; a altura e o total de lugares dependem de quantas ruas a fase tem. `geometria(ruas)` calcula tudo e guarda o resultado.
 - **Ruas:** `faixas` guarda cada rua como uma fila, do carro da frente (perto da saída) ao último. `aceita` decide se um carro entra: a rua termina com a cor dele, ou está vazia e nenhuma outra termina com a cor dele. O empurrado vai para `saindo`, a espera da saída.
 - **Rua fechada:** `fechada` (no estado) diz, para cada rua, quantas ruas prontas faltam para ela abrir; 0 é aberta. `aceita` recusa a rua fechada, e cada rua que se esvazia desconta 1 das fechadas (evento `abre` quando chega a 0). Na tela, a tampa fica numa camada acima dos carros e some com uma transição.
-- **Tick:** `passo` (a cada 200 ms) esvazia as ruas prontas que já esperaram, anda os carros, põe nas ruas os que chegaram nas entradas e põe na rotatória quem espera na saída e no portão.
-- **Rua pronta:** fica `TICKS_LIMPEZA` ticks (1,2 s) parada antes de se esvaziar, sem aceitar ninguém, para a tela mostrar o último carro chegando na vaga antes da linha sumir. Isso faz parte das regras, então o robô que mede as partidas joga com a mesma espera.
+- **Tick:** `passo` (a cada 200 ms dividido por `VELOCIDADE`, uns 167 ms) esvazia as ruas prontas que já esperaram, anda os carros, põe nas ruas os que chegaram nas entradas e põe na rotatória quem espera na saída e no portão.
+- **Rua pronta:** fica `TICKS_LIMPEZA` ticks (1 s) parada antes de se esvaziar, sem aceitar ninguém, para a tela mostrar o último carro chegando na vaga antes da linha sumir. Isso faz parte das regras, então o robô que mede as partidas joga com a mesma espera.
 - **Jogada:** `jogar` manda o primeiro carro de uma fila para a espera do portão (`portao`), se a rotatória não estiver lotada.
 - **Voltar à solução:** `temSolucao` joga a partir de um estado com os dois robôs, 15 vezes cada, e para na primeira vitória. A tela testa o histórico de trás para frente e volta ao primeiro estado em que um robô venceu; o começo da partida não precisa de teste, porque o gerador já provou. Um robô que não vence não prova que não há solução, então às vezes o jogo volta mais do que precisava. Nos testes, voltou de 1 a 5 jogadas, em 5 a 70 ms.
 - **Engarrafou:** `passo` confere direto se algum carro fora das ruas tem rua que o aceite e se dá para mandar outro. Passados `ESPERA_TRAVOU` ticks sem nenhum dos dois, a partida acaba.
@@ -119,7 +119,8 @@ No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase
 | --- | --- |
 | `PASSO` | Espaço entre dois lugares da rotatória e entre duas ruas. A geometria se recalcula a partir dele |
 | `TICKS_LIMPEZA` | Quanto a rua pronta espera antes de sumir |
-| `TICK_MS` | Velocidade da rotatória |
+| `TICK_MS` | Duração do tick, antes de aplicar a `VELOCIDADE` |
+| `VELOCIDADE` | Quantas vezes mais rápido que o `TICK_MS` os carros andam (1,2) |
 | `RAPIDEZ_SEM_JOGADAS` | Quantas vezes mais rápido o jogo anda quando as filas acabam |
 | `TENTATIVAS_SOLUCAO` | Jogos de cada robô em cada ponto, no Voltar à solução |
 | `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua e, se houver, ruas fechadas e quantas ruas prontas abrem cada uma |
