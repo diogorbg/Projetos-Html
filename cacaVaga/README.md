@@ -39,7 +39,7 @@ A placa azul mostra quantos carros estão na rotatória, contando os que esperam
 
 **Engarrafou** quando nenhum carro fora das ruas tem rua que o aceite e não dá para mandar outro (as filas acabaram ou a rotatória está lotada). O jogo espera uns 2 segundos para você ver os carros rodando e oferece **Voltar à solução**: ele volta até a última jogada a partir da qual ainda dá para vencer, que pode ser várias jogadas atrás. O Desfazer de baixo continua voltando uma jogada por vez.
 
-Quando as filas acabam, não há mais jogada: o jogo anda 4 vezes mais rápido até a vitória ou o engarrafamento.
+Quando as filas acabam, não há mais jogada: o jogo anda 2 vezes mais rápido até a vitória ou o engarrafamento.
 
 ## Fases
 
