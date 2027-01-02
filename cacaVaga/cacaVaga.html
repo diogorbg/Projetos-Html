@@ -747,8 +747,10 @@
     // - os carros das cores que sobram se dividem entre as 3 filas de espera.
     // Com 4 cores sobrando e 5 carros por cor, quase nenhuma partida sorteada tem solução.
     // As fechadas são ruas a mais, mas o total de ruas continua no máximo cores - 2.
-    // Com 5 carros por cor e 6 ou mais ruas sem abrir no começo (sobra >= 6), nenhuma partida
-    // sorteada teve solução nos testes: o gerador desiste e a fase fica sem solução.
+    // Com 5 carros por cor e 6 cores sobrando, só umas 3 em cada 200 partidas sorteadas têm
+    // solução: por isso as partidas vêm de SEMENTES, calculadas antes por gerarSementes.js.
+    // Quem mudar uma linha daqui precisa rodar `node gerarSementes.js` de novo; até lá, essa
+    // fase volta a sortear na hora, o que pode demorar ou não achar solução.
     const FASES = [
       //cores porCor sobra fechadas abre
       [5, 4, 2],
@@ -763,11 +765,13 @@
       [12, 4, 4],
       [12, 5, 4, 1, 1],
       [12, 5, 5, 2, 1],
-      [12, 5, 5, 3, 1],
+      [12, 5, 6, 3, 1],
     ];
     const TOTAL_FASES = FASES.length;
     const PARTIDAS_MEDIDAS = 3;   // partidas de cada robô para provar que a sorteada tem solução
     const SORTEIOS = 3000;        // partidas sorteadas, no máximo, antes de desistir
+    const PARTIDAS_DISFARCE = 20; // partidas de cada robô para aceitar as ruas e filas trocadas
+    const DISFARCES = 6;          // ordens de ruas e filas tentadas antes de ficar com a original
     const INTERVALO_ROBO = 3;     // ticks entre um toque e outro do robô
 
     const NOMES_CORES = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo', 'laranja', 'ciano', 'rosa', 'branco', 'marrom', 'lima', 'marinho'];
@@ -786,7 +790,7 @@
       10: 'Nova cor: marinho. Mais uma rua.',
       11: 'Rua fechada: ninguém vê os carros dela. Ela abre quando uma rua ficar pronta. E agora são 5 carros de cada cor.',
       12: 'Duas ruas fechadas, e uma rua aberta a menos. Cada uma abre depois de mais uma rua pronta.',
-      13: 'Três ruas fechadas. Cada uma abre depois de mais uma rua pronta.',
+      13: 'Três ruas fechadas, e uma rua aberta a menos. Cada uma abre depois de mais uma rua pronta.',
     };
 
     function configFase(n) {
@@ -881,13 +885,64 @@
       return false;
     }
 
-    // Sorteia uma partida da fase n. Só vale partida que um robô venceu: assim ela com certeza tem
-    // solução. Para na primeira vitória, o que deixa o sorteio rápido nas fases difíceis. A mesma
-    // semente dá sempre a mesma partida. Se nenhuma tiver solução (a fase está difícil demais),
-    // devolve a última com semSolucao: true, e a tela avisa.
-    function gerarFase(n, semente) {
+    // Sementes de partidas com solução, por fase. A chave é a linha de FASES: se a linha mudar,
+    // a chave some e a fase volta a sortear na hora. Não edite à mão: rode `node gerarSementes.js`.
+    // SEMENTES início
+    const SEMENTES = {
+      '5,4,2': [4, 5, 6, 8, 9, 10, 11, 12, 15, 17, 18, 21, 23, 24, 26, 27, 29, 30, 31, 33, 34, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 52, 53, 54, 55, 56, 57, 58, 59, 61, 62, 63, 64, 66, 68, 69, 70, 73, 74, 75, 77, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 93, 94, 95, 96, 97, 100, 101, 102, 104, 109, 110, 111, 113, 114, 115, 116, 117, 118, 121, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 137, 138, 139, 140, 142],
+      '6,4,2': [1, 3, 4, 8, 9, 12, 17, 19, 20, 21, 23, 29, 30, 31, 35, 36, 37, 40, 42, 45, 49, 50, 51, 52, 53, 54, 55, 56, 58, 59, 60, 63, 65, 66, 68, 69, 71, 72, 73, 74, 75, 78, 81, 83, 88, 91, 92, 93, 94, 95, 97, 98, 100, 101, 102, 104, 105, 109, 111, 112, 113, 114, 115, 116, 117, 127, 128, 131, 132, 133, 134, 135, 136, 139, 140, 141, 142, 144, 147, 149, 150, 151, 153, 154, 155, 157, 158, 159, 160, 163, 164, 165, 166, 167, 171, 172, 175, 176, 178, 179],
+      '7,4,2': [3, 5, 6, 7, 8, 12, 13, 15, 18, 19, 20, 21, 23, 26, 28, 29, 31, 33, 35, 36, 37, 39, 43, 44, 45, 46, 47, 48, 49, 51, 52, 63, 64, 67, 68, 69, 73, 75, 76, 77, 79, 80, 82, 86, 88, 91, 92, 94, 95, 96, 98, 99, 100, 101, 103, 104, 105, 106, 110, 114, 115, 117, 118, 121, 122, 124, 126, 127, 128, 129, 131, 134, 136, 137, 138, 139, 141, 142, 147, 150, 153, 159, 160, 162, 163, 164, 166, 167, 168, 171, 173, 175, 180, 182, 184, 186, 188, 191, 193, 194],
+      '7,4,3': [3, 4, 5, 12, 18, 19, 21, 25, 26, 27, 28, 29, 32, 33, 35, 36, 39, 41, 43, 44, 45, 46, 47, 48, 49, 51, 52, 56, 65, 67, 68, 70, 73, 75, 76, 81, 86, 93, 95, 96, 101, 102, 103, 104, 105, 106, 109, 110, 111, 115, 124, 127, 129, 130, 131, 138, 140, 141, 142, 143, 147, 148, 150, 152, 156, 163, 164, 171, 173, 175, 180, 184, 188, 189, 193, 194, 197, 198, 202, 204, 206, 209, 210, 214, 215, 216, 217, 218, 220, 226, 231, 232, 233, 236, 239, 240, 243, 244, 245, 247],
+      '8,4,3': [1, 2, 3, 4, 6, 10, 14, 16, 17, 30, 34, 35, 39, 40, 41, 43, 45, 49, 53, 54, 55, 64, 65, 67, 69, 70, 72, 73, 78, 79, 86, 87, 88, 91, 96, 104, 107, 112, 118, 122, 123, 125, 128, 129, 130, 131, 137, 139, 143, 144, 146, 148, 150, 152, 153, 154, 156, 157, 162, 163, 164, 167, 169, 170, 171, 174, 180, 182, 186, 187, 188, 192, 194, 196, 197, 200, 201, 206, 207, 209, 210, 211, 215, 216, 218, 219, 220, 225, 227, 229, 230, 231, 232, 234, 236, 242, 243, 245, 249, 251],
+      '9,4,3': [2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 20, 22, 24, 25, 28, 30, 33, 34, 35, 38, 41, 42, 45, 48, 50, 51, 52, 60, 61, 66, 67, 68, 72, 73, 74, 80, 81, 83, 84, 86, 87, 88, 93, 94, 95, 97, 101, 102, 105, 107, 108, 109, 110, 116, 120, 121, 125, 126, 129, 132, 133, 134, 138, 139, 140, 142, 144, 148, 151, 152, 162, 163, 164, 166, 167, 177, 178, 181, 182, 183, 185, 186, 188, 190, 192, 193, 194, 196, 200, 206, 208, 210, 213, 216, 218, 219, 220, 221, 222, 225],
+      '10,4,3': [2, 5, 7, 9, 10, 13, 14, 17, 19, 22, 28, 29, 32, 34, 35, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 56, 59, 60, 62, 63, 64, 66, 70, 71, 73, 75, 78, 82, 83, 84, 88, 90, 91, 93, 96, 99, 103, 105, 106, 107, 111, 112, 113, 114, 117, 119, 122, 123, 124, 128, 130, 136, 138, 140, 142, 143, 145, 146, 148, 149, 151, 153, 155, 157, 161, 163, 170, 173, 174, 180, 182, 183, 184, 186, 187, 189, 191, 192, 195, 196, 197, 198, 201, 202, 207, 208, 212, 213, 214, 217],
+      '10,4,4': [5, 18, 22, 24, 32, 43, 46, 47, 49, 66, 71, 84, 86, 103, 107, 119, 122, 124, 126, 131, 137, 138, 142, 143, 145, 147, 153, 157, 163, 171, 174, 175, 182, 183, 186, 192, 195, 196, 202, 217, 222, 225, 226, 228, 240, 249, 258, 263, 267, 278, 296, 301, 303, 304, 312, 335, 338, 342, 347, 352, 357, 365, 371, 377, 379, 388, 392, 400, 401, 413, 414, 419, 424, 427, 432, 438, 439, 442, 448, 457, 463, 464, 468, 473, 482, 496, 504, 505, 514, 516, 528, 530, 531, 535, 540, 543, 544, 547, 548, 550],
+      '11,4,4': [6, 15, 21, 24, 25, 31, 35, 39, 40, 41, 50, 52, 57, 60, 61, 74, 78, 80, 90, 95, 100, 128, 129, 145, 146, 149, 150, 157, 168, 173, 180, 187, 191, 198, 199, 202, 213, 215, 221, 222, 235, 238, 241, 243, 245, 252, 261, 268, 271, 273, 278, 279, 284, 294, 303, 304, 312, 328, 332, 335, 341, 350, 352, 358, 363, 364, 367, 375, 381, 386, 395, 398, 400, 407, 408, 409, 416, 421, 424, 426, 427, 430, 432, 437, 449, 454, 485, 486, 492, 494, 497, 498, 500, 508, 510, 521, 522, 523, 534, 547],
+      '12,4,4': [1, 3, 9, 12, 15, 21, 34, 35, 38, 41, 42, 45, 47, 53, 56, 58, 60, 63, 73, 77, 80, 82, 83, 86, 92, 98, 99, 108, 110, 118, 121, 124, 129, 130, 144, 145, 147, 150, 156, 159, 160, 162, 163, 167, 169, 175, 178, 184, 196, 198, 208, 210, 215, 219, 223, 226, 239, 246, 257, 258, 262, 267, 270, 273, 275, 282, 283, 284, 294, 299, 303, 305, 309, 311, 316, 317, 319, 322, 323, 330, 338, 344, 347, 349, 352, 353, 361, 371, 373, 375, 376, 379, 387, 415, 416, 417, 425, 434, 435, 436],
+      '12,5,4,1,1': [3, 28, 30, 37, 40, 43, 45, 70, 71, 95, 97, 106, 110, 111, 115, 151, 154, 172, 174, 176, 180, 197, 200, 224, 251, 256, 258, 261, 268, 274, 280, 282, 287, 306, 312, 318, 329, 332, 335, 339, 344, 356, 357, 363, 368, 378, 382, 393, 397, 413, 426, 433, 442, 449, 459, 465, 471, 476, 477, 478, 485, 493, 496, 499, 507, 510, 514, 516, 528, 530, 538, 541, 544, 545, 557, 563, 571, 581, 594, 597, 603, 612, 615, 617, 618, 627, 639, 647, 669, 670, 680, 687, 712, 720, 724, 725, 729, 748, 762, 766],
+      '12,5,5,2,1': [30, 37, 43, 71, 111, 172, 197, 251, 256, 312, 322, 363, 393, 397, 412, 423, 433, 442, 459, 465, 476, 477, 478, 485, 510, 514, 528, 544, 545, 581, 594, 597, 612, 615, 618, 627, 639, 669, 687, 725, 729, 816, 848, 866, 868, 880, 881, 1001, 1013, 1017, 1018, 1036, 1043, 1047, 1072, 1119, 1163, 1197, 1204, 1217, 1230, 1301, 1351, 1404, 1411, 1457, 1480, 1486, 1511, 1532, 1560, 1701, 1719, 1747, 1758, 1765, 1790, 1805, 1814, 1849, 1850, 1853, 1876, 1883, 1884, 1913, 1925, 1943, 1965, 2040, 2204, 2205, 2235, 2271, 2344, 2374, 2405, 2445, 2483, 2552],
+      '12,5,6,3,1': [71, 111, 172, 393, 459, 510, 545, 594, 826, 1042, 1230, 1404, 1457, 1790, 1814, 1851, 1943, 2571, 2603, 2612, 2681, 2774, 2853, 2904, 2936, 2979, 3016, 3020, 3062, 3142, 3861, 3880, 3944, 3967, 3973, 4073, 4117, 4172, 4174, 4420, 4447, 4533, 4681, 4838, 4881, 4905, 4920, 4943, 4945, 5042, 5140, 5175, 5207, 5264, 5372, 5376, 5620, 5692, 5723, 5821, 5910, 5951, 6032, 6135, 6513, 6637, 6724, 6819, 6966, 6998, 7419, 7442, 7551, 7709, 7715, 8018, 8104, 8197, 8293, 8322, 8451, 8509, 8727, 8780, 8818, 8871, 8875, 8885, 8901, 8968, 9031, 9130, 9174, 9232, 9276, 9363, 9489, 9549, 9577, 9624],
+    };
+    // SEMENTES fim
+
+    // A partida que a semente dá, como o gerador a testou
+    const daSemente = (cfg, semente) => sortear(aleatorio(semente), cfg);
+
+    // Disfarça a partida para a mesma semente não ser reconhecida. Trocar as cores não muda nada
+    // no jogo, porque só importa quais carros têm a mesma cor. Trocar a ordem das ruas e das
+    // filas muda quando cada carro chega na rua dele, então a troca só vale se um robô vencer a
+    // partida trocada; senão fica a ordem original, que já tem solução.
+    function disfarcar(fase, sorte, cores) {
+      const mapa = embaralhar(sorte, Array.from({ length: cores }, (_, c) => c));
+      const pintada = { ...fase, carros: fase.carros.map(c => ({ id: c.id, cor: mapa[c.cor] })) };
+      for (let i = 0; i < DISFARCES; i++) {
+        const ruas = embaralhar(sorte, fase.faixas.map((_, k) => k));
+        const filas = embaralhar(sorte, fase.filas.map((_, f) => f));
+        const trocada = {
+          ...pintada,
+          faixas: ruas.map(k => fase.faixas[k]),
+          fechada: ruas.map(k => fase.fechada[k]),
+          filas: filas.map(f => fase.filas[f]),
+        };
+        if (temSolucao(estadoInicial(trocada), sorte, PARTIDAS_DISFARCE)) return trocada;
+      }
+      return pintada;
+    }
+
+    // Sorteia uma partida da fase n. A mesma semente dá sempre a mesma partida. Se a fase tem
+    // SEMENTES, a partida sai de uma delas, disfarçada (evitar: a semente da partida anterior,
+    // para não repetir). Senão, sorteia na hora: só vale partida que um robô venceu, para ela com
+    // certeza ter solução, e o sorteio para na primeira vitória. Se nenhuma tiver solução (a fase
+    // está difícil demais), devolve a última com semSolucao: true, e a tela avisa.
+    function gerarFase(n, semente, evitar) {
       const cfg = configFase(n);
       const sorte = aleatorio(semente);
+      const lista = SEMENTES[FASES[n - 1].join(',')];
+      if (lista && lista.length) {
+        let escolhida = lista[Math.floor(sorte() * lista.length)];
+        if (escolhida === evitar && lista.length > 1) escolhida = lista[(lista.indexOf(escolhida) + 1) % lista.length];
+        return { ...disfarcar(daSemente(cfg, escolhida), sorte, cfg.cores), semente: escolhida };
+      }
       let fase = null;
       for (let tentativa = 0; tentativa < SORTEIOS; tentativa++) {
         const sorteada = sortear(sorte, cfg);
@@ -1263,7 +1318,7 @@
 
       // Cada partida tem uma semente nova; reiniciar e desfazer continuam nela
       function novoJogo() {
-        fase = gerarFase(numeroFase, Math.floor(Math.random() * 2 ** 32));
+        fase = gerarFase(numeroFase, Math.floor(Math.random() * 2 ** 32), fase && fase.semente);
         pontuou = false;
         estado = estadoInicial(fase);
         historico = [];

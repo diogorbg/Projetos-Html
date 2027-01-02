@@ -51,7 +51,7 @@ Quando as filas acabam, não há mais jogada: o jogo anda 2 vezes mais rápido a
 
 Cada fase é um nível de dificuldade, como no CORreria Express, e todas ficam abertas no seletor do título. **Novo jogo** sorteia outra partida na mesma fase. A cada 3 vitórias numa fase, o jogo oferece a próxima. As vitórias de cada fase ficam salvas.
 
-São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que traz a rua fechada e um carro a mais por cor, e a 12, que troca uma rua aberta por uma fechada. Sobram são as cores sem rua aberta no começo:
+São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceções são a 11, que traz a rua fechada e um carro a mais por cor, e a 12 e a 13, que trocam uma rua aberta por uma fechada. Sobram são as cores sem rua aberta no começo:
 
 | Fase | Novidade | Cores | Carros por cor | Sobram | Ruas | Fechadas |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ São 13 fases, e cada uma muda uma coisa só em relação à anterior. As exceç
 | 10 | Marinho | 12 | 4 | 4 | 8 |
 | 11 | Rua fechada e 5 carros por cor | 12 | 5 | 4 | 9 | 1 |
 | 12 | Duas ruas fechadas | 12 | 5 | 5 | 9 | 2 |
-| 13 | Três ruas fechadas | 12 | 5 | 5 | 10 | 3 |
+| 13 | Três ruas fechadas e uma rua aberta a menos | 12 | 5 | 6 | 9 | 3 |
 
 O aviso acima dos botões conta a novidade da fase. A rotatória cresce na altura para caber as ruas da fase.
 
@@ -95,11 +95,25 @@ As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É
 
 ### Geração das partidas
 
-Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida, e Novo jogo sorteia uma semente nova.
+Cada partida vem de uma semente: a mesma semente dá sempre a mesma partida.
 
-`sortear` escolhe ao acaso as cores que terminam as ruas, uma diferente para cada rua, e enche o resto das ruas com os outros carros, misturados, e divide os que sobram entre as três filas. Nenhuma rua pode começar já pronta.
+**As partidas são calculadas antes.** Dentro do HTML fica `SEMENTES`: 100 sementes por fase, todas com solução provada. Novo jogo escolhe uma delas, sem repetir a da partida anterior. A lista é gerada por [gerarSementes.js](gerarSementes.js), que usa as próprias regras da página:
 
-Mesmo assim, nem toda partida tem solução. Por isso `gerarFase` joga cada partida sorteada com dois robôs, `PARTIDAS_MEDIDAS` (3) vezes cada, e para na primeira vitória: um toca numa fila qualquer a cada 3 ticks; o outro prefere o carro que já tem rua, segura os sem rua quando a rotatória está quase lotada e às vezes erra de propósito. Só vale partida que um deles venceu, o que prova que ela tem solução. Se em `SORTEIOS` (3000) partidas nenhuma tiver solução, a fase está difícil demais: o jogo avisa "Não achei partida com solução nesta fase". Com 5 carros por cor e 6 ou mais cores sem rua aberta no começo, foi o que aconteceu nos testes.
+```
+node gerarSementes.js        # todas as fases, uns 3 minutos
+node gerarSementes.js 13     # só a fase 13
+```
+
+A chave de cada lista é a linha da fase em `FASES`, por exemplo `'12,5,6,3,1'`. **Quem mudar uma linha de `FASES` ou as regras do jogo precisa rodar o script de novo.** Enquanto isso, a fase mudada não acha a chave e volta a sortear na hora, como está descrito mais abaixo, o que pode demorar ou não achar solução.
+
+**Disfarce.** Para a mesma semente não ser reconhecida, `disfarcar` troca as cores entre si e a ordem das ruas e das filas:
+- Trocar as cores não muda nada no jogo, porque só importa quais carros têm a mesma cor. Então a troca sempre vale.
+- Trocar as ruas e as filas muda quando cada carro chega na rua dele, e a mesma sequência de toques deixa de funcionar. Por isso a troca só vale se um robô vencer a partida trocada (`PARTIDAS_DISFARCE`, 20 jogos de cada robô). O jogo tenta até `DISFARCES` (6) ordens e, se nenhuma passar, fica com as ruas e as filas na ordem original, que já tem solução, só com as cores trocadas.
+- Nos testes, as ruas e as filas saíram trocadas em 57 a 60 de cada 60 partidas, em todas as fases.
+
+**Sorteio na hora**, para uma fase sem sementes: `sortear` escolhe ao acaso as cores que terminam as ruas, uma diferente para cada rua, e enche o resto das ruas com os outros carros, misturados, e divide os que sobram entre as três filas. Nenhuma rua pode começar já pronta.
+
+Nem toda partida sorteada tem solução. Por isso `gerarFase` joga cada partida sorteada com dois robôs, `PARTIDAS_MEDIDAS` (3) vezes cada, e para na primeira vitória: um toca numa fila qualquer a cada 3 ticks; o outro prefere o carro que já tem rua, segura os sem rua quando a rotatória está quase lotada e às vezes erra de propósito. Só vale partida que um deles venceu, o que prova que ela tem solução. Se em `SORTEIOS` (3000) partidas nenhuma tiver solução, a fase está difícil demais: o jogo avisa "Não achei partida com solução nesta fase".
 
 Com 2 cores sobrando, mais da metade das partidas sorteadas passa; com 4, só umas 15 a 25%. Com 4 cores sobrando e 5 carros por cor, quase nenhuma passa (0 a 2 em 40), e por isso as fases com 4 sobrando têm 4 carros por cor.
 
@@ -107,11 +121,11 @@ Com 2 cores sobrando, mais da metade das partidas sorteadas passa; com 4, só um
 
 A dificuldade vem das cores, dos carros por cor e das cores que sobram. O gerador não escolhe partida por dificuldade: qualquer uma com solução serve.
 
-Com ruas fechadas, poucas partidas sorteadas têm solução (de 1 a 7 em 60), e o gerador precisa de mais tentativas: no computador, em média 36 ms na fase 11, 85 ms na 12 e 140 ms na 13, e no pior caso uns 800 ms.
+Com ruas fechadas, poucas partidas sorteadas têm solução: na geração das sementes, 13% na fase 11, 4% na 12 e 1% na 13. Na fase 13, sortear na hora levaria segundos no celular ou não acharia nenhuma, e foi esse o motivo das sementes.
 
 O que mais pesa é quantas cores sobram sem rua: os dois robôs juntos vencem em média uns 50 a 60% das partidas aceitas com 2 sobrando, uns 40% com 3 e uns 25% com 4. Mais cores, com as mesmas que sobram, pesam pouco para os robôs, mas dão mais carros para acompanhar.
 
-No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase 11), no máximo uns 280 ms.
+Com as sementes, Novo jogo leva no computador em média de 1 ms (fase 1) a 18 ms (fase 12), no máximo uns 150 ms. Quase todo esse tempo é o robô provando o disfarce.
 
 ### O que dá para ajustar
 
@@ -124,7 +138,9 @@ No Node, num computador, o sorteio leva em média de 7 ms (fase 1) a 83 ms (fase
 | `RAPIDEZ_SEM_JOGADAS` | Quantas vezes mais rápido o jogo anda quando as filas acabam |
 | `TENTATIVAS_SOLUCAO` | Jogos de cada robô em cada ponto, no Voltar à solução |
 | `FASES` | Uma linha por fase: cores, carros por cor, cores que sobram sem rua e, se houver, ruas fechadas e quantas ruas prontas abrem cada uma |
-| `PARTIDAS_MEDIDAS` | Quantas vezes cada robô tenta vencer cada partida sorteada |
+| `PARTIDAS_MEDIDAS` | Quantas vezes cada robô tenta vencer cada partida sorteada na hora |
+| `PARTIDAS_DISFARCE`, `DISFARCES` | Jogos de cada robô para aceitar ruas e filas trocadas, e quantas ordens tentar |
+| `SEMENTES` | Gerada por `gerarSementes.js`; não edite à mão. Lá, `QUANTAS` e `PARTIDAS` dizem quantas sementes por fase e quantos jogos provam cada uma |
 | `SORTEIOS` | Quantas partidas o gerador sorteia, no máximo, antes de desistir |
 | `NOVIDADES` | O aviso de cada fase |
 | `CORES`, `NOMES_CORES` | As 12 cores (na tela e nas regras) |
