@@ -8,7 +8,7 @@ Um quebra-cabeça de entregas: tire os veículos do pátio na ordem certa e carr
 
 ## Como jogar
 
-As caixas coloridas chegam por **duas rampas** e rodam numa esteira em volta, com **29 lugares**. A esteira já começa cheia e nunca para. Nenhuma caixa se perde: a que não for pega dá a volta e passa de novo.
+As caixas coloridas chegam por **uma rampa**, que mostra as próximas **6 caixas**, e rodam numa esteira em volta, com **29 lugares**. Todo lugar vazio que passa na frente da rampa recebe uma caixa na hora. A esteira já começa cheia e nunca para. Nenhuma caixa se perde: a que não for pega dá a volta e passa de novo.
 
 O pátio é uma grade de **7 colunas por 8 linhas**. Toque num veículo do pátio e ele sai na direção da seta, até a beira, e vai pela estrada até uma **vaga** livre ao lado da esteira. Se tiver outro veículo no caminho, ele bate e volta para o lugar, sem custar nada.
 
@@ -22,7 +22,7 @@ Há sempre **4 vagas**. Quando passa na frente da vaga uma caixa da cor do veíc
 
 As caixas chegam em pares da mesma cor, e os pares vêm embaralhados: é normal um veículo esperar na vaga com só um terço ou metade da carga, enquanto as outras vagas também vão enchendo. O jogo é cuidar de várias vagas ao mesmo tempo.
 
-**Travou** quando todas as vagas estão ocupadas por cores que não estão na esteira e a esteira está cheia de outras cores: as rampas não têm onde pôr caixas, e nada mais muda. O jogo percebe isso depois de uma volta inteira da esteira sem nenhuma novidade e oferece desfazer.
+**Travou** quando todas as vagas estão ocupadas por cores que não estão na esteira e a esteira está cheia de outras cores: a rampa não tem onde pôr caixas, e nada mais muda. O jogo percebe isso depois de uma volta inteira da esteira sem nenhuma novidade e oferece desfazer.
 
 ### Veículos especiais
 
@@ -77,8 +77,8 @@ Tudo está em um único arquivo, [correriaExpress.html](correriaExpress.html), s
 
 As regras ficam separadas da tela, no começo do script, e não tocam no SVG. É o mesmo código que o gerador usa para testar as fases.
 
-- **Esteira:** um array de `POSICOES` lugares (`esteira`, hoje 29), com a cor da caixa ou -1. A esteira não move as caixas no array: `giro` diz quanto ela já andou, e o lugar que está na frente de uma vaga ou rampa é `slotEm(estado, ponto)`.
-- **Tick:** `passo` anda a esteira um lugar (a cada 260 ms), faz os veículos chegarem e partirem, deixa cada vaga pegar uma caixa da sua cor e as rampas porem caixas nos lugares vazios. As rampas se revezam: com as duas filas cheias, as caixas entram na ordem em que foram sorteadas.
+- **Esteira:** um array de `POSICOES` lugares (`esteira`, hoje 29), com a cor da caixa ou -1. A esteira não move as caixas no array: `giro` diz quanto ela já andou, e o lugar que está na frente de uma vaga ou da rampa é `slotEm(estado, ponto)`.
+- **Tick:** `passo` anda a esteira um lugar (a cada 260 ms), faz os veículos chegarem e partirem, deixa cada vaga pegar uma caixa da sua cor e a rampa pôr uma caixa no lugar da `ENTRADA`, se ele estiver vazio. A rampa nunca espera: as caixas entram na ordem em que foram sorteadas, uma em cada lugar vazio que passa.
 - **Caminho:** `caminho` anda casa por casa da frente do veículo até a beira do pátio. O carro na diagonal anda uma casa para o lado e uma para cima ou para baixo de cada vez, e antes de cada passo confere também as duas casas que dividem a quina com ele.
 - **Garagem:** fica em `garagens`, com a fila dos carros que ainda estão dentro, e a casa dela entra em `ocupadas` como se fosse um veículo. Os carros guardados têm `local: 'garagem'`. `soltarGaragens` roda depois de cada saída do pátio e põe o próximo carro na frente da porta, se ela estiver livre.
 - **Misterioso:** `revelarMisteriosos` roda no fim de `expressos`, que vem depois de toda saída do pátio e de todo giro, e marca `revelado` em quem ficou com o caminho livre. Assim a cor sempre aparece antes de dar para tocar nele.
@@ -109,11 +109,11 @@ Nos testes, um robô com os mesmos sorteios jogou igual, jogada por jogada, na p
 
 As garagens entram antes de tudo, porque ficam no pátio a partida inteira, e a casa na frente da porta fica reservada. De trás para a frente, o último carro da garagem é posto na frente da porta, e cada carro anterior toma o lugar dele mais tarde na montagem, se o caminho para fora estiver livre naquela hora. Na partida, isso é o mesmo que a garagem soltar um carro assim que o anterior sai.
 
-`vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. Para cada cadeado, `vestir` escolhe um trancado, de preferência um que comece com o caminho livre (assim é só o cadeado que o segura), e dá a chave a alguém que sai antes dele nessa ordem. As caixas vêm em pares da mesma cor (todas as cargas são pares), e os pares são embaralhados sem olhar a ordem de saída. A esteira começa com 14 pares, um em cada dois lugares vizinhos, e sobra um lugar vazio. Os outros pares se dividem entre as duas rampas, um par de cada vez, e cada par fica inteiro na mesma rampa.
+`vestir` dá a cada veículo tipo e cor. Quem inverte ou gira é posto na direção em que, depois das jogadas que vêm antes dele nessa ordem, vai estar virado para a saída. O expresso só vale para quem começa trancado. Para cada cadeado, `vestir` escolhe um trancado, de preferência um que comece com o caminho livre (assim é só o cadeado que o segura), e dá a chave a alguém que sai antes dele nessa ordem. As caixas vêm em pares da mesma cor (todas as cargas são pares), e os pares são embaralhados sem olhar a ordem de saída. A esteira começa com 14 pares, um em cada dois lugares vizinhos, e sobra um lugar vazio. Os outros pares esperam na rampa, na mesma ordem.
 
 Como as caixas não seguem a ordem de saída, jogar nessa ordem quase nunca vence a partir da fase 6. Por isso `temSolucao` tenta dois jeitos, com as mesmas regras e ticks do jogo:
 - `jogarNaOrdem`: toca no próximo veículo da ordem de montagem assim que há vaga;
-- `jogarOlhando`, até `PARTIDAS_PROVA` (20) jogos: a cada 4 ticks, entre os veículos que podem sair, toca no da cor com mais caixas na esteira e no começo das rampas, descontando o que as vagas já pedem. Às vezes erra de propósito, e às vezes segura um veículo sem caixas à vista. Ele vê a cor dos misteriosos, mas só serve para provar.
+- `jogarOlhando`, até `PARTIDAS_PROVA` (20) jogos: a cada 4 ticks, entre os veículos que podem sair, toca no da cor com mais caixas na esteira e nas 6 que aparecem na rampa, descontando o que as vagas já pedem. Às vezes erra de propósito, e às vezes segura um veículo sem caixas à vista. Ele vê a cor dos misteriosos, mas só serve para provar.
 
 Se algum dos dois vencer, a partida tem solução. Se nenhum vencer, a semente fica fora da lista.
 
@@ -127,23 +127,24 @@ Vitórias dos robôs nas partidas das sementes (25 por fase, 8 jogos de cada rob
 
 | Fases | Robô que olha as cores | Robô que toca ao acaso |
 | --- | --- | --- |
-| 1 | 99% | 96% |
-| 2 a 5 | 85 a 93% | 40 a 75% |
-| 6 e 7 | 60 a 65% | 16 a 20% |
-| 8 e 9 | cerca de 50% | 4 a 7% |
-| 10 a 13 | 32 a 37% | 1 a 4% |
+| 1 | 100% | 96% |
+| 2 a 5 | 79 a 92% | 43 a 72% |
+| 6 e 7 | 61 a 67% | 21% |
+| 8 e 9 | 55% | 6 a 7% |
+| 10 a 13 | 26 a 38% | 1 a 3% |
 
-Na geração das sementes, todas as partidas sorteadas das fases 1 a 5 tiveram solução, uns 80 a 94% nas fases 6 a 9 e uns 46 a 56% nas fases 10 a 13. Com as sementes, Novo jogo leva no máximo uns 2 ms no computador.
+Na geração das sementes, todas as partidas sorteadas das fases 1 a 5 tiveram solução, uns 78 a 95% nas fases 6 a 9 e uns 47 a 60% nas fases 10 a 13. Com as sementes, Novo jogo leva no máximo uns 2 ms no computador.
 
 ### O que dá para ajustar
 
 | Onde | O que muda |
 | --- | --- |
-| `POSICOES` | Lugares da esteira. O desenho fica do mesmo tamanho e os lugares se espaçam; rampas e vagas se ajustam, e cabem no máximo `MAX_VAGAS` vagas na reta de baixo (5 com 29 lugares) |
+| `POSICOES` | Lugares da esteira. O desenho fica do mesmo tamanho e os lugares se espaçam; a rampa e as vagas se ajustam, e cabem no máximo `MAX_VAGAS` vagas na reta de baixo (5 com 29 lugares) |
 | `COLUNAS`, `LINHAS` | Tamanho da grade do pátio. A casa encolhe para a grade caber na largura, e a tela cresce para baixo |
 | `TICK_MS` | Velocidade da esteira |
 | `VIAGEM`, `PARTIDA` | Ticks para chegar à vaga e para liberar a vaga |
 | `CAPACIDADE` | Caixas de cada tamanho de veículo |
+| `NA_RAMPA` | Quantas das próximas caixas aparecem na rampa |
 | `FASES` | Uma linha por fase: cores, veículos, vagas, chance de cada especial, número de garagens, chance de misterioso e pares de cadeado e chave |
 | `PARTIDAS_PROVA` | Jogos do robô que olha as cores para provar que uma partida sorteada na hora tem solução |
 | `SORTEIOS` | Partidas sorteadas na hora, no máximo, numa fase sem sementes |
